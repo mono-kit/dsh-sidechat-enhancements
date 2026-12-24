@@ -4,8 +4,8 @@ window.__ModuleLoader__.load({
 		var module = { exports: {} };
 		var exports = module.exports;
 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-		let react = require("react");
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
+		let react = require("react");
 		let react_jsx_runtime = require("react/jsx-runtime");
 		//#region src/client/locales.ts
 		/** Localized copy for the official-plugin status and install UI. */
@@ -58,12 +58,6 @@ window.__ModuleLoader__.load({
 			installGuideOpenPlugins: "打开 Plugins",
 			installGuideDone: "完成",
 			installGuideClose: "关闭",
-			renameSideChat: "重命名",
-			renameSideChatField: "侧聊名称",
-			saveSideChatRename: "保存名称",
-			cancelSideChatRename: "取消重命名",
-			renameSideChatFailed: "重命名失败，请重试。",
-			archiveSideChat: "归档",
 			installGuideEntryTitle: "Side chat 安装引导",
 			installGuideEntryDescription: "打开引导，安装、启用或更新官方 Side chat 插件",
 			installGuideEntryAction: "打开引导",
@@ -124,12 +118,6 @@ window.__ModuleLoader__.load({
 			installGuideOpenPlugins: "Open Plugins",
 			installGuideDone: "Done",
 			installGuideClose: "Close",
-			renameSideChat: "Rename",
-			renameSideChatField: "Side conversation name",
-			saveSideChatRename: "Save name",
-			cancelSideChatRename: "Cancel rename",
-			renameSideChatFailed: "Could not rename. Try again.",
-			archiveSideChat: "Archive",
 			installGuideEntryTitle: "Side chat setup guide",
 			installGuideEntryDescription: "Open the guide to install, enable, or update the official Side chat plugin",
 			installGuideEntryAction: "Open guide",
@@ -193,12 +181,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Plugins を開く",
 				installGuideDone: "完了",
 				installGuideClose: "閉じる",
-				renameSideChat: "名前を変更",
-				renameSideChatField: "サイド会話名",
-				saveSideChatRename: "名前を保存",
-				cancelSideChatRename: "名前の変更をキャンセル",
-				renameSideChatFailed: "名前を変更できませんでした。もう一度お試しください。",
-				archiveSideChat: "アーカイブ",
 				installGuideEntryTitle: "Side chat セットアップガイド",
 				installGuideEntryDescription: "ガイドを開いて公式 Side chat プラグインをインストール、有効化、または更新",
 				installGuideEntryAction: "ガイドを開く",
@@ -258,12 +240,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Abrir Plugins",
 				installGuideDone: "Hecho",
 				installGuideClose: "Cerrar",
-				renameSideChat: "Cambiar nombre",
-				renameSideChatField: "Nombre de la conversación lateral",
-				saveSideChatRename: "Guardar nombre",
-				cancelSideChatRename: "Cancelar cambio de nombre",
-				renameSideChatFailed: "No se pudo cambiar el nombre. Inténtalo de nuevo.",
-				archiveSideChat: "Archivar",
 				installGuideEntryTitle: "Guía de configuración de Side chat",
 				installGuideEntryDescription: "Abre la guía para instalar, activar o actualizar el plugin oficial de conversaciones laterales",
 				installGuideEntryAction: "Abrir guía",
@@ -323,12 +299,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Ouvrir Plugins",
 				installGuideDone: "Terminé",
 				installGuideClose: "Fermer",
-				renameSideChat: "Renommer",
-				renameSideChatField: "Nom de la conversation latérale",
-				saveSideChatRename: "Enregistrer le nom",
-				cancelSideChatRename: "Annuler le renommage",
-				renameSideChatFailed: "Impossible de renommer. Réessayez.",
-				archiveSideChat: "Archiver",
 				installGuideEntryTitle: "Guide de configuration de Side chat",
 				installGuideEntryDescription: "Ouvrez le guide pour installer, activer ou mettre à jour le plugin officiel des conversations latérales",
 				installGuideEntryAction: "Ouvrir le guide",
@@ -388,12 +358,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Plugins öffnen",
 				installGuideDone: "Fertig",
 				installGuideClose: "Schließen",
-				renameSideChat: "Umbenennen",
-				renameSideChatField: "Name des Seitengesprächs",
-				saveSideChatRename: "Namen speichern",
-				cancelSideChatRename: "Umbenennen abbrechen",
-				renameSideChatFailed: "Umbenennen fehlgeschlagen. Versuche es erneut.",
-				archiveSideChat: "Archivieren",
 				installGuideEntryTitle: "Side-chat-Einrichtungsanleitung",
 				installGuideEntryDescription: "Öffne die Anleitung, um das offizielle Seitengespräche-Plugin zu installieren, zu aktivieren oder zu aktualisieren",
 				installGuideEntryAction: "Anleitung öffnen",
@@ -453,12 +417,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Открыть Plugins",
 				installGuideDone: "Готово",
 				installGuideClose: "Закрыть",
-				renameSideChat: "Переименовать",
-				renameSideChatField: "Название бокового разговора",
-				saveSideChatRename: "Сохранить название",
-				cancelSideChatRename: "Отменить переименование",
-				renameSideChatFailed: "Не удалось переименовать. Повторите попытку.",
-				archiveSideChat: "Архивировать",
 				installGuideEntryTitle: "Настройка Side chat",
 				installGuideEntryDescription: "Откройте руководство, чтобы установить, включить или обновить официальный плагин боковых разговоров",
 				installGuideEntryAction: "Открыть руководство",
@@ -518,12 +476,6 @@ window.__ModuleLoader__.load({
 				installGuideOpenPlugins: "Abrir Plugins",
 				installGuideDone: "Concluído",
 				installGuideClose: "Fechar",
-				renameSideChat: "Renomear",
-				renameSideChatField: "Nome da conversa lateral",
-				saveSideChatRename: "Salvar nome",
-				cancelSideChatRename: "Cancelar renomeação",
-				renameSideChatFailed: "Não foi possível renomear. Tente novamente.",
-				archiveSideChat: "Arquivar",
 				installGuideEntryTitle: "Guia de configuração do Side chat",
 				installGuideEntryDescription: "Abra o guia para instalar, ativar ou atualizar o plugin oficial de conversas laterais",
 				installGuideEntryAction: "Abrir guia",
@@ -538,613 +490,6 @@ window.__ModuleLoader__.load({
 				installGuideActivateTitle: "Ativar o plugin oficial de conversas laterais"
 			}
 		};
-		//#endregion
-		//#region \0dsh-css-module:src/client/popup-menu/popup-menu-list.module.css.mjs
-		var popup_menu_list_module_css_default = {
-			"editActions": "TuelXa_editActions",
-			"editLine": "TuelXa_editLine",
-			"editRow": "TuelXa_editRow",
-			"label": "TuelXa_label",
-			"listViewport": "TuelXa_listViewport",
-			"menuContent": "TuelXa_menuContent",
-			"renameError": "TuelXa_renameError",
-			"renameField": "TuelXa_renameField",
-			"renameInput": "TuelXa_renameInput",
-			"row": "TuelXa_row",
-			"rowAction": "TuelXa_rowAction",
-			"rowActions": "TuelXa_rowActions",
-			"rowIcon": "TuelXa_rowIcon"
-		};
-		//#endregion
-		//#region src/client/popup-menu/popup-menu-list.tsx
-		/** Generic inline-editable rows for a popup menu. */
-		const ARROW_KEYS = /* @__PURE__ */ new Set([
-			"ArrowDown",
-			"ArrowUp",
-			"Home",
-			"End"
-		]);
-		function primaryMenuButtons(root) {
-			return Array.from(root.querySelectorAll("button[role=\"menuitem\"]:not([data-popup-menu-action]):not(:disabled)"));
-		}
-		function focusableMenuItems(menu) {
-			return Array.from(menu.querySelectorAll("button:not(:disabled), input:not(:disabled)")).filter((item) => item.getAttribute("aria-disabled") !== "true");
-		}
-		function moveMenuFocus(menu, offset) {
-			const items = focusableMenuItems(menu);
-			if (items.length === 0) return;
-			const active = document.activeElement;
-			const index = active instanceof HTMLElement ? items.indexOf(active) : -1;
-			(index < 0 ? items[offset > 0 ? 0 : items.length - 1] : items[(index + offset + items.length) % items.length])?.focus();
-		}
-		function RowIcon({ children }) {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: popup_menu_list_module_css_default.rowIcon,
-				"aria-hidden": "true",
-				children
-			});
-		}
-		/**
-		* Render an independently controlled list of menu rows. The host menu owns
-		* opening/closing; this module supplies its scrolling window, edge fades,
-		* hover/focus actions, inline editing and keyboard model.
-		* @param props.rows - rows and row actions to render.
-		* @returns popup-menu content, or nothing while there are no rows.
-		*/
-		function PopupMenuList({ rows }) {
-			const [renaming, setRenaming] = (0, react.useState)(null);
-			const [optimisticTitle, setOptimisticTitle] = (0, react.useState)(null);
-			const [scrollEdges, setScrollEdges] = (0, react.useState)({
-				top: false,
-				bottom: false
-			});
-			const [focusRowId, setFocusRowId] = (0, react.useState)(null);
-			const [hoverSuppressedRowId, setHoverSuppressedRowId] = (0, react.useState)(null);
-			const contentRef = (0, react.useRef)(null);
-			const listRef = (0, react.useRef)(null);
-			const inputRef = (0, react.useRef)(null);
-			const renamingRef = (0, react.useRef)(null);
-			const savingRef = (0, react.useRef)(false);
-			const syncScrollEdges = (0, react.useCallback)(() => {
-				const list = listRef.current;
-				if (list === null) return;
-				const top = list.scrollTop > 1;
-				const bottom = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
-				setScrollEdges((previous) => previous.top === top && previous.bottom === bottom ? previous : {
-					top,
-					bottom
-				});
-			}, []);
-			(0, react.useEffect)(() => {
-				syncScrollEdges();
-			}, [
-				renaming,
-				rows,
-				syncScrollEdges
-			]);
-			const renamingRowId = renaming?.rowId;
-			(0, react.useEffect)(() => {
-				if (renamingRowId === void 0) return;
-				const input = inputRef.current;
-				if (input === null) return;
-				input.focus({ preventScroll: true });
-				input.select();
-			}, [renamingRowId]);
-			const returnFocusToRow = (0, react.useCallback)((id) => {
-				setFocusRowId(id);
-			}, []);
-			(0, react.useEffect)(() => {
-				if (focusRowId === null) return;
-				const root = contentRef.current;
-				if (root !== null) {
-					const primary = Array.from(root.querySelectorAll("[data-popup-menu-row]")).find((candidate) => candidate.dataset.popupMenuRow === focusRowId)?.querySelector("button[role=\"menuitem\"]:not([data-popup-menu-action])");
-					if (primary !== null && primary !== void 0) (0, _deepseek_ai_dsh_client_ui_primitives_client.focusWithoutRing)(primary, { preventScroll: true });
-				}
-				setFocusRowId(null);
-			}, [focusRowId]);
-			(0, react.useEffect)(() => {
-				const current = renamingRef.current;
-				if (current !== null && !rows.some((row) => row.id === current.rowId)) {
-					renamingRef.current = null;
-					setRenaming(null);
-				}
-			}, [rows]);
-			(0, react.useEffect)(() => {
-				if (optimisticTitle === null) return;
-				const row = rows.find((candidate) => candidate.id === optimisticTitle.rowId);
-				if (row === void 0 || row.label !== optimisticTitle.previousLabel) setOptimisticTitle(null);
-			}, [optimisticTitle, rows]);
-			const cancelRenaming = (0, react.useCallback)((restoreFocus) => {
-				const current = renamingRef.current;
-				if (current === null) return;
-				renamingRef.current = null;
-				setRenaming(null);
-				if (restoreFocus) returnFocusToRow(current.rowId);
-			}, [returnFocusToRow]);
-			const commitRenaming = (0, react.useCallback)((restoreFocus) => {
-				const current = renamingRef.current;
-				if (current === null || savingRef.current) return;
-				const title = current.draft.trim();
-				if (title === "") {
-					inputRef.current?.focus();
-					return;
-				}
-				if (title === current.initial) {
-					cancelRenaming(restoreFocus);
-					return;
-				}
-				setHoverSuppressedRowId(current.rowId);
-				renamingRef.current = null;
-				setRenaming(null);
-				setOptimisticTitle({
-					rowId: current.rowId,
-					title,
-					previousLabel: current.sourceLabel
-				});
-				if (restoreFocus) returnFocusToRow(current.rowId);
-				savingRef.current = true;
-				current.rename.onSave(title).then((accepted) => {
-					savingRef.current = false;
-					if (typeof accepted !== "string" || accepted.length === 0) return;
-					setOptimisticTitle((previous) => previous !== null && previous.rowId === current.rowId && previous.title === title ? {
-						...previous,
-						title: accepted
-					} : previous);
-				}, (reason) => {
-					savingRef.current = false;
-					setOptimisticTitle((previous) => previous !== null && previous.rowId === current.rowId && previous.title === title ? null : previous);
-					if (renamingRef.current !== null) return;
-					const message = reason instanceof Error && reason.message !== "" ? reason.message : current.rename.failureMessage;
-					const failed = {
-						...current,
-						draft: title,
-						error: message
-					};
-					renamingRef.current = failed;
-					setRenaming(failed);
-				});
-			}, [cancelRenaming, returnFocusToRow]);
-			const beginRenaming = (row) => {
-				if (row.rename === void 0 || savingRef.current) return;
-				setHoverSuppressedRowId((current) => current === row.id ? null : current);
-				const displayed = optimisticTitle?.rowId === row.id ? optimisticTitle.title : row.rename.initialValue;
-				const next = {
-					rowId: row.id,
-					rename: row.rename,
-					initial: displayed,
-					draft: displayed,
-					sourceLabel: row.label,
-					error: null
-				};
-				renamingRef.current = next;
-				setRenaming(next);
-			};
-			(0, react.useEffect)(() => {
-				if (typeof window === "undefined") return;
-				const onKeyDown = (event) => {
-					if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
-					const root = contentRef.current;
-					if (root === null || !root.isConnected) return;
-					const menu = root.closest("[role=\"menu\"]");
-					if (menu === null || !(event.target instanceof Node) || !menu.contains(event.target)) return;
-					if (renamingRef.current !== null) {
-						if (event.key === "Escape") {
-							event.preventDefault();
-							event.stopImmediatePropagation();
-							cancelRenaming(true);
-							return;
-						}
-						if (event.key === "Enter" && event.target === inputRef.current) {
-							event.preventDefault();
-							event.stopImmediatePropagation();
-							commitRenaming(true);
-							return;
-						}
-						if (event.key === "Tab") {
-							event.preventDefault();
-							event.stopImmediatePropagation();
-							moveMenuFocus(menu, event.shiftKey ? -1 : 1);
-							return;
-						}
-						if (ARROW_KEYS.has(event.key)) {
-							event.stopImmediatePropagation();
-							if (event.target !== inputRef.current) event.preventDefault();
-							return;
-						}
-						return;
-					}
-					if (event.key === "Tab") {
-						event.preventDefault();
-						event.stopImmediatePropagation();
-						moveMenuFocus(menu, event.shiftKey ? -1 : 1);
-						return;
-					}
-					if (!ARROW_KEYS.has(event.key)) return;
-					const primary = primaryMenuButtons(root);
-					if (primary.length === 0) return;
-					const targetElement = event.target instanceof Element ? event.target : null;
-					let index = -1;
-					if (targetElement !== null) {
-						index = primary.indexOf(targetElement);
-						if (index < 0) {
-							const row = targetElement.closest("[data-popup-menu-row]");
-							if (row !== null) {
-								const primaryInRow = row.querySelector("button[role=\"menuitem\"]:not([data-popup-menu-action])");
-								index = primaryInRow === null ? -1 : primary.indexOf(primaryInRow);
-							} else if (!root.contains(targetElement) && menu.contains(targetElement)) index = primary.length;
-						}
-					}
-					let next;
-					if (event.key === "Home") next = primary[0];
-					else if (event.key === "End") next = primary[primary.length - 1];
-					else {
-						const step = event.key === "ArrowDown" ? 1 : -1;
-						next = primary[((index < 0 ? step > 0 ? -1 : primary.length : index) + step + primary.length) % primary.length];
-					}
-					if (next === void 0) return;
-					event.preventDefault();
-					event.stopImmediatePropagation();
-					next.focus();
-				};
-				window.addEventListener("keydown", onKeyDown, true);
-				return () => window.removeEventListener("keydown", onKeyDown, true);
-			}, [cancelRenaming, commitRenaming]);
-			if (rows.length === 0) return null;
-			const editor = renaming !== null && rows.some((row) => row.id === renaming.rowId) ? renaming : null;
-			const releaseHoverSuppression = (rowId) => {
-				setHoverSuppressedRowId((current) => current === rowId ? null : current);
-			};
-			const onEditorBlur = (event, rowId) => {
-				const current = renamingRef.current;
-				if (current === null || current.rowId !== rowId) return;
-				const next = event.relatedTarget;
-				const row = event.currentTarget.closest("[data-popup-menu-row]");
-				if (next !== null && row !== null && next instanceof Node && row.contains(next)) return;
-				if (current.draft.trim() === "" || current.draft.trim() === current.initial) {
-					cancelRenaming(false);
-					return;
-				}
-				commitRenaming(false);
-			};
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-				ref: contentRef,
-				className: popup_menu_list_module_css_default.menuContent,
-				"data-popup-menu-content": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-					ref: listRef,
-					className: popup_menu_list_module_css_default.listViewport,
-					"data-fade-top": scrollEdges.top ? "" : void 0,
-					"data-fade-bottom": scrollEdges.bottom ? "" : void 0,
-					onScroll: syncScrollEdges,
-					children: rows.map((row) => {
-						if (editor !== null && editor.rowId === row.id) return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: `${popup_menu_list_module_css_default.row} ${popup_menu_list_module_css_default.editRow}`,
-							"data-popup-menu-row": row.id,
-							"data-hover-suppressed": hoverSuppressedRowId === row.id ? "" : void 0,
-							onPointerEnter: () => {
-								releaseHoverSuppression(row.id);
-							},
-							onPointerMove: () => {
-								releaseHoverSuppression(row.id);
-							},
-							onPointerLeave: () => {
-								releaseHoverSuppression(row.id);
-							},
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: popup_menu_list_module_css_default.editLine,
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)(RowIcon, { children: row.icon }),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-										className: popup_menu_list_module_css_default.renameField,
-										"data-invalid": editor.error !== null || void 0,
-										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
-											ref: inputRef,
-											className: popup_menu_list_module_css_default.renameInput,
-											value: editor.draft,
-											"aria-label": editor.rename.fieldLabel,
-											"aria-invalid": editor.error !== null || void 0,
-											onChange: (event) => {
-												const draft = event.currentTarget.value;
-												const next = {
-													...editor,
-													draft,
-													error: null
-												};
-												renamingRef.current = next;
-												setRenaming(next);
-											},
-											onBlur: (event) => {
-												onEditorBlur(event, row.id);
-											}
-										})
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-										className: popup_menu_list_module_css_default.editActions,
-										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-											type: "button",
-											role: "menuitem",
-											className: popup_menu_list_module_css_default.rowAction,
-											"aria-label": editor.rename.saveLabel,
-											title: editor.rename.saveLabel,
-											disabled: editor.draft.trim() === "",
-											onClick: (event) => {
-												event.stopPropagation();
-												commitRenaming(true);
-											},
-											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckOutlineRegular, {
-												size: 14,
-												"aria-hidden": "true"
-											})
-										}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-											type: "button",
-											role: "menuitem",
-											className: popup_menu_list_module_css_default.rowAction,
-											"aria-label": editor.rename.cancelLabel,
-											title: editor.rename.cancelLabel,
-											onClick: (event) => {
-												event.stopPropagation();
-												cancelRenaming(true);
-											},
-											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCloseOutlineRegular, {
-												size: 14,
-												"aria-hidden": "true"
-											})
-										})]
-									})
-								]
-							}), editor.error !== null && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-								className: popup_menu_list_module_css_default.renameError,
-								role: "alert",
-								children: editor.error
-							})]
-						}, row.id);
-						const displayedLabel = optimisticTitle?.rowId === row.id ? optimisticTitle.title : row.label;
-						return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: popup_menu_list_module_css_default.row,
-							"data-popup-menu-row": row.id,
-							"data-hover-suppressed": hoverSuppressedRowId === row.id ? "" : void 0,
-							onPointerEnter: () => {
-								releaseHoverSuppression(row.id);
-							},
-							onPointerMove: () => {
-								releaseHoverSuppression(row.id);
-							},
-							onPointerLeave: () => {
-								releaseHoverSuppression(row.id);
-							},
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.MenuItemButton, {
-								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(RowIcon, { children: row.icon }),
-								onSelect: row.onSelect,
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-									className: popup_menu_list_module_css_default.label,
-									title: displayedLabel,
-									children: displayedLabel
-								})
-							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-								className: popup_menu_list_module_css_default.rowActions,
-								children: [row.rename !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-									type: "button",
-									role: "menuitem",
-									className: popup_menu_list_module_css_default.rowAction,
-									"data-popup-menu-action": "rename",
-									"aria-label": row.rename.label,
-									title: row.rename.label,
-									onClick: (event) => {
-										event.stopPropagation();
-										beginRenaming(row);
-									},
-									children: row.rename.icon
-								}), row.actions.map((action) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-									type: "button",
-									role: "menuitem",
-									className: popup_menu_list_module_css_default.rowAction,
-									"data-popup-menu-action": action.id,
-									"aria-label": action.label,
-									title: action.label,
-									onClick: (event) => {
-										event.stopPropagation();
-										action.onSelect();
-									},
-									children: action.icon
-								}, action.id))]
-							})]
-						}, row.id);
-					})
-				})
-			});
-		}
-		//#endregion
-		//#region src/client/sidechat/menu-actions.ts
-		/** Resolved id for the official sidechat Archive action. */
-		const ARCHIVE_ACTION_ID = "sidechat.archive/archive";
-		/**
-		* Select the official sidechat Archive action. The official action owns its
-		* running-work confirmation, tab closing and undo feedback.
-		* @param ctx - Client root carrying the context-menu service.
-		* @param target - captured sidechat row.
-		* @returns whether the action was available and selected.
-		*/
-		async function archiveSideChatFromMenu(ctx, target) {
-			const menus = ctx.contextMenus;
-			if (menus === void 0) return false;
-			const resolution = menus.resolve(target);
-			try {
-				await resolution.ready;
-				const view = resolution.source.getSnapshot().find((candidate) => candidate.id === ARCHIVE_ACTION_ID && candidate.disabled !== true);
-				if (view === void 0) {
-					resolution.dispose();
-					return false;
-				}
-				resolution.select(view.id);
-				return true;
-			} catch (error) {
-				resolution.dispose();
-				throw error;
-			}
-		}
-		//#endregion
-		//#region src/client/sidechat/rename.ts
-		/**
-		* Rename one side conversation through the official `session/rename` Remote.
-		* @param ctx - Client root carrying the Remote.
-		* @param sessionId - side conversation to rename.
-		* @param title - trimmed title text; the Host normalizes the accepted title.
-		* @returns the accepted title.
-		*/
-		async function renameSideChat(ctx, sessionId, title) {
-			const result = await ctx.remote.session.rename({
-				sessionId,
-				title
-			});
-			if (!result.ok) throw result.error;
-			return result.value.title;
-		}
-		//#endregion
-		//#region src/client/sidechat/add-tab-menu.tsx
-		/**
-		* Closed side-conversation rows for the right-sidebar add-tab menu.
-		*
-		* @upstream-gap sidechat-closed-history-menu — see upstream-ledger/sidechat-enhancements/sidechat-closed-history-menu.yaml.
-		*/
-		/** Address prefix used by the official sidechat resource provider. */
-		const SIDECHAT_ADDRESS = "dsh-resource://sidechat/session/";
-		/** Interactions the sidebar rows and tab titles surface as a warning dot. */
-		const WAITING_KINDS = /* @__PURE__ */ new Set([
-			"approval",
-			"plan-review",
-			"question"
-		]);
-		/**
-		* Canonical resource address for one side-conversation child.
-		* @param childId - sidechat Session identity.
-		* @returns its `dsh-resource://` address.
-		*/
-		function sideChatAddress(childId) {
-			return `${SIDECHAT_ADDRESS}${encodeURIComponent(childId)}`;
-		}
-		const NO_SIDECHATS = [];
-		const NO_ICON_STATES = [];
-		function sameSidechatSummaries(left, right) {
-			if (left === right) return true;
-			if (left.length !== right.length) return false;
-			return left.every((entry, index) => {
-				const other = right[index];
-				return other !== void 0 && entry.id === other.id && entry.title === other.title && entry.persistedTitle === other.persistedTitle && entry.updatedAt === other.updatedAt && entry.running === other.running;
-			});
-		}
-		function sameIconStates(left, right) {
-			return left === right || left.length === right.length && left.every((state, index) => state === right[index]);
-		}
-		function sideChatMenuTarget(entry) {
-			return {
-				kind: "sidechat",
-				value: {
-					sessionId: entry.id,
-					title: entry.persistedTitle,
-					displayTitle: entry.title
-				}
-			};
-		}
-		/**
-		* Resolve the leading icon state used by a sidechat tab title, for a menu row.
-		* @param status - the Session's live status, when loaded.
-		* @param running - the Session list's running flag, as a fallback.
-		* @returns warning for a pending interaction, ongoing while running, else idle.
-		*/
-		function sideChatIconState(status, running) {
-			if (status?.pendingInteraction !== void 0 && WAITING_KINDS.has(status.pendingInteraction.kind)) return "warning";
-			return status?.running ?? running ? "ongoing" : "idle";
-		}
-		function SideChatGlyph({ state }) {
-			return state === "idle" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconQueueOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, { state });
-		}
-		/**
-		* List closed, unarchived side conversations of the current main conversation
-		* as editable popup-menu rows. The popup chrome and inline editing live in the
-		* reusable popup-menu module; this adapter supplies sidechat data and actions.
-		* @param props - session identity, owner callbacks and the root context.
-		* @returns menu rows, or nothing when every side conversation is open or archived.
-		*/
-		function SideChatAddTabMenu({ ctx, sessionId, dismiss, useSessions, useWorkspaces, useSessionStatus, t }) {
-			const ids = useSessions((list) => list.projectionsBySession[sessionId]?.values.sideConversations ?? NO_SIDECHATS);
-			const summaries = useSessions((list) => ids.flatMap((id) => {
-				const summary = list.byId[id];
-				if (summary === void 0) return [];
-				return [{
-					id,
-					title: summary.displayTitle,
-					persistedTitle: summary.title ?? "",
-					updatedAt: summary.updatedAt,
-					running: summary.running
-				}];
-			}), sameSidechatSummaries);
-			const archivedSessionIds = useWorkspaces((state) => state.archivedSessionIds);
-			const sidebar = ctx.sidebarRight;
-			const openTabs = (0, react.useSyncExternalStore)(sidebar.openTabs.subscribe, sidebar.openTabs.getSnapshot);
-			const openContents = new Set(openTabs.filter((tab) => tab.sessionId === sessionId && tab.kind === "sidechat").map((tab) => tab.contentId));
-			const closed = summaries.filter((entry) => !archivedSessionIds.includes(entry.id) && !openContents.has(sideChatAddress(entry.id))).sort((left, right) => right.updatedAt - left.updatedAt);
-			const iconStates = useSessionStatus((snapshot) => closed.length === 0 ? NO_ICON_STATES : closed.map((entry) => sideChatIconState(snapshot.get(entry.id), entry.running)), sameIconStates);
-			if (closed.length === 0) return null;
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(PopupMenuList, { rows: closed.map((entry, index) => {
-				const target = sideChatMenuTarget(entry);
-				return {
-					id: entry.id,
-					label: entry.title,
-					icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SideChatGlyph, { state: iconStates[index] ?? "idle" }),
-					onSelect: () => {
-						dismiss();
-						ctx.sidebarRight.openResourceIn(sessionId, sideChatAddress(entry.id), { kind: "sidechat" });
-					},
-					actions: [{
-						id: "archive",
-						label: `${t("archiveSideChat")}: ${entry.title}`,
-						icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconArchiveOutlineRegular, {
-							size: 14,
-							"aria-hidden": "true"
-						}),
-						onSelect: () => {
-							archiveSideChatFromMenu(ctx, target).then((selected) => {
-								if (!selected) ctx.logger?.warn("sidechat-enhancements: sidechat Archive action unavailable");
-							}, (error) => {
-								ctx.logger?.warn(`sidechat-enhancements: sidechat Archive action failed (${String(error)})`);
-							});
-						}
-					}],
-					rename: {
-						icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconEditOutlineRegular, {
-							size: 14,
-							"aria-hidden": "true"
-						}),
-						label: `${t("renameSideChat")}: ${entry.title}`,
-						fieldLabel: t("renameSideChatField"),
-						saveLabel: t("saveSideChatRename"),
-						cancelLabel: t("cancelSideChatRename"),
-						failureMessage: t("renameSideChatFailed"),
-						initialValue: entry.title,
-						onSave: (title) => renameSideChat(ctx, entry.id, title)
-					}
-				};
-			}) });
-		}
-		//#endregion
-		//#region src/client/mount.ts
-		/**
-		* Register the remaining side-chat enhancements: the closed-sidechat add-menu
-		* rows and the wider right-sidebar tab chips. The official-plugin install
-		* guide is mounted separately by its own feature module.
-		* @param ctx - Client root carrying slots and the right sidebar.
-		*/
-		function mountSideChatEnhancements(ctx, t) {
-			ctx.effect(() => ctx.slots.inject("sidebar.right.tab.add.actions", () => ctx.slots.register({
-				name: "sidebar.right.tab.add.actions",
-				id: "sidechat.closed-history",
-				order: 10,
-				inject: () => ({
-					ctx,
-					t
-				})
-			}, SideChatAddTabMenu)), "side-chat: closed sidechat menu rows");
-		}
 		//#endregion
 		//#region src/client/sidechat-shortcut-setting.ts
 		const SIDECHAT_COMMAND_ID = "sidechat.new";
@@ -1321,7 +666,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region official-sidechat.version.json
 		var _package = "@deepseek-ai/dsh-client-ui-sidechat";
-		var minimumVersion = "0.3.0-rc.2";
+		var minimumVersion = "0.4.0-alpha.1";
 		//#endregion
 		//#region src/client/install-guide/state.ts
 		/** Availability and in-flight state of the official side-chat plugin. */
@@ -1537,8 +882,8 @@ window.__ModuleLoader__.load({
 		*/
 		async function inspectOfficialSideChat(ctx, t = (key) => en[key]) {
 			const read = ctx.get.bind(ctx);
-			const active = read("remote.sidechat") !== void 0;
-			const manager = read("remote.pluginManager");
+			const active = read("remote:sidechat") !== void 0;
+			const manager = read("remote:pluginManager");
 			if (manager === void 0) return {
 				manager: false,
 				installed: false,
@@ -1606,11 +951,11 @@ window.__ModuleLoader__.load({
 		/** Run one installation attempt; callers share it through `installOfficialSideChat`. */
 		async function installOnce(ctx, t, options = {}) {
 			const read = ctx.get.bind(ctx);
-			if (!options.force && read("remote.sidechat") !== void 0) {
+			if (!options.force && read("remote:sidechat") !== void 0) {
 				officialSideChat.markAvailable();
 				return;
 			}
-			const manager = read("remote.pluginManager");
+			const manager = read("remote:pluginManager");
 			if (manager === void 0) {
 				officialSideChat.markFailed(t("installUnavailable"));
 				sideChatNotices.show(t("installUnavailable"), void 0, "error");
@@ -2462,7 +1807,7 @@ window.__ModuleLoader__.load({
 			const read = ctx.get.bind(ctx);
 			const syncAvailability = () => {
 				if (disposed) return;
-				if (read("remote.sidechat") !== void 0) {
+				if (read("remote:sidechat") !== void 0) {
 					if (officialSideChat.getSnapshot().status !== "available") officialSideChat.markAvailable();
 					return;
 				}
@@ -2504,7 +1849,7 @@ window.__ModuleLoader__.load({
 			}, "side-chat: plugin manager availability events");
 			schedule(1500, () => {
 				syncAvailability();
-				if (read("remote.sidechat") === void 0) officialSideChat.markMissing();
+				if (read("remote:sidechat") === void 0) officialSideChat.markMissing();
 				detectOfficialIssue();
 			});
 			return () => {
@@ -2520,7 +1865,7 @@ window.__ModuleLoader__.load({
 		/** Services required before this bundle's UI can mount. */
 		const inject = [
 			"remote",
-			"remote.session",
+			"remote:session",
 			"slots",
 			"locale",
 			"sidebarRight",
@@ -2536,9 +1881,7 @@ window.__ModuleLoader__.load({
 		*/
 		async function apply(ctx) {
 			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(NS, locale, dictionary), `side-chat: ${locale} copy`);
-			const t = ctx.locale.bind(NS);
-			const disposeGuide = startInstallGuideFeature(ctx, t);
-			mountSideChatEnhancements(ctx, t);
+			const disposeGuide = startInstallGuideFeature(ctx, ctx.locale.bind(NS));
 			installSidechatShortcutSetting(ctx);
 			return disposeGuide;
 		}
@@ -2548,12 +1891,10 @@ window.__ModuleLoader__.load({
 		return module.exports;
 	},
 	meta: () => ({ stylesheets: {
-		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md);gap:2px;padding:0 2px 0 14px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px);mask-image:linear-gradient(90deg,#0000,#000 14px)}.TuelXa_row:hover .TuelXa_rowActions,.TuelXa_row:focus-within:not(:has([data-dsh-automatic-focus])) .TuelXa_rowActions{opacity:1;pointer-events:auto}.TuelXa_row:has(.TuelXa_rowActions:hover),.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row[data-hover-suppressed] button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
-		"src/client/sidechat/add-tab-menu.module.css": { text: () => "body [role=menu]:has([data-slot=\"sidebar.right.tab.add.actions\"]){width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}" },
-		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" },
 		"src/client/install-guide/panel.module.css": { text: () => ".r2hSOW_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.r2hSOW_officialHeader{justify-content:space-between;align-items:flex-start;gap:16px;display:flex}.r2hSOW_officialPanel h3{margin:0;font-size:14px;font-weight:500}.r2hSOW_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.r2hSOW_officialPackage{color:var(--dsw-alias-label-tertiary);margin-left:8px;font-size:11px;font-weight:400}.r2hSOW_officialCheckArea{flex-direction:column;flex:none;align-items:flex-end;gap:6px;display:flex}.r2hSOW_officialCheckSuccess,.r2hSOW_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.r2hSOW_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialCheckError{color:var(--dsw-alias-state-error-primary)}.r2hSOW_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.r2hSOW_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.r2hSOW_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.r2hSOW_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.r2hSOW_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.r2hSOW_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.r2hSOW_officialState,.r2hSOW_officialStateOn{color:var(--dsw-alias-label-secondary)}.r2hSOW_officialStateOn{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.r2hSOW_officialHeader{flex-direction:column}}" },
 		"src/client/install-guide/guide.module.css": { text: () => ".e-cn3q_guideDialog.e-cn3q_guideDialog{width:min(500px,100%)}.e-cn3q_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}.e-cn3q_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}.e-cn3q_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}.e-cn3q_guideStatusReady .e-cn3q_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}.e-cn3q_guideStatusText strong{font-size:13px;font-weight:500}.e-cn3q_guideStatusReady .e-cn3q_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}.e-cn3q_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.e-cn3q_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}.e-cn3q_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}.e-cn3q_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}.e-cn3q_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}.e-cn3q_stepBody{flex:1;min-width:0}.e-cn3q_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}.e-cn3q_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}.e-cn3q_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}.e-cn3q_checkSuccess,.e-cn3q_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}.e-cn3q_checkSuccess{color:var(--dsw-alias-state-success-primary)}.e-cn3q_checkError{color:var(--dsw-alias-state-error-primary)}.e-cn3q_readyActions{justify-content:flex-end;margin-top:16px;display:flex}.e-cn3q_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}.e-cn3q_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}.e-cn3q_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}.e-cn3q_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
 		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
-		"src/client/install-guide/toast.module.css": { text: () => "._2dhvXW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out _2dhvXW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}._2dhvXW_sideChatToastText{min-width:0}._2dhvXW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}._2dhvXW_sideChatToastAction:hover{opacity:.8}._2dhvXW_sideChatToastIcon{flex:none;place-items:center;display:grid}._2dhvXW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}._2dhvXW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}._2dhvXW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}._2dhvXW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes _2dhvXW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){._2dhvXW_sideChatToast{animation:none}}" }
+		"src/client/install-guide/toast.module.css": { text: () => "._2dhvXW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out _2dhvXW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}._2dhvXW_sideChatToastText{min-width:0}._2dhvXW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}._2dhvXW_sideChatToastAction:hover{opacity:.8}._2dhvXW_sideChatToastIcon{flex:none;place-items:center;display:grid}._2dhvXW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}._2dhvXW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}._2dhvXW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}._2dhvXW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes _2dhvXW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){._2dhvXW_sideChatToast{animation:none}}" },
+		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" }
 	} })
 });

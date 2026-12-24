@@ -8,14 +8,14 @@ targets:
   - "@deepseek-ai/dsh-client-ui-sidechat"
   - "@deepseek-ai/dsh-client-ui-sidebar-right"
 verified:
-  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
-  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.4.0-alpha.1"
 
 gap:
   - "官方 dock tab chip 最小宽度只有 80px，容纳不下带图标、关闭按钮和可能两位数序号的侧聊标题。"
 
 evidence:
-  - "官方 0.3.0-rc.2 的右侧栏 tab 样式把 data-dockkit-tab chip 缩到 80px。"
+  - "官方 0.4.0-alpha.1 的 dockkit tab 样式仍把 data-dockkit-tab chip 的 min-width 设为 80px。"
 
 code:
   - "packages/sidechat-enhancements/src/client/sidechat/tabs.module.css"

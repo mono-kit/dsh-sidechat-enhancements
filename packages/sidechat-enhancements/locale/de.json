@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Verbesserungen für Seitengespräche",
-    "description": "Verbesserungen für Seitengespräche: aktualisiert den Sitzungstitel nach der ersten Benutzernachricht automatisch, ergänzt ein Tab-Menü für geschlossene Seitengespräche und zeigt ein Installations- und Versionsstatus-Panel für das offizielle Plugin."
+    "description": "Verbesserungen für Seitengespräche: aktualisiert den Sitzungstitel nach der ersten Benutzernachricht automatisch, ergänzt ein Installations- und Versionsstatus-Panel für das offizielle Plugin, verbreitert die Tabs der rechten Seitenleiste und migriert das macOS-Web-Tastenkürzel."
   }
 }

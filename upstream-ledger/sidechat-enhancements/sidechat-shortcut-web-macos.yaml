@@ -8,15 +8,15 @@ targets:
   - "@deepseek-ai/dsh-client-ui-sidechat"
   - "@deepseek-ai/dsh-client-shortcuts"
 verified:
-  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
-  "@deepseek-ai/dsh-client-shortcuts": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-client-shortcuts": "0.4.0-alpha.1"
 
 gap:
   - "官方默认快捷键 Option+Command+S 在 macOS Web 上会被 Chrome 先截获，页面收不到 keydown。"
   - "DSH Web 的快捷键模型不接受单修饰键 Command+;，只能用 Command+Shift+; 作为未占用的替代。"
 
 evidence:
-  - "官方 0.3.0-rc.2 为 sidechat.new 设置的 web:macos 默认键是 KeyS + primary+alt。"
+  - "官方 0.4.0-alpha.1 为 sidechat.new 设置的 web:macos 默认键仍是 KeyS + primary+alt。"
   - "Chrome 在页面收到 keydown 前先消费该组合键。"
 
 code:

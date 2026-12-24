@@ -16,6 +16,7 @@ export const SIDE_CHAT_TITLE_PREFIXES = [
   'Conversation latérale',
   'Seitengespräch',
   'Боковой разговор',
+  'Боковой диалог',
   'Conversa lateral',
 ] as const
 

@@ -2,13 +2,12 @@
 
 **English** · [中文](README.zh.md)
 
-**Automatic titles for DSH side chats, a way back to closed conversations, and a guided setup for the official plugin.**
+**Automatic titles for DSH side chats, a guided setup for the official plugin, and a few sidebar refinements.**
 
 Side chat enhancements is a companion bundle for the official experimental **Side chat** plugin (`@deepseek-ai/dsh-client-ui-sidechat`).
 The official plugin continues to own side chats: the Start-page and text-selection entries, the shortcut and `/side` command, forks, right-sidebar tabs, and the conversation list remain its responsibility.
 
 - **[Automatic title after the first message](#automatic-title-after-the-first-message)** — the registered title provider can name a side chat after its first text message.
-- **[Closed side chats in the add menu](#closed-side-chats-in-the-add-menu)** — reopen, rename, or archive closed side chats from the right-sidebar menu.
 - **[Official plugin installation and version panel](#official-plugin-installation-and-version-panel)** — a one-time notice, a state-specific guide, and a version panel for the plugin this bundle depends on.
 - **[Shortcut and tab-width refinements](#shortcut-and-tab-width-refinements)** — wider tab chips and a macOS Web shortcut not intercepted by Chrome.
 
@@ -48,6 +47,8 @@ Confirm that both **Side chat enhancements** and **Side chat** are enabled.
 
 The screenshots below use a fresh DSH profile, the English interface, and sample data.
 
+DSH 0.4.0-alpha.1's official Side chat lists unarchived used side conversations in the source conversation's Session panel: clicking a row reopens it, and its context menu renames or archives it. The bundle's former right-sidebar add-tab menu has been retired.
+
 ### Automatic title after the first message
 
 Side chats begin with a localized default title such as `Side conversation (1)`.
@@ -72,34 +73,6 @@ The title snapshot has no separate "official default" marker, though, so a title
 ![DSH window with the Watering plan side-chat tab selected after its first message](docs/screenshots/sidechat-auto-title.png)
 
 *After the first message, the selected side-chat tab is titled `Watering plan`. The inherited history above it is never visible to the title provider.*
-
-### Closed side chats in the add menu
-
-Closing a side chat tab does not permanently remove the side chat.
-When the current main conversation has closed, unarchived side chats, the right-sidebar add control opens a menu rather than opening the Start page directly.
-Entries are ordered by most recent update, five are visible at a time, and the rest are reachable by scrolling.
-Each row carries the same conversation icon and running or waiting indicator as its tab.
-Selecting a row reopens that side chat in the current pane.
-
-Hovering over or keyboard-focusing a row reveals Rename and Archive actions at the end of the title.
-Rename switches the row to an inline editor without changing its height or text origin: Enter or the save icon commits, Escape or the cancel icon reverts, and a modified title is also saved on blur.
-If a save fails, the editor reopens with an inline error and the previous label is restored.
-The new title is displayed optimistically until the session summary refreshes, so the previous title does not flash back.
-Archive uses the official action, including the confirmation for a running side chat and the undo notice, and leaves the menu open for further operations.
-Arrow keys move only between side-chat rows; Tab moves through the row actions and other menu controls without opening a row.
-Rename is submitted through the same Host `session/rename` Remote as the official rename dialog.
-
-The list reserves a fixed scrollbar gutter and fades an edge only when more rows exist in that direction.
-The menu is `236px` wide, and the Start-page action remains pinned at the bottom; that action is omitted when the pane already has a Start tab.
-When there is nothing to list, the add control retains its existing behavior and opens the Start page directly; if the pane already has a Start tab, it is hidden.
-
-![The add-tab menu with five closed side chats and the Compost plan row hovered](docs/screenshots/sidechat-add-tab-menu.png)
-
-*Five rows are visible at once; the rest are reachable by scrolling. Hovering over a row reveals Rename and Archive.*
-
-![The Compost plan row in its inline rename editor](docs/screenshots/sidechat-inline-rename.png)
-
-*Inline renaming preserves the row's height and text origin; save and cancel replace the usual row actions.*
 
 ### Official plugin installation and version panel
 
@@ -139,12 +112,10 @@ The minimum width of a right-sidebar tab is `136px`, which accommodates the side
 ## Requirements and compatibility
 
 - The official `@deepseek-ai/dsh-client-ui-sidechat` plugin must be installed and enabled in the same profile.
-  This bundle does not list it in `dsh.client.inject`; it finds the `remote.sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
+  This bundle does not list it in `dsh.client.inject`; it finds the `remote:sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
 - DSH checks this bundle's `engines.dsh` against its own version before loading.
-  The current range is `^0.3.0-rc.2`; update that range when moving to a new DSH release.
-- The add-tab menu relies on DSH's `sidebar.right.tab.add.actions` slot and the dock kit's `renderAddTab` hook.
-  Archive uses the `contextMenus` service and the official Side chat context-menu contribution; rename uses the `remote.session` namespace.
-  Without these extension points the rest of the bundle still loads, but the add-tab menu is unavailable.
+  The current range is `^0.4.0-alpha.1`; update that range when moving to a new DSH release.
+- In DSH 0.4.0-alpha.1 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. Clicking a row reopens it, and its context menu offers rename and archive. The bundle's former right-sidebar add-tab menu relied on the nonexistent `sidebar.right.tab.add.actions` slot and was retired in 0.4.0; see the [upstream gap ledger](../../upstream-ledger/sidechat-enhancements/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
   Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, `installTarget.version` is what the current DSH build is paired with.
   The bundle's minimum is in [`official-sidechat.version.json`](official-sidechat.version.json); the installer and the status panel enforce it.
@@ -177,9 +148,8 @@ Only `build` rebuilds the Host half; `watch` covers the Client.
 ```
 src/index.ts              Host entry
 src/auto-title/           Host automatic title: default matcher, provider lookup, boundary refresh, retries
-src/client/               Client entry and mount, locales, shortcut migration
-src/client/sidechat/      Closed-side-chat menu and tab-width styles
-src/client/popup-menu/    Five-row popup, inline rename, keyboard loop
+src/client/               Client entry, locales, shortcut migration
+src/client/sidechat/      Tab-width styles
 src/client/install-guide/ Setup notice, guide, Plugins panel, toast
 tests/                    Vitest specs and the browser primitives stub
 locale/                   Plugin Manager metadata, one JSON per language
@@ -195,9 +165,6 @@ The Host half is a plain ESM module.
 
 The installation guide is self-contained in `src/client/install-guide/`, reached through the single entry `startInstallGuideFeature(ctx, t)`.
 Its state classification and presentation remain within that directory, so changes to other features cannot affect its mounting or visibility.
-The add-tab popup chrome is likewise a separate module: `src/client/popup-menu/` exports `PopupMenuList` with the `PopupMenuRow`, `PopupMenuAction`, and `PopupMenuRename` types, and is responsible for the five-row scroller, edge fades, action overlay, keyboard loop, and inline editor.
-`SideChatAddTabMenu` only maps side-chat data and localized callbacks into those rows.
-
 ### Build and type generation
 
 - `pnpm run gen:types` reads `types.config.json` (package names, versions, declaration files).
@@ -232,7 +199,7 @@ The official Side chat package is detected at runtime rather than declared in `d
 
 ### Tests
 
-The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client mount and apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, the add-tab menu slot registration, single-flight official-plugin install and version logic, the shortcut migration, and popup interactions.
+The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, single-flight official-plugin install and version logic, and the shortcut migration.
 Run `pnpm test`.
 The browser Primitives module is aliased to a local stub in `vitest.config.ts`, so the suite runs in Node.
 `.github/workflows/ci.yml` runs typecheck, tests and the build on pushes and pull requests, and verifies that the committed `lib/` matches the source.

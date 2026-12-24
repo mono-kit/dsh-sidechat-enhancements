@@ -4,7 +4,7 @@ import { SIDE_CHAT_TITLE_PATTERN } from '../src/auto-title/default-title.ts'
 
 const LOCALIZED_LABELS = [
   'Side conversation', '侧边对话', 'サイド会話', 'Conversación lateral',
-  'Conversation latérale', 'Seitengespräch', 'Боковой разговор', 'Conversa lateral',
+  'Conversation latérale', 'Seitengespräch', 'Боковой разговор', 'Боковой диалог', 'Conversa lateral',
 ] as const
 
 describe('official default sidechat titles', () => {

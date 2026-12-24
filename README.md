@@ -8,8 +8,8 @@ manages each plugin directly; the workspace root is private and is not a plugin.
 ## Packages
 
 - [sidechat-enhancements](packages/sidechat-enhancements/README.md) — automatic side-chat
-  titles, the closed-side-chat add menu, official Side chat installation guidance and
-  the macOS Web shortcut migration.
+  titles, official Side chat installation guidance, tab-width and macOS Web shortcut
+  refinements.
 
 ## Development
 
