@@ -1,7 +1,7 @@
 /**
  * Closed side-conversation rows for the right-sidebar add-tab menu.
  *
- * @upstream-gap sidechat-closed-history-menu — see upstream-ledger/sidechat-closed-history-menu.yaml.
+ * @upstream-gap sidechat-closed-history-menu — see upstream-ledger/sidechat-enhancements/sidechat-closed-history-menu.yaml.
  */
 import { useSyncExternalStore, type ReactElement } from 'react';
 import {

@@ -9,7 +9,18 @@
 
 ## 目录
 
-- `*.yaml`：一条记录一个文件，文件名就是 `id`。
+台账放在仓库根目录，按插件分子目录：
+
+```text
+upstream-ledger/
+  README.md
+  _template.yaml
+  sidechat-enhancements/
+    sidechat-auto-title.yaml
+    ...
+```
+
+- `<plugin>/*.yaml`：一条记录一个文件，文件名就是 `id`；子目录名对应插件包的目录名。
 - `_template.yaml`：新增时复制的模板，不参与检查。
 - 本文件：字段说明与操作流程。
 
@@ -24,7 +35,7 @@
 | `title` | 一句话名称 |
 | `kind` | `workaround` 或 `feature-gap` |
 | `status` | `active`（实现还在）或 `retired`（实现已删除） |
-| `targets` | 需要关注的官方包，版本从 `types.config.json` 读取 |
+| `targets` | 需要关注的官方包，版本从对应插件包的 `packages/<plugin>/types.config.json` 读取 |
 | `verified` | 上次复核时，每个 target 的版本 |
 | `gap` | 一个字符串或字符串列表：官方当前缺什么、为什么需要这段代码 |
 | `evidence` | 支撑 gap 的官方行为、符号或源码位置，必须写明版本 |
@@ -46,7 +57,7 @@
 ## 新增一条记录
 
 1. 先确认官方当前 pinned 版本里确实没有等价能力；能用公开扩展点解决就不算 workaround。
-2. 复制 `_template.yaml` 为 `upstream-ledger/<id>.yaml`，填写 `targets`、`verified`、
+2. 复制 `_template.yaml` 为 `upstream-ledger/<plugin>/<id>.yaml`，填写 `targets`、`verified`、
    `gap`、`evidence`、`code`、`probe`、`retireWhen`。
 3. 在实现文件里加一条 `@upstream-gap <id>` 注释。检查脚本会验证台账和源码能互相找到。
 4. 初始写 `status: active`、`officialCoverage: missing`、`decision: keep`。
@@ -61,7 +72,7 @@
 
 ## 官方更新时
 
-1. 更新 `types.config.json` 里被监控包的版本；
+1. 更新对应插件的 `packages/<plugin>/types.config.json` 里被监控包的版本；
 2. 运行 `pnpm run check:upstream`。`verified` 与当前版本不一致的条目会失败并列出；
 3. 按 `probe` 逐条复核，更新 `verified`：
    - 官方仍然缺少能力：保持 `decision: keep`，只更新 `verified`；

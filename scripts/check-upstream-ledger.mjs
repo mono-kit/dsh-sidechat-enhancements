@@ -8,16 +8,16 @@
  * adapting to a new DSH / Side chat release includes reviewing the entries.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import YAML from 'yaml'
 
 const root = resolve(import.meta.dirname, '..')
 const ledgerDir = join(root, 'upstream-ledger')
-const typesConfig = JSON.parse(readFileSync(join(root, 'types.config.json'), 'utf8'))
-const currentVersions = new Map(typesConfig.packages.map(entry => [entry.package, entry.version]))
 
 const failures = []
 const entries = []
+const seenIds = new Set()
+const pluginVersions = new Map()
 
 function fail(file, message) {
   failures.push(`${file}: ${message}`)
@@ -29,6 +29,19 @@ function isObject(value) {
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0
+}
+
+function currentVersionsFor(plugin) {
+  if (pluginVersions.has(plugin)) return pluginVersions.get(plugin)
+  let versions = new Map()
+  try {
+    const config = JSON.parse(readFileSync(join(root, 'packages', plugin, 'types.config.json'), 'utf8'))
+    versions = new Map(config.packages.map(entry => [entry.package, entry.version]))
+  } catch {
+    // The target-version check below reports the missing config through its target lookups.
+  }
+  pluginVersions.set(plugin, versions)
+  return versions
 }
 
 function readStringList(file, field, value, { allowString = false } = {}) {
@@ -62,11 +75,18 @@ function hasMarker(entry) {
       && readFileSync(file, 'utf8').includes(marker)))
 }
 
-for (const name of readdirSync(ledgerDir).sort()) {
-  if (!name.endsWith('.yaml') || name.startsWith('_')) continue
+const entryFiles = filesUnder(ledgerDir)
+  .filter(path => path.endsWith('.yaml') && !basename(path).startsWith('_'))
+  .map(path => ({
+    absolute: path,
+    name: relative(ledgerDir, path).split(sep).join('/'),
+  }))
+  .sort((left, right) => left.name.localeCompare(right.name))
+
+for (const { absolute, name } of entryFiles) {
   let entry
   try {
-    entry = YAML.parse(readFileSync(join(ledgerDir, name), 'utf8'))
+    entry = YAML.parse(readFileSync(absolute, 'utf8'))
   } catch (error) {
     fail(name, `invalid YAML: ${error instanceof Error ? error.message : String(error)}`)
     continue
@@ -77,9 +97,16 @@ for (const name of readdirSync(ledgerDir).sort()) {
   }
   entries.push({ name, entry })
 
-  const expectedId = name.slice(0, -'.yaml'.length)
+  if (!name.includes('/')) {
+    fail(name, 'entry files must live in a per-plugin subdirectory, for example sidechat-enhancements/<id>.yaml')
+  }
+  const plugin = name.split('/')[0]
+  const currentVersions = currentVersionsFor(plugin)
+  const expectedId = basename(name, '.yaml')
   if (entry.schema !== 1) fail(name, `"schema" must be 1 (got ${JSON.stringify(entry.schema)})`)
   if (entry.id !== expectedId) fail(name, `"id" must equal the file name ${expectedId}`)
+  if (seenIds.has(entry.id)) fail(name, `duplicate id ${entry.id}`)
+  seenIds.add(entry.id)
   if (!isNonEmptyString(entry.title)) fail(name, '"title" must be a non-empty string')
   if (!['workaround', 'feature-gap'].includes(entry.kind)) {
     fail(name, '"kind" must be "workaround" or "feature-gap"')
@@ -100,7 +127,7 @@ for (const name of readdirSync(ledgerDir).sort()) {
   for (const target of targets) {
     const current = currentVersions.get(target)
     if (current === undefined) {
-      fail(name, `target ${target} is missing from types.config.json`)
+      fail(name, `target ${target} is missing from packages/${plugin}/types.config.json`)
       continue
     }
     if (verified !== null && !isNonEmptyString(verified[target])) {
@@ -163,7 +190,7 @@ if (failures.length > 0) {
   process.exit(1)
 }
 
-console.log(`upstream-ledger: ${active.length} active, ${retired.length} retired; verified against types.config.json`)
+console.log(`upstream-ledger: ${active.length} active, ${retired.length} retired; verified against each package's types.config.json`)
 for (const { entry } of active) {
   console.log(`  ${entry.id}: coverage=${entry.officialCoverage}, decision=${entry.decision}`)
 }

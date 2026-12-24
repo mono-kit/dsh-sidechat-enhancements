@@ -20,7 +20,7 @@ evidence:
   - "Chrome 在页面收到 keydown 前先消费该组合键。"
 
 code:
-  - "src/client/sidechat-shortcut-setting.ts"
+  - "packages/sidechat-enhancements/src/client/sidechat-shortcut-setting.ts"
 
 assumptions:
   - "快捷键仍使用 catalog/config 快照与 shortcuts.edit；entry.modified、issue、conflicts 字段仍表示用户覆盖或冲突"

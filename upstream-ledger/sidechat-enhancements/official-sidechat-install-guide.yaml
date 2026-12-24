@@ -19,7 +19,7 @@ evidence:
   - "官方 0.3.0-rc.2 没有针对该插件的安装引导、状态面板或一键安装入口。"
 
 code:
-  - "src/client/install-guide"
+  - "packages/sidechat-enhancements/src/client/install-guide"
 
 assumptions:
   - "pluginManager 的 listBundles、installBundle、setBundleEnabled 与 BundleInfo/ChangeResult 形状保持可用"

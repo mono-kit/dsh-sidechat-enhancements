@@ -23,7 +23,7 @@ evidence:
   - "dsh-client-ui-sidechat 0.3.0-rc.2：fork 在 prepareChild 中调用 sessionTitle.rename(agent.session, initialTitle)，写入 source:user 标题。"
 
 code:
-  - "src/auto-title"
+  - "packages/sidechat-enhancements/src/auto-title"
 
 assumptions:
   - "SessionTitleService.registration 是形如 { provider, closing } 的私有字段"

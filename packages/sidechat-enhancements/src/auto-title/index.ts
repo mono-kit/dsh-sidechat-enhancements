@@ -9,7 +9,7 @@
  * messages (up to three total attempts) when a provider call fails. Once a
  * title is accepted, the session is left alone.
  *
- * @upstream-gap sidechat-auto-title — see upstream-ledger/sidechat-auto-title.yaml.
+ * @upstream-gap sidechat-auto-title — see upstream-ledger/sidechat-enhancements/sidechat-auto-title.yaml.
  */
 import type { Context } from '../../types'
 import { SIDE_CHAT_TITLE_PATTERN } from './default-title.ts'
