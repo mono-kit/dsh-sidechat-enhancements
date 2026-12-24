@@ -31,6 +31,34 @@ export interface OfficialSideChatStatus {
 /** Wait this long for the official client Remote after a successful change. */
 const ACTIVATION_WAIT_MS = 4500
 
+/** The one installation currently running, shared by every installer entry point. */
+let activeInstall: Promise<void> | null = null
+
+/** Identity of the current installation attempt; stale timers compare against it. */
+let installAttempt = 0
+
+/** Pending activation timeout, cleared by a later attempt or feature teardown. */
+let activationTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Drop the pending activation timeout so it cannot report on a later attempt. */
+function clearActivationTimer(): void {
+  if (activationTimer === undefined) return
+  clearTimeout(activationTimer)
+  activationTimer = undefined
+}
+
+/** Invalidate the pending activation watch, for example when the guide feature unloads. */
+export function cancelOfficialSideChatActivationWatch(): void {
+  installAttempt += 1
+  clearActivationTimer()
+}
+
+/** Reset the shared install state between tests or a fresh Client apply. */
+export function resetOfficialSideChatInstallState(): void {
+  cancelOfficialSideChatActivationWatch()
+  activeInstall = null
+}
+
 /**
  * Whether the official plugin is enabled, active, in sync and supported.
  * @param status - inspected official-plugin state.
@@ -119,7 +147,21 @@ export async function inspectOfficialSideChat(
  * @param options - `force` also installs when a namespace is already active.
  * @returns completion of the installation/activation attempt.
  */
-export async function installOfficialSideChat(
+export function installOfficialSideChat(
+  ctx: ClientContext,
+  t: (key: string) => string,
+  options: { readonly force?: boolean } = {},
+): Promise<void> {
+  if (activeInstall !== null) return activeInstall
+  const run = installOnce(ctx, t, options).finally(() => {
+    if (activeInstall === run) activeInstall = null
+  })
+  activeInstall = run
+  return run
+}
+
+/** Run one installation attempt; callers share it through `installOfficialSideChat`. */
+async function installOnce(
   ctx: ClientContext,
   t: (key: string) => string,
   options: { readonly force?: boolean } = {},
@@ -136,6 +178,8 @@ export async function installOfficialSideChat(
     return
   }
   sideChatNotices.dismiss()
+  clearActivationTimer()
+  const attempt = ++installAttempt
   officialSideChat.beginInstall()
   try {
     const listed = await manager.listBundles({ names: [OFFICIAL_PACKAGE] })
@@ -173,7 +217,13 @@ export async function installOfficialSideChat(
     }
     officialSideChat.markInstalled()
     sideChatNotices.show(message, undefined, restart ? 'neutral' : 'success')
-    globalThis.setTimeout(() => {
+    // A restart-required change is saved but cannot activate in this process.
+    // Do not watch for activation (or later report that it timed out): the
+    // notice already tells the user to restart DSH.
+    if (restart) return
+    activationTimer = globalThis.setTimeout(() => {
+      activationTimer = undefined
+      if (attempt !== installAttempt) return
       if (officialSideChat.getSnapshot().status !== 'installed') return
       officialSideChat.markFailed(t('installActivationTimeout'))
       sideChatNotices.show(t('installActivationTimeout'), undefined, 'error')

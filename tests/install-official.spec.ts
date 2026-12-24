@@ -1,6 +1,9 @@
 /** Explicit official-plugin installation through the plugin-manager Remote. */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { inspectOfficialSideChat, installOfficialSideChat, officialSideChatReady, type OfficialSideChatStatus } from '../src/client/install-guide/install.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  cancelOfficialSideChatActivationWatch, inspectOfficialSideChat, installOfficialSideChat,
+  officialSideChatReady, resetOfficialSideChatInstallState, type OfficialSideChatStatus,
+} from '../src/client/install-guide/install.ts'
 import { officialActionText, officialStatusText } from '../src/client/install-guide/Panel.tsx'
 import {
   OFFICIAL_MIN_VERSION, OFFICIAL_PACKAGE, OFFICIAL_VERSION, officialSideChat, officialVersionAtLeast,
@@ -18,6 +21,10 @@ function fakeClient(manager: unknown) {
 const t = (key: string): string => key
 
 beforeEach(() => { officialSideChat.reset() })
+afterEach(() => {
+  resetOfficialSideChatInstallState()
+  vi.useRealTimers()
+})
 
 describe('official minimum version', () => {
   it('accepts the minimum and newer versions but rejects older or invalid versions', () => {
@@ -210,6 +217,99 @@ describe('official sidechat status copy', () => {
     expect(officialSideChatReady({
       ...healthy, version: '0.2.3-alpha.4', expected: '0.2.3-alpha.4',
     })).toBe(false)
+  })
+})
+
+describe('install single-flight and activation watch', () => {
+  it('shares one in-flight installation between concurrent callers', async () => {
+    let release: (value: unknown) => void = () => {}
+    const listed = new Promise(resolve => { release = resolve })
+    const listBundles = vi.fn(() => listed)
+    const installBundle = vi.fn(async () => ({ ok: true as const, value: { application: 'applied' } }))
+    const ctx = fakeClient({
+      listBundles,
+      installBundle,
+      setBundleEnabled: vi.fn(async () => ({ ok: true as const, value: {} })),
+    })
+
+    const first = installOfficialSideChat(ctx, t)
+    const second = installOfficialSideChat(ctx, t)
+    expect(listBundles).toHaveBeenCalledOnce()
+
+    release({
+      ok: true as const,
+      value: [{
+        name: OFFICIAL_PACKAGE, installed: false, enabled: false,
+        installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+      }],
+    })
+    await Promise.all([first, second])
+
+    expect(listBundles).toHaveBeenCalledOnce()
+    expect(installBundle).toHaveBeenCalledOnce()
+  })
+
+  it('clears an older activation timeout when a newer installation attempt starts', async () => {
+    vi.useFakeTimers()
+    const installBundle = vi.fn(async () => ({ ok: true as const, value: { application: 'applied' } }))
+    const ctx = fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{ name: OFFICIAL_PACKAGE, installed: false, enabled: false }],
+      }),
+      installBundle,
+      setBundleEnabled: vi.fn(),
+    })
+
+    await installOfficialSideChat(ctx, t)
+    await vi.advanceTimersByTimeAsync(2000)
+    await installOfficialSideChat(ctx, t)
+    // The first attempt's timer would have fired at 4.5s from its start.
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(officialSideChat.getSnapshot()).toMatchObject({
+      status: 'failed', error: 'installActivationTimeout',
+    })
+  })
+
+  it('does not arm an activation timeout for a change that requires a restart', async () => {
+    vi.useFakeTimers()
+    const ctx = fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: false, enabled: false,
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle: vi.fn(async () => ({
+        ok: true as const,
+        value: { application: 'restart-required' as const, restartReason: 'no-hmr' },
+      })),
+      setBundleEnabled: vi.fn(),
+    })
+
+    await installOfficialSideChat(ctx, t)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+  })
+
+  it('cancels the pending activation timeout when the guide feature unloads', async () => {
+    vi.useFakeTimers()
+    const ctx = fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{ name: OFFICIAL_PACKAGE, installed: false, enabled: false }],
+      }),
+      installBundle: vi.fn(async () => ({ ok: true as const, value: { application: 'applied' } })),
+      setBundleEnabled: vi.fn(),
+    })
+    await installOfficialSideChat(ctx, t)
+    cancelOfficialSideChatActivationWatch()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
   })
 })
 

@@ -15,7 +15,7 @@ import { InstallGuideEntry } from './GuideEntry.tsx';
 import { SideChatToast } from './Toast.tsx';
 import { sideChatNotices } from './notices.ts';
 import { officialSideChat } from './state.ts';
-import { inspectOfficialSideChat } from './install.ts';
+import { cancelOfficialSideChatActivationWatch, inspectOfficialSideChat } from './install.ts';
 import {
   officialSideChatHealth, officialSideChatIssue, officialSideChatIssueMessageKey, type OfficialSideChatIssue,
 } from './health.ts';
@@ -184,5 +184,6 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
     detection += 1;
     for (const timer of timers) clearTimeout(timer);
     timers.clear();
+    cancelOfficialSideChatActivationWatch();
   };
 }
