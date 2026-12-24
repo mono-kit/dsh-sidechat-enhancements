@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Mejoras de conversaciones laterales",
-    "description": "Mejoras para conversaciones laterales: actualiza automáticamente el título de la sesión tras el primer mensaje del usuario, añade un menú de pestaña para conversaciones laterales cerradas y un panel de instalación y versión del plugin oficial."
+    "description": "Mejoras para conversaciones laterales: actualiza automáticamente el título de la sesión tras el primer mensaje del usuario, añade un panel de instalación y versión del plugin oficial, amplía las pestañas de la barra lateral derecha y migra el atajo de macOS Web."
   }
 }

@@ -20,7 +20,7 @@ function fakeRoot(hasOfficial = true): {
   const disposeRemote = vi.fn(() => () => {})
   const onConnectionReset = vi.fn((_event: string, _listener: () => void) => () => {})
   const ctx = {
-    get: (name: string) => name === 'remote.sidechat' ? (hasOfficial ? {} : undefined) : undefined,
+    get: (name: string) => name === 'remote:sidechat' ? (hasOfficial ? {} : undefined) : undefined,
     remote: { $on: disposeRemote },
     sidebarRightTabs: { register: () => () => {} },
     slots: {
@@ -55,10 +55,10 @@ beforeEach(() => {
 })
 
 describe('apply', () => {
-  it('mounts the guide, add-menu and guide-entry surfaces while the official plugin is absent', async () => {
+  it('mounts the guide and guide-entry surfaces while the official plugin is absent', async () => {
     const { ctx, slotOptions } = fakeRoot(false)
     const dispose = await apply(ctx)
-    expect(slotOptions.map(slot => slot.name).sort()).toEqual(['plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.add.actions', 'sidebar.right.tab.guide.entry'])
+    expect(slotOptions.map(slot => slot.name).sort()).toEqual(['plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.guide.entry'])
     await dispose()
   })
 

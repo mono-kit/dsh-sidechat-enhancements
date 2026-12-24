@@ -1,7 +1,7 @@
 # 侧聊自动标题：实现说明
 
 本文说明 `src/auto-title/` 与 DSH 的 `SessionTitleService` 之间的关系。对应 DSH
-`0.3.0-rc.2`、官方 Side chat `0.3.0-rc.2`。
+`0.4.0-alpha.1`、官方 Side chat `0.4.0-alpha.1`。
 
 ## 先说结论
 

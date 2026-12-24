@@ -8,8 +8,8 @@ targets:
   - "@deepseek-ai/dsh-client-ui-sidechat"
   - "@deepseek-ai/dsh-session-title"
 verified:
-  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
-  "@deepseek-ai/dsh-session-title": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-session-title": "0.4.0-alpha.1"
 
 gap:
   - "官方 fork 以 source.kind=user 写入本地化默认标题，SessionTitleService 将其视为用户固定标题，不再自动命名。"
@@ -18,9 +18,9 @@ gap:
   - "没有 provider 时，公开 refresh() 的 fallback 使用整段日志的首条用户消息，对 fork 侧聊会取自继承的主会话。"
 
 evidence:
-  - "dsh-session-title 0.3.0-rc.2：SessionTitleService.onUserMessage 在 title.source.kind === 'user' 时直接返回。"
-  - "dsh-session-title 0.3.0-rc.2：titleInput 的 init 不跳过 inheritedEventCount，collectSessionTitleMessages 折叠整段日志。"
-  - "dsh-client-ui-sidechat 0.3.0-rc.2：fork 在 prepareChild 中调用 sessionTitle.rename(agent.session, initialTitle)，写入 source:user 标题。"
+  - "dsh-session-title 0.4.0-alpha.1：SessionTitleService.onUserMessage 在 title.source.kind === 'user' 时直接返回。"
+  - "dsh-session-title 0.4.0-alpha.1：titleInput 投影的 apply 不跳过 inheritedEventCount，collectSessionTitleMessages 仍折叠整段日志。"
+  - "dsh-client-ui-sidechat 0.4.0-alpha.1：fork 仍在 prepareChild 中调用 sessionTitle.rename(agent.session, initialTitle)，写入 source:user 标题。"
 
 code:
   - "packages/sidechat-enhancements/src/auto-title"

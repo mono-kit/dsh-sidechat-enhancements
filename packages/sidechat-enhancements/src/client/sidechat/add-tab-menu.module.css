@@ -1,6 +1,0 @@
-/* Slightly wider than the sidebar-right default so titles and the inline name
-   editor have room. The host menu carries this slot only for its add control. */
-:global(body [role='menu']:has([data-slot='sidebar.right.tab.add.actions'])) {
-  width: min(236px, calc(100vw - 24px));
-  max-width: min(236px, calc(100vw - 24px));
-}

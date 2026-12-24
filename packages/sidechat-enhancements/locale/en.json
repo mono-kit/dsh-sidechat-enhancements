@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Side chat enhancements",
-    "description": "Side chat enhancements: automatic session titles after the first user message, a closed-sidechat add-tab menu, and an official-plugin installation and version status panel."
+    "description": "Side chat enhancements: automatic session titles after the first user message, an official-plugin installation and version status panel, wider right-sidebar tabs, and a macOS Web shortcut migration."
   }
 }

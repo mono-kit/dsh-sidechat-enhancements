@@ -2,7 +2,7 @@
   "packages": [
     {
       "package": "@deepseek-ai/dsh-client-ui-sidechat",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/typert.remote-client.d.ts",
         "lib/types/types.d.ts"
@@ -10,7 +10,7 @@
     },
     {
       "package": "@deepseek-ai/dsh-api-session-controller",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts",
         "lib/typert.remote-client.d.ts"
@@ -18,84 +18,84 @@
     },
     {
       "package": "@deepseek-ai/dsh-api-remotes",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-locale",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-slots",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-sidebar-right",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-shortcuts",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/cordis",
-      "version": "4.2.1",
+      "version": "4.2.2-alpha.3",
       "files": [
         "lib/types/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-renderer",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-session",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-session-title",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-conversation",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-chat",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-api-settings-controller",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/index.d.ts",
         "lib/typert.remote-client.d.ts"
@@ -103,63 +103,63 @@
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-settings",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-layout",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-settings",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-plugin-manager",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/typert.remote-client.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-plugin-manager",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-session",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-workspace",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-store",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/index.d.ts"
       ]
     },
     {
       "package": "@deepseek-ai/dsh-client-ui-session-status",
-      "version": "0.3.0-rc.2",
+      "version": "0.4.0-alpha.1",
       "files": [
         "lib/types/client/index.d.ts"
       ]

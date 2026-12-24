@@ -7,6 +7,7 @@ const SIDE_CHAT_TITLE_PREFIXES_PATTERN = [
 	"Conversation latérale",
 	"Seitengespräch",
 	"Боковой разговор",
+	"Боковой диалог",
 	"Conversa lateral"
 ].filter((prefix) => prefix !== "Side chat").map((prefix) => prefix.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|");
 /**

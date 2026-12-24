@@ -2,14 +2,14 @@
 
 import type { ClientContext, Disposer } from './context.ts';
 import { NS, dictionaries } from './locales.ts';
-import { mountSideChatEnhancements } from './mount.ts';
 import { installSidechatShortcutSetting } from './sidechat-shortcut-setting.ts';
 import { startInstallGuideFeature } from './install-guide/index.ts';
+import './sidechat/tabs.module.css';
 
 /** Services required before this bundle's UI can mount. */
 export const inject = [
   'remote',
-  'remote.session',
+  'remote:session',
   'slots',
   'locale',
   'sidebarRight',
@@ -30,7 +30,6 @@ export async function apply(ctx: ClientContext): Promise<Disposer> {
   }
   const t = ctx.locale.bind(NS);
   const disposeGuide = startInstallGuideFeature(ctx, t);
-  mountSideChatEnhancements(ctx, t);
   installSidechatShortcutSetting(ctx);
   return disposeGuide;
 }
