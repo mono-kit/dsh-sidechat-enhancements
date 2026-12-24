@@ -52,14 +52,22 @@ The screenshots below use a fresh DSH profile, the English interface, and sample
 
 Side chats begin with a localized default title such as `Side conversation (1)`.
 That title has a user source, so it is pinned and the standard title provider cannot rename it.
-After the first user message containing text, the Host requests `sessionTitle` to refresh once and then stops observing that session.
+After the first user message containing text, the Host waits for that turn's `request/header` to be logged, then requests `sessionTitle` to refresh once; the title call therefore uses the side chat's own current model route rather than the route inherited from earlier history.
+It stops observing that session after success.
+If the provider call fails, the `request/header` for the next textual user message triggers another attempt, for at most three attempts in total (the initial attempt plus two retries).
 
 A side chat forked from a main conversation inherits the main conversation's messages in its seed log.
 During the refresh, the bundle reads only messages from `session.inheritedEventCount` onward, so the title is based on the side chat's own first message and not on the inherited history.
 With an all-prompts provider, the generated title is pinned after it succeeds, so later messages cannot reintroduce that history.
+This filtered refresh only runs when the bundle can confirm that a provider is registered in `SessionTitleService`.
+If the provider registration structure this bundle relies on is missing or unrecognized, it logs a warning and skips automatic title generation instead of falling back to an unfiltered provider refresh.
+When it confirms there is no registered provider, it does not call the public `sessionTitle.refresh()` fallback path: that fallback derives its title from the first user message in the whole log, which for a seeded side chat comes from the inherited main conversation.
+The bundle instead keeps the official default title and checks again after a later textual user message and its `request/header`.
+`dsh-base` includes a first-prompt title provider by default, so a composition without any provider is uncommon.
 
 The matcher recognizes the official plugin's default labels in every language, their numbered forms, and the legacy `Side chat` / `Side chat N` labels.
-Titles edited by the user or already written by a provider are left unchanged.
+Titles written by a provider or fallback, and titles the user edited to other text, are left unchanged.
+The title snapshot has no separate "official default" marker, though, so a title the user manually edits to wording exactly matching an official default is still treated as a default title.
 
 ![DSH window with the Watering plan side-chat tab selected after its first message](docs/screenshots/sidechat-auto-title.png)
 
@@ -146,6 +154,7 @@ The minimum width of a right-sidebar tab is `136px`, which accommodates the side
 ## Development
 
 Node.js and pnpm are required. The type generator downloads official declaration packages on its first run.
+See [the automatic-title architecture note](docs/auto-title-architecture.md) for the sequence, state machine, and DSH constraints behind the Host feature.
 
 | Command | What it does |
 | --- | --- |
@@ -164,7 +173,8 @@ Only `build` rebuilds the Host half; `watch` covers the Client.
 ### Project layout
 
 ```
-src/                      Host half: entry, title matcher, title refresh
+src/index.ts              Host entry
+src/auto-title/           Host automatic title: default matcher, provider lookup, boundary refresh, retries
 src/client/               Client entry and mount, locales, shortcut migration
 src/client/sidechat/      Closed-side-chat menu and tab-width styles
 src/client/popup-menu/    Five-row popup, inline rename, keyboard loop
@@ -176,6 +186,7 @@ types/                    Generated declarations (gitignored)
 scripts/                  Type generation and CSS-module shim
 ```
 
+The automatic-title feature is self-contained in `src/auto-title/` and is mounted only through `applySideChatAutoTitle(ctx)`; `src/index.ts` only declares its service requirement and mounts it.
 The Host configuration row is `@monozx/dsh-sidechat-enhancements`; the Client bundle is served from `./client`.
 `lib/client.js` uses DSH's closure-factory format (`window.__ModuleLoader__.load({ id, factory, meta })`): `react`, `react-dom`, and `@deepseek-ai/dsh-client-ui-primitives/client` resolve from the browser module table, while the rest of the Client code, CSS Modules included, is bundled.
 The Host half is a plain ESM module.
@@ -218,9 +229,10 @@ The official Side chat package is detected at runtime rather than declared in `d
 
 ### Tests
 
-The vitest suite covers the Host title listener and its fork-boundary filter, Client mount and apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, the add-tab menu slot registration, official-plugin install and version logic, the shortcut migration, and popup interactions.
+The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client mount and apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, the add-tab menu slot registration, single-flight official-plugin install and version logic, the shortcut migration, and popup interactions.
 Run `pnpm test`.
 The browser Primitives module is aliased to a local stub in `vitest.config.ts`, so the suite runs in Node.
+`.github/workflows/ci.yml` runs typecheck, tests and the build on pushes and pull requests, and verifies that the committed `lib/` matches the source.
 
 ## License
 

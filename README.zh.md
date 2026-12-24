@@ -43,11 +43,11 @@ dsh plugin --profile web add github:mono-kit/dsh-sidechat-enhancements
 
 ### 首条消息之后，它有了名字
 
-侧聊创建时只有一个本地化的默认标题，例如 `Side conversation (1)`。该标题的来源为 user，会被固定，常规的 title provider 因此无法为其命名。侧聊收到首条含文字的用户消息后，Host 会请求 `sessionTitle` 刷新一次；此后不再监听该会话。
+侧聊创建时只有一个本地化的默认标题，例如 `Side conversation (1)`。该标题的来源为 user，会被固定，常规的 title provider 因此无法为其命名。侧聊收到首条含文字的用户消息后，Host 会等这一轮的 `request/header` 落盘，再请求 `sessionTitle` 刷新一次；这样标题调用使用的是侧聊本轮的模型路由，而不是继承日志里上一条路由。成功后不再处理该会话。若 provider 调用失败，下一条文字用户消息对应的 `request/header` 会再次触发尝试，总共最多 3 次（首次尝试加两次重试）。
 
-由主会话 fork 得到的侧聊会继承其一段 seed 日志。刷新标题时，本包仅读取 `session.inheritedEventCount` 之后的消息，因此标题只依据侧聊自身的首条消息，不会纳入主会话的内容。若使用的是 all-prompts provider，标题成功生成后还会被固定，以免后续消息再次将继承的对话历史纳入标题。
+由主会话 fork 得到的侧聊会继承其一段 seed 日志。刷新标题时，本包仅读取 `session.inheritedEventCount` 之后的消息，因此标题只依据侧聊自身的首条消息，不会纳入主会话的内容。若使用的是 all-prompts provider，标题成功生成后还会被固定，以免后续消息再次将继承的对话历史纳入标题。只有能确认 `SessionTitleService` 中确实注册了 provider 时才会执行这个过滤后的刷新；若本包依赖的 provider 注册结构已不存在或不可识别，则记录警告并跳过自动命名，绝不退回未过滤的 provider 刷新。若确认当前没有注册 provider，本包不会调用公开的 `sessionTitle.refresh()`：该路径的 fallback 依据整段日志的首条用户消息，对 seeded 侧聊会取自继承的主会话；因此本包保留官方默认标题，并等待之后的文字用户消息与对应 `request/header` 再检查。`dsh-base` 默认附带 first-prompt title provider，无 provider 的 DSH 组合并不常见。
 
-匹配规则会识别官方插件各语言的默认标题及其编号形式，也兼容旧版的 `Side chat` / `Side chat N`。用户手动修改的标题或 title provider 已生成的标题均不受影响。
+匹配规则会识别官方插件各语言的默认标题及其编号形式，也兼容旧版的 `Side chat` / `Side chat N`。title provider 或 fallback 生成的标题、以及用户手动改成其他文字的标题不受影响；但当前 DSH 的标题快照没有单独的「官方默认」标记，若用户把标题手动改成与官方默认格式完全相同的文字，仍会被当作默认标题。
 
 ![DSH 窗口：发出首条消息后，侧聊标签显示 Watering plan](docs/screenshots/sidechat-auto-title.png)
 
@@ -106,6 +106,7 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 ## 开发
 
 需要 Node.js 与 pnpm。首次运行类型生成器时需联网安装官方类型包。
+自动标题与 DSH 标题服务的时序、状态机及约束见[自动标题实现说明](docs/auto-title-architecture.md)。
 
 | 命令 | 作用 |
 | --- | --- |
@@ -122,7 +123,8 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 ### 目录
 
 ```
-src/                      Host 端：入口、标题匹配与标题刷新
+src/index.ts              Host 端入口
+src/auto-title/           Host 端自动标题：默认标题匹配、provider 探测、边界过滤刷新与重试
 src/client/               Client 端：入口与挂载、本地化、快捷键迁移
 src/client/sidechat/      已关闭侧聊菜单与标签宽度样式
 src/client/popup-menu/    五行弹窗、行内重命名、键盘循环
@@ -136,7 +138,7 @@ scripts/                  类型生成与 CSS Module shim
 
 Host 端的配置项为 `@monozx/dsh-sidechat-enhancements`，Client bundle 的入口为 `./client`。`lib/client.js` 使用 DSH 的 closure-factory 格式（`window.__ModuleLoader__.load({ id, factory, meta })`）：`react`、`react-dom` 与 `@deepseek-ai/dsh-client-ui-primitives/client` 由浏览器模块表解析，其余 Client 代码连同 CSS Modules 一并打包。Host 端为普通的 ESM 模块。
 
-安装引导功能独立封装于 `src/client/install-guide/`，仅通过 `startInstallGuideFeature(ctx, t)` 入口接入；状态分类与界面展示亦位于该目录，因此其他功能无论如何修改，都不会影响其挂载与显示条件。加号弹窗的通用部分同样独立封装：`src/client/popup-menu/` 导出 `PopupMenuList` 以及 `PopupMenuRow`、`PopupMenuAction`、`PopupMenuRename` 类型，负责五行滚动区、边缘渐隐、操作覆盖层、键盘循环与行内编辑；`SideChatAddTabMenu` 仅将侧聊数据与本地化回调映射为这些行。
+Host 端自动标题功能独立封装于 `src/auto-title/`，仅通过 `applySideChatAutoTitle(ctx)` 接入；`src/index.ts` 只声明服务依赖并挂载它。安装引导功能独立封装于 `src/client/install-guide/`，仅通过 `startInstallGuideFeature(ctx, t)` 入口接入；状态分类与界面展示亦位于该目录，因此其他功能无论如何修改，都不会影响其挂载与显示条件。加号弹窗的通用部分同样独立封装：`src/client/popup-menu/` 导出 `PopupMenuList` 以及 `PopupMenuRow`、`PopupMenuAction`、`PopupMenuRename` 类型，负责五行滚动区、边缘渐隐、操作覆盖层、键盘循环与行内编辑；`SideChatAddTabMenu` 仅将侧聊数据与本地化回调映射为这些行。
 
 ### 构建与类型生成
 
@@ -160,7 +162,7 @@ DSH 自身的兼容性检查依据 `engines.dsh`，若缺少该项则退回 DSH 
 
 ### 测试
 
-vitest 测试覆盖 Host 端标题监听及 fork 边界过滤、Client 端挂载与装配、notice store、语言字典与 Plugin Manager 元数据、加号菜单的 slot 注册、官方插件的安装与版本逻辑、快捷键迁移，以及弹窗菜单的交互。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。
+vitest 测试覆盖 Host 端标题监听、失败重试、provider 结构保护及 fork 边界过滤、Client 端挂载与装配、notice store、语言字典与 Plugin Manager 元数据、加号菜单的 slot 注册、官方插件的单飞安装与版本逻辑、快捷键迁移，以及弹窗菜单的交互。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。`.github/workflows/ci.yml` 会在 push 与 pull request 时运行 typecheck、测试和构建，并确认提交的 `lib/` 与源码一致。
 
 ## 许可
 
