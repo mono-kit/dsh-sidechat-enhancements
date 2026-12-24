@@ -1,7 +1,8 @@
 /** Host title refresh must see a sidechat's own messages, never its fork-inherited main history. */
 import { describe, expect, it, vi } from 'vitest'
 import type { Context } from '../types'
-import { createSideChatTitleRefresher } from '../src/title-refresh.ts'
+import { createSideChatTitleRefresher } from '../src/auto-title/refresh.ts'
+import { SessionTitleProviderStructureError } from '../src/auto-title/provider.ts'
 
 interface Message { seq: number; text: string }
 const ALL_MESSAGES: readonly Message[] = [
@@ -105,6 +106,50 @@ describe('sidechat title input boundary', () => {
     const refresher = createSideChatTitleRefresher(ctx)
     await refresher.refresh({ inheritedEventCount: 4 } as never)
     expect(rename).not.toHaveBeenCalled()
+    refresher.dispose()
+  })
+})
+
+describe('title provider registration lookup', () => {
+  it('does not mistake a missing registration field for an absent provider', async () => {
+    const { ctx, refresh } = fixture()
+    delete (ctx.sessionTitle as unknown as { registration?: unknown }).registration
+    const refresher = createSideChatTitleRefresher(ctx)
+    await expect(refresher.refresh({ inheritedEventCount: 4 } as never))
+      .rejects.toBeInstanceOf(SessionTitleProviderStructureError)
+    expect(refresh).not.toHaveBeenCalled()
+    refresher.dispose()
+  })
+
+  it('does not treat a malformed provider registration as an absent provider', async () => {
+    const { ctx, refresh } = fixture()
+    const sessionTitle = ctx.sessionTitle as unknown as { registration: unknown }
+    sessionTitle.registration = { provider: { id: 'broken', automatic: 'first-prompt', generate: 'not-a-function' } }
+    const refresher = createSideChatTitleRefresher(ctx)
+    await expect(refresher.refresh({ inheritedEventCount: 4 } as never))
+      .rejects.toBeInstanceOf(SessionTitleProviderStructureError)
+    expect(refresh).not.toHaveBeenCalled()
+    refresher.dispose()
+  })
+
+  it('leaves the title untouched without a provider instead of using the inherited-log fallback', async () => {
+    const { ctx, refresh } = fixture()
+    ;(ctx.sessionTitle as unknown as { registration: unknown }).registration = undefined
+    const refresher = createSideChatTitleRefresher(ctx)
+    const session = { inheritedEventCount: 4 }
+    await expect(refresher.refresh(session as never)).resolves.toBeUndefined()
+    expect(refresh).not.toHaveBeenCalled()
+    refresher.dispose()
+  })
+
+  it('treats a closing provider registration as no active provider and does not use the public fallback', async () => {
+    const { ctx, refresh } = fixture()
+    const sessionTitle = ctx.sessionTitle as unknown as { registration: unknown }
+    sessionTitle.registration = { provider: (sessionTitle.registration as { provider: unknown }).provider, closing: true }
+    const refresher = createSideChatTitleRefresher(ctx)
+    const session = { inheritedEventCount: 4 }
+    await expect(refresher.refresh(session as never)).resolves.toBeUndefined()
+    expect(refresh).not.toHaveBeenCalled()
     refresher.dispose()
   })
 })

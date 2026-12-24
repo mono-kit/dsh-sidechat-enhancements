@@ -1,7 +1,11 @@
 /**
- * Host-side detection of the default titles the official plugin assigns to
- * side conversations. These are the labels for the plugin's supported UI
- * locales plus the legacy English label used before 0.3.
+ * Recognition of the default titles the official plugin assigns to side
+ * conversations. These are the labels for the plugin's supported UI locales
+ * plus the legacy English label used before 0.3.
+ *
+ * Title snapshots do not distinguish an official default title from a user
+ * rename with the same text; both have a user source. Keep this matcher in
+ * step with the official plugin's localized `title` copy.
  */
 export const SIDE_CHAT_TITLE_PREFIXES = [
   'Side conversation',

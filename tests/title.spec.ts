@@ -1,6 +1,6 @@
 /** Recognition of only the official default sidechat titles, not user text that resembles them. */
 import { describe, expect, it } from 'vitest'
-import { SIDE_CHAT_TITLE_PATTERN } from '../src/title.ts'
+import { SIDE_CHAT_TITLE_PATTERN } from '../src/auto-title/default-title.ts'
 
 const LOCALIZED_LABELS = [
   'Side conversation', '侧边对话', 'サイド会話', 'Conversación lateral',

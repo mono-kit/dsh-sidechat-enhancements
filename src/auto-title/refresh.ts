@@ -9,30 +9,24 @@
  * removes inherited messages before the provider sees them. The wrapper is
  * installed only in this plugin's Host scope and is restored on disposal.
  */
-import type { Context, SessionTitleProvider } from '../types';
+import type { Context, SessionTitleProvider, SessionTitleSnapshot } from '../../types'
+import { lookupSessionTitleProvider, SessionTitleProviderStructureError } from './provider.ts'
 
 /** The Host Session instance type accepted by `ctx.sessionTitle` (not the Client Session type). */
-type HostSession = Parameters<Context['sessionTitle']['get']>[0];
-
-/** The part of SessionTitleService that is not public API but is stable in this DSH build. */
-interface SessionTitleInternals {
-  readonly registration?: {
-    readonly provider: SessionTitleProvider;
-    readonly closing?: boolean;
-  };
-}
+type HostSession = Parameters<Context['sessionTitle']['get']>[0]
 
 /** Refresh API exposed to the Host half. */
 export interface SideChatTitleRefresher {
   /**
    * Refresh one sidechat's title from its own first user input.
    * @param session - sidechat Session whose title should be refreshed.
-   * @returns when the provider call settles.
+   * @returns the latest accepted title snapshot, or undefined when no title was derived.
+   * @throws {SessionTitleProviderStructureError} when the private provider structure is not recognized.
    */
-  refresh(session: HostSession): Promise<void>;
+  refresh(session: HostSession): Promise<SessionTitleSnapshot | undefined>
 
   /** Restore every wrapped provider's original `generate` method. */
-  dispose(): void;
+  dispose(): void
 }
 
 /**
@@ -42,62 +36,67 @@ export interface SideChatTitleRefresher {
  * @returns a refresher with its own cleanup function.
  */
 export function createSideChatTitleRefresher(ctx: Context): SideChatTitleRefresher {
-  const boundaries = new WeakMap<HostSession, number>();
+  const boundaries = new WeakMap<HostSession, number>()
   const wrappers = new Map<SessionTitleProvider, {
-    readonly original: SessionTitleProvider['generate'];
-    readonly wrapped: SessionTitleProvider['generate'];
-  }>();
+    readonly original: SessionTitleProvider['generate']
+    readonly wrapped: SessionTitleProvider['generate']
+  }>()
 
   const currentProvider = (): SessionTitleProvider | undefined => {
-    const registration = (ctx.sessionTitle as unknown as SessionTitleInternals).registration;
-    return registration !== undefined && registration.closing !== true ? registration.provider : undefined;
-  };
+    const lookup = lookupSessionTitleProvider(ctx.sessionTitle)
+    if (lookup.kind === 'unrecognized') {
+      throw new SessionTitleProviderStructureError(lookup.reason)
+    }
+    return lookup.kind === 'provider' ? lookup.provider : undefined
+  }
 
   const wrapCurrentProvider = (): SessionTitleProvider | undefined => {
-    const provider = currentProvider();
-    if (provider === undefined || wrappers.has(provider)) return provider;
-    const original = provider.generate;
+    const provider = currentProvider()
+    if (provider === undefined || wrappers.has(provider)) return provider
+    const original = provider.generate
     const wrapped: SessionTitleProvider['generate'] = (request) => {
-      const boundary = boundaries.get(request.session);
-      if (boundary === undefined) return original.call(provider, request);
+      const boundary = boundaries.get(request.session)
+      if (boundary === undefined) return original.call(provider, request)
       return original.call(provider, {
         ...request,
         messages: request.messages.filter(message => message.seq >= boundary),
-      });
-    };
-    provider.generate = wrapped;
-    wrappers.set(provider, { original, wrapped });
-    return provider;
-  };
+      })
+    }
+    provider.generate = wrapped
+    wrappers.set(provider, { original, wrapped })
+    return provider
+  }
 
   return {
-    async refresh(session: HostSession) {
-      const provider = wrapCurrentProvider();
+    async refresh(session: HostSession): Promise<SessionTitleSnapshot | undefined> {
+      const provider = wrapCurrentProvider()
       if (provider === undefined) {
-        // Without a model provider there is no provider input to filter; the
-        // public refresh still creates the deterministic fallback title.
-        await ctx.sessionTitle.refresh(session);
-        return;
+        // Never use the public fallback for a sidechat: it derives the title
+        // from `titleInput.first`, which includes the fork-inherited prefix.
+        // Without a provider there is no filtered way to name this Session, so
+        // leave the official default title untouched.
+        return undefined
       }
-      boundaries.set(session, session.inheritedEventCount);
+      boundaries.set(session, session.inheritedEventCount)
       try {
-        const result = await ctx.sessionTitle.refresh(session);
+        const result = await ctx.sessionTitle.refresh(session)
         // An all-prompts provider would otherwise retitle this child on every
         // later message from the whole log. Pinning the successful title keeps
         // it anchored to the sidechat's own first message.
         if (provider.automatic === 'all-prompts' && result !== undefined) {
-          ctx.sessionTitle.rename(session, result.title);
+          ctx.sessionTitle.rename(session, result.title)
         }
+        return result
       } finally {
-        boundaries.delete(session);
+        boundaries.delete(session)
       }
     },
 
     dispose() {
       for (const [provider, entry] of wrappers) {
-        if (provider.generate === entry.wrapped) provider.generate = entry.original;
+        if (provider.generate === entry.wrapped) provider.generate = entry.original
       }
-      wrappers.clear();
+      wrappers.clear()
     },
-  };
+  }
 }
