@@ -27,8 +27,11 @@ export interface PopupMenuRename {
   readonly cancelLabel: string;
   readonly failureMessage: string;
   readonly initialValue: string;
-  /** Persists the trimmed non-empty value. Rejection remains in the inline editor. */
-  readonly onSave: (value: string) => Promise<void>;
+  /**
+   * Persists the trimmed non-empty value. Resolves to the accepted title when
+   * the Host normalized it; rejection remains in the inline editor.
+   */
+  readonly onSave: (value: string) => Promise<string | void>;
 }
 
 /** One row in the popup-menu list. */
@@ -200,8 +203,13 @@ export function PopupMenuList({ rows }: PopupMenuListProps): ReactElement | null
     setOptimisticTitle({ rowId: current.rowId, title, previousLabel: current.sourceLabel });
     if (restoreFocus) returnFocusToRow(current.rowId);
     savingRef.current = true;
-    void current.rename.onSave(title).then(() => {
+    void current.rename.onSave(title).then((accepted) => {
       savingRef.current = false;
+      if (typeof accepted !== 'string' || accepted.length === 0) return;
+      // Show the Host-accepted spelling (for example after normalization)
+      // immediately, without waiting for the session summary to catch up.
+      setOptimisticTitle(previous => previous !== null && previous.rowId === current.rowId
+        && previous.title === title ? { ...previous, title: accepted } : previous);
     }, (reason: unknown) => {
       savingRef.current = false;
       setOptimisticTitle(previous => previous !== null && previous.rowId === current.rowId

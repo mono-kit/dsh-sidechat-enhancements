@@ -19,7 +19,7 @@ async function render(rows: readonly PopupMenuRow[]) {
 
 async function demoRows() {
   const calls: string[] = []
-  const save = vi.fn(async (value: string) => { calls.push(`save:${value}`) })
+  const save = vi.fn(async (value: string): Promise<string | void> => { calls.push(`save:${value}`) })
   const rows: PopupMenuRow[] = [{
     id: 'a', label: 'Alpha', icon: null,
     onSelect: () => { calls.push('open:a') },
@@ -101,6 +101,23 @@ describe('PopupMenuList', () => {
     await act(async () => { root.update(<PopupMenuList rows={externallyUpdated} />) })
     expect(root.root.findAll(node => node.props.title === 'Server normalized')).not.toHaveLength(0)
     expect(root.root.findAll(node => node.props.title === 'Pending name')).toHaveLength(0)
+    await act(async () => { root.unmount() })
+  })
+
+  it('shows the Host-accepted title returned by onSave while the row summary catches up', async () => {
+    const { rows, save } = await demoRows()
+    save.mockResolvedValueOnce('Normalized name')
+    const root = await render(rows)
+    await act(async () => { button(root, 'Rename: Alpha').props.onClick({ stopPropagation: vi.fn() }) })
+    await act(async () => { root.root.findByType('input').props.onChange({ currentTarget: { value: '  New name  ' } }) })
+    await act(async () => {
+      button(root, 'Save name').props.onClick({ stopPropagation: vi.fn() })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(save).toHaveBeenCalledExactlyOnceWith('New name')
+    expect(root.root.findAll(node => node.props.title === 'Normalized name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props.title === 'New name')).toHaveLength(0)
     await act(async () => { root.unmount() })
   })
 

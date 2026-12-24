@@ -131,7 +131,7 @@ export function SideChatAddTabMenu({
         cancelLabel: t('cancelSideChatRename'),
         failureMessage: t('renameSideChatFailed'),
         initialValue: entry.title,
-        onSave: async (title) => { await renameSideChat(ctx, entry.id, title); },
+        onSave: title => renameSideChat(ctx, entry.id, title),
       },
     };
   });
