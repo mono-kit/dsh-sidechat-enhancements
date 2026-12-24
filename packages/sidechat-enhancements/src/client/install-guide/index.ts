@@ -142,7 +142,7 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
   const read = ctx.get.bind(ctx) as (name: string) => unknown;
   const syncAvailability = (): void => {
     if (disposed) return;
-    if (read('remote.sidechat') !== undefined) {
+    if (read('remote:sidechat') !== undefined) {
       if (officialSideChat.getSnapshot().status !== 'available') officialSideChat.markAvailable();
       return;
     }
@@ -178,7 +178,7 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
   }, 'side-chat: plugin manager availability events');
   schedule(1500, () => {
     syncAvailability();
-    if (read('remote.sidechat') === undefined) officialSideChat.markMissing();
+    if (read('remote:sidechat') === undefined) officialSideChat.markMissing();
     void detectOfficialIssue();
   });
   return () => {

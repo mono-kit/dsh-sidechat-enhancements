@@ -8,7 +8,7 @@ DSH bundle patch 以及 Host/Client 入口。DSH 的 Plugins 页面可以直接�
 ## 插件
 
 - [sidechat-enhancements](packages/sidechat-enhancements/README.zh.md) — 侧聊自动标题、
-  已关闭侧聊的加号菜单、官方 Side chat 安装引导，以及 macOS Web 快捷键迁移。
+  官方 Side chat 安装引导、标签宽度与 macOS Web 快捷键迁移。
 
 ## 开发
 

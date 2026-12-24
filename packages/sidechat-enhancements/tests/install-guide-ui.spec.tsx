@@ -20,9 +20,9 @@ function guideFixture(bundle: Bundle, active = bundle.enabled) {
   const listBundles = vi.fn(async () => ({ ok: true as const, value: [bundle] }))
   const navigation = { openBundle: vi.fn() }
   const ctx = {
-    get: (name: string) => name === 'remote.pluginManager'
+    get: (name: string) => name === 'remote:pluginManager'
       ? { listBundles }
-      : name === 'remote.sidechat'
+      : name === 'remote:sidechat'
         ? (active ? {} : undefined)
         : name === 'pluginNavigation'
           ? navigation
@@ -131,9 +131,9 @@ describe('OfficialSideChatGuide', () => {
       error: { code: 'list-failed', message: 'catalog unavailable' },
     }))
     const ctx = {
-      get: (name: string) => name === 'remote.pluginManager'
+      get: (name: string) => name === 'remote:pluginManager'
         ? { listBundles }
-        : name === 'remote.sidechat' ? {} : undefined,
+        : name === 'remote:sidechat' ? {} : undefined,
       remote: { $on: () => () => {} },
       on: () => () => {},
       logger: { warn: vi.fn() },

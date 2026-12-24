@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Améliorations des conversations latérales",
-    "description": "Améliorations des conversations latérales : actualise automatiquement le titre de la session après le premier message de l’utilisateur, ajoute un menu d’onglet pour les conversations latérales fermées et un panneau d’installation et de version du plugin officiel."
+    "description": "Améliorations des conversations latérales : actualise automatiquement le titre de la session après le premier message de l’utilisateur, ajoute un panneau d’installation et de version du plugin officiel, élargit les onglets de la barre latérale droite et migre le raccourci macOS Web."
   }
 }

@@ -2,18 +2,21 @@ schema: 1
 id: sidechat-closed-history-menu
 title: 在右侧栏加号菜单里列出已关闭的侧聊
 kind: feature-gap
-status: active
+status: retired
+retiredIn: "0.4.0"
 
 targets:
   - "@deepseek-ai/dsh-client-ui-sidechat"
 verified:
-  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
 
 gap:
   - "官方的右侧栏加号入口直接打开 Start 页，无法从那里找回已关闭且未归档的侧聊。"
 
 evidence:
   - "官方 0.3.0-rc.2 的右侧栏加号入口没有已关闭侧聊列表，也没有对应的重开、重命名或归档入口。"
+  - "官方 0.4.0-alpha.1 的 Side chat 在来源会话的 Session panel 中以 Side conversations 活动区（order 220）列出未归档的已用侧聊：点击行可重新打开，行上下文菜单提供重命名和归档。"
+  - "0.4.0-alpha.1 的 dsh-client-ui-sidebar-right 与 dsh-client-ui-dockkit 源码中没有 sidebar.right.tab.add.actions 这个 slot，也没有 renderAddTab；旧的加号菜单注册点不存在。"
 
 code:
   - "packages/sidechat-enhancements/src/client/sidechat/add-tab-menu.tsx"
@@ -45,8 +48,8 @@ probe:
   mode: manual
   detail: "关闭一个未归档的侧聊，打开右侧栏加号；如果官方菜单已经能列出它并支持重开、重命名和归档，就进入退役复核。"
 
-officialCoverage: missing
-decision: keep
+officialCoverage: equivalent
+decision: retire
 
 retireWhen:
   - "官方加号菜单能列出已关闭的侧聊，并提供重开、重命名和归档操作"
