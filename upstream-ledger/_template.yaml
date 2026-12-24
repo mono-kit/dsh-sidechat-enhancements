@@ -24,6 +24,12 @@ code:
 assumptions:
   - "依赖的私有结构、CSS 选择器或行为；没有可留空数组"
 
+# 可选：只在 target 包里的这些路径或 diff 符号出现时触发复核。
+# watch:
+#   - target: "@deepseek-ai/dsh-client-ui-sidechat"
+#     paths: ["src/client/index.ts", "src/client"]
+#     symbols: ["sidebar.right.tab.add.actions"]
+
 probe:
   mode: manual # automatic | manual
   detail: "怎么验证；说明什么结果意味着可以退役"

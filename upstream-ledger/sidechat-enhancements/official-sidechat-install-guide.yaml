@@ -26,6 +26,19 @@ assumptions:
   - "通过 remote.sidechat 命名空间判断官方插件是否已激活"
   - "plugins.bundle.config、shell.overlay、sidebar.right.tab.guide.entry 等 slot 保持可用"
 
+watch:
+  - target: "@deepseek-ai/dsh-client-ui-sidechat"
+    paths:
+      - "src/client/index.ts"
+      - "src/client/mount.ts"
+      - "src/index.ts"
+  - target: "@deepseek-ai/dsh-plugin-manager"
+    paths:
+      - "src/index.ts"
+      - "src/operations.ts"
+      - "src/types.ts"
+      - "src/install-spec.ts"
+
 probe:
   mode: manual
   detail: "在未安装官方插件的全新 profile 中打开 Web UI；如果原生 Plugins 页面已经按状态说明缺失、停用、版本不匹配或待激活，并提供等价的安装、启用或更新操作，就进入退役复核。"

@@ -32,6 +32,27 @@ assumptions:
   - "titleInput 与 refresh 读取的输入仍包含 inheritedEventCount 之前的事件"
   - "session.requestHeader() 在本轮 request/header 落盘前仍返回继承的请求头"
 
+watch:
+  - target: "@deepseek-ai/dsh-session-title"
+    paths:
+      - "src/index.ts"
+      - "src/types.ts"
+      - "src/normalize.ts"
+    symbols:
+      - "SessionTitleService"
+      - "inheritedEventCount"
+      - "titleInput"
+      - "onUserMessage"
+  - target: "@deepseek-ai/dsh-client-ui-sidechat"
+    paths:
+      - "src/fork.ts"
+      - "src/index.ts"
+      - "src/client/locales.ts"
+    symbols:
+      - "initialSideTitle"
+      - "titlePrefix"
+      - "prepareChild"
+
 probe:
   mode: manual
   detail: "新建一个主会话已有用户消息的侧聊，发送第一条文字，看标题是否在未启用本包时自动变化。再检查 SessionTitleService 是否新增了 fromSeq/route 等公开参数。"

@@ -24,6 +24,14 @@ assumptions:
   - "右侧栏 tab 仍带有 data-sidebar-right-session 和 data-dockkit-tab 属性"
   - "官方 dock tab 的 CSS 结构与 :global 选择器仍适用"
 
+watch:
+  - target: "@deepseek-ai/dsh-client-ui-sidechat"
+    paths:
+      - "src/client"
+  - target: "@deepseek-ai/dsh-client-ui-sidebar-right"
+    paths:
+      - "src/client"
+
 probe:
   mode: manual
   detail: "在全新 profile 关闭本包后，读取或测量官方 tab chip 的 min-width；如果已经能容纳带两位数序号的侧聊标题，就删除此条覆盖。"

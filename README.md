@@ -22,6 +22,8 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm test` | Run every package's tests. |
 | `pnpm run build` | Build every package. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
+| `pnpm upstream:status` | Show verified versions, package pins, and the published `@deepseek-ai/dsh` dist-tags. |
+| `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | Summarize changed upstream target packages and which ledger entries need review. |
 
 Target one package with pnpm's filter instead of the recursive defaults:
 

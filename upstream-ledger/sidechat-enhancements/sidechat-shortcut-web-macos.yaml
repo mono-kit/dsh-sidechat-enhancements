@@ -26,6 +26,17 @@ assumptions:
   - "快捷键仍使用 catalog/config 快照与 shortcuts.edit；entry.modified、issue、conflicts 字段仍表示用户覆盖或冲突"
   - "shortcuts.edit 仍把偏好写入当前 profile 的快捷键配置"
 
+watch:
+  - target: "@deepseek-ai/dsh-client-ui-sidechat"
+    paths:
+      - "src/client/mount.ts"
+    symbols:
+      - "web:macos"
+      - "defaultShortcut"
+  - target: "@deepseek-ai/dsh-client-shortcuts"
+    paths:
+      - "src"
+
 probe:
   mode: automatic
   detail: "迁移只在 catalog 里的绑定仍是未修改的 Option+Command+S 默认值时执行；官方改默认键后它会自然 no-op。复核时在全新的 macOS Web profile 里检查 sidechat.new 的默认绑定是否可用。"

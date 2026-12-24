@@ -41,6 +41,7 @@ upstream-ledger/
 | `evidence` | 支撑 gap 的官方行为、符号或源码位置，必须写明版本 |
 | `code` | 对应源码路径（文件或目录） |
 | `assumptions` | 依赖的私有结构、CSS 选择器或默认行为；可省略 |
+| `watch` | 可选：复核范围规则列表，减少无关版本更新带来的噪音 |
 | `probe` | `{ mode: automatic \| manual, detail: string }`，说明如何验证 |
 | `officialCoverage` | 最近一次复核的事实：`missing`、`partial`、`equivalent` |
 | `decision` | 复核后的决定：`keep` 或 `retire` |
@@ -53,6 +54,24 @@ upstream-ledger/
 并独立删掉一部分代码的缺口，才拆成不同的记录。
 
 `verified` 不是首次发现问题的版本，而是「最后一次认真复核时，目标包是哪个版本」。
+
+### `watch`（可选）
+
+不写 `watch` 时，target 包内任何文件变化都会把该条目标为需要复核。写了 `watch` 后，
+只有命中规则的变更才算复核范围。每条规则的结构：
+
+```yaml
+watch:
+  - target: "@deepseek-ai/dsh-session-title"  # 必须是条目的 targets 之一
+    paths:
+      - "src/index.ts"                        # 相对 target 包根目录的文件或目录前缀
+      - "src/types.ts"
+    symbols:
+      - "inheritedEventCount"                 # 匹配 diff 新增/删除行中的普通字符串
+```
+
+`paths` 和 `symbols` 至少提供一个，任意一个命中就算命中。未被 watch 命中的 target 变更
+会在 `upstream:diff` 的 “outside their watch scope” 中列出，但不要求复核。
 
 ## 新增一条记录
 
@@ -72,15 +91,28 @@ upstream-ledger/
 
 ## 官方更新时
 
+先运行 `pnpm upstream:status`：它显示 npm 上 `@deepseek-ai/dsh` 的 dist-tags、当前
+`verified` 与本包 `types.config.json` pin 的差异，以及可用的下一步命令。然后：
+
 1. 更新对应插件的 `packages/<plugin>/types.config.json` 里被监控包的版本；
-2. 运行 `pnpm run check:upstream`。`verified` 与当前版本不一致的条目会失败并列出；
-3. 按 `probe` 逐条复核，更新 `verified`：
+2. 在 DSH 源码 checkout 中比较两个**真实 Git ref**（例如 `dsh-v0.3.0-rc.2`）：
+
+   ```sh
+   git -C ../deepseek-harness fetch --tags origin
+   pnpm upstream:diff --from dsh-v0.3.0-rc.2 --to dsh-v0.3.0-rc.4 --dsh-repo ../deepseek-harness
+   ```
+
+   脚本会按 active 条目的 `targets` 找到 DSH 源码目录，列出发生改动的文件以及受影响的 ledger 条目；
+   有条目写了 `watch` 时，只按 `paths` / `symbols` 命中的变更判断是否 review。
+   加 `--json` 可得到完整结果。它不会修改台账，也不会替你做 `keep` / `retire` 的决定。
+3. 运行 `pnpm run check:upstream`。`verified` 与当前版本不一致的条目会失败并列出；
+4. 按 `probe` 逐条复核，更新 `verified`：
    - 官方仍然缺少能力：保持 `decision: keep`，只更新 `verified`；
    - 官方有了部分或完整能力，但决定继续保留：填写 `officialCoverage`、`keepReason`、
      `recheckWhen`，保持 `decision: keep`；
    - 决定改用官方：删除实现和测试，在同一个改动里把 `status` 设为 `retired`、填写
      `retiredIn`，并把 `decision` 设为 `retire`；记录本身保留。
-4. 再运行 `pnpm run check:upstream`、`pnpm run typecheck`、`pnpm test` 和
+5. 再运行 `pnpm run check:upstream`、`pnpm run typecheck`、`pnpm test` 和
    `pnpm run build`。
 
 普通版本升级只需要更新 `verified`，不要求重新做一次 `keep` / `retire` 的决定。

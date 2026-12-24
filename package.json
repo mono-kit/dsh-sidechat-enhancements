@@ -15,7 +15,9 @@
     "test": "pnpm -r --if-present run test",
     "gen:types": "pnpm -r --if-present run gen:types",
     "check:types": "pnpm -r --if-present run check:types",
-    "check:upstream": "node scripts/check-upstream-ledger.mjs"
+    "check:upstream": "node scripts/check-upstream-ledger.mjs",
+    "upstream:diff": "node scripts/upstream-diff.mjs",
+    "upstream:status": "node scripts/upstream-status.mjs"
   },
   "devDependencies": {
     "yaml": "1.10.3"

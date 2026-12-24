@@ -27,6 +27,20 @@ assumptions:
   - "contextMenus 仍能解析到官方 sidechat.archive/archive 动作"
   - "sidebarRight.openResourceIn 与 remote.session.rename 保持当前行为"
 
+watch:
+  - target: "@deepseek-ai/dsh-client-ui-sidechat"
+    paths:
+      - "src/client/index.ts"
+      - "src/client/section.tsx"
+      - "src/client/control.ts"
+      - "src/client/views.tsx"
+      - "src/client/mount.ts"
+      - "src/client/resource.ts"
+    symbols:
+      - "sidechat.archive"
+      - "sidechat.rename"
+      - "sidebar.right.tab.add.actions"
+
 probe:
   mode: manual
   detail: "关闭一个未归档的侧聊，打开右侧栏加号；如果官方菜单已经能列出它并支持重开、重命名和归档，就进入退役复核。"

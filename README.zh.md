@@ -21,6 +21,8 @@ DSH bundle patch 以及 Host/Client 入口。DSH 的 Plugins 页面可以直接�
 | `pnpm test` | 运行所有包的测试。 |
 | `pnpm run build` | 构建所有包。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
+| `pnpm upstream:status` | 显示 ledger 的复核版本、包版本 pin 以及 npm 上 `@deepseek-ai/dsh` 的 dist-tags。 |
+| `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | 比较两个 DSH Git ref，列出改动的 target 包和需要复核的 ledger 条目。 |
 
 需要只操作某个包时，用 pnpm 的 filter，例如：
 

@@ -143,6 +143,27 @@ for (const { absolute, name } of entryFiles) {
   readStringList(name, 'evidence', entry.evidence)
   readStringList(name, 'retireWhen', entry.retireWhen)
   if (entry.assumptions !== undefined) readStringList(name, 'assumptions', entry.assumptions)
+  if (entry.watch !== undefined) {
+    if (!Array.isArray(entry.watch) || entry.watch.length === 0) {
+      fail(name, '"watch" must be a non-empty list of rules')
+    } else {
+      entry.watch.forEach((rule, index) => {
+        const prefix = `watch[${index}]`
+        if (!isObject(rule) || !isNonEmptyString(rule.target)) {
+          fail(name, `${prefix} needs a non-empty "target"`)
+          return
+        }
+        if (!targets.includes(rule.target)) {
+          fail(name, `${prefix}.target must be one of the entry's targets: ${rule.target}`)
+        }
+        const paths = rule.paths === undefined ? [] : readStringList(name, `${prefix}.paths`, rule.paths)
+        const symbols = rule.symbols === undefined ? [] : readStringList(name, `${prefix}.symbols`, rule.symbols)
+        if (paths.length === 0 && symbols.length === 0) {
+          fail(name, `${prefix} needs at least one of "paths" or "symbols"`)
+        }
+      })
+    }
+  }
 
   if (!isObject(entry.probe)
     || !['automatic', 'manual'].includes(entry.probe.mode)
