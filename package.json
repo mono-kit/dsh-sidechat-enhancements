@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Side chat enhancements: automatic session titles after the first user message, a closed-sidechat add-tab menu, and official-plugin installation and version checks.",
   "license": "MIT",
+  "packageManager": "pnpm@11.28.5",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git"
