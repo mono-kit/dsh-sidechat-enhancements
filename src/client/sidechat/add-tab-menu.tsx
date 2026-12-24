@@ -35,7 +35,7 @@ function sideChatAddress(childId: string): string {
   return `${SIDECHAT_ADDRESS}${encodeURIComponent(childId)}`;
 }
 
-interface ClosedSidechatEntry {
+interface SidechatSummary {
   readonly id: SessionId;
   readonly title: string;
   readonly persistedTitle: string;
@@ -45,7 +45,28 @@ interface ClosedSidechatEntry {
 
 type SideChatIconState = 'warning' | 'ongoing' | 'idle';
 
-function sideChatMenuTarget(entry: ClosedSidechatEntry): SideChatMenuTarget {
+const NO_SIDECHATS: readonly SessionId[] = [];
+const NO_ICON_STATES: readonly SideChatIconState[] = [];
+
+function sameSidechatSummaries(left: readonly SidechatSummary[], right: readonly SidechatSummary[]): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  return left.every((entry, index) => {
+    const other = right[index];
+    return other !== undefined
+      && entry.id === other.id
+      && entry.title === other.title
+      && entry.persistedTitle === other.persistedTitle
+      && entry.updatedAt === other.updatedAt
+      && entry.running === other.running;
+  });
+}
+
+function sameIconStates(left: readonly SideChatIconState[], right: readonly SideChatIconState[]): boolean {
+  return left === right || (left.length === right.length && left.every((state, index) => state === right[index]));
+}
+
+function sideChatMenuTarget(entry: SidechatSummary): SideChatMenuTarget {
   return {
     kind: 'sidechat',
     value: { sessionId: entry.id, title: entry.persistedTitle, displayTitle: entry.title },
@@ -77,36 +98,39 @@ function SideChatGlyph({ state }: { readonly state: SideChatIconState }): ReactE
 export function SideChatAddTabMenu({
   ctx, sessionId, dismiss, useSessions, useWorkspaces, useSessionStatus, t,
 }: SideChatAddMenuProps): ReactElement | null {
-  const sessions = useSessions(list => list);
+  const ids = useSessions(list => list.projectionsBySession[sessionId]?.values.sideConversations ?? NO_SIDECHATS);
+  const summaries = useSessions(list => ids.flatMap((id): SidechatSummary[] => {
+    const summary = list.byId[id];
+    if (summary === undefined) return [];
+    return [{
+      id,
+      title: summary.displayTitle,
+      persistedTitle: summary.title ?? '',
+      updatedAt: summary.updatedAt,
+      running: summary.running,
+    }];
+  }), sameSidechatSummaries);
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds);
-  const statuses = useSessionStatus(snapshot => snapshot);
   const sidebar = ctx.sidebarRight;
   const openTabs = useSyncExternalStore(sidebar.openTabs.subscribe, sidebar.openTabs.getSnapshot);
-  const ids = sessions.projectionsBySession[sessionId]?.values.sideConversations ?? [];
   const openContents = new Set(
     openTabs.filter(tab => tab.sessionId === sessionId && tab.kind === 'sidechat').map(tab => tab.contentId),
   );
-  const closed = ids
-    .filter(id => !archivedSessionIds.includes(id) && !openContents.has(sideChatAddress(id)))
-    .flatMap((id): ClosedSidechatEntry[] => {
-      const summary = sessions.byId[id];
-      return summary === undefined
-        ? []
-        : [{
-          id, title: summary.displayTitle, persistedTitle: summary.title ?? '',
-          updatedAt: summary.updatedAt, running: summary.running,
-        }];
-    })
+  const closed = summaries
+    .filter(entry => !archivedSessionIds.includes(entry.id) && !openContents.has(sideChatAddress(entry.id)))
     .sort((left, right) => right.updatedAt - left.updatedAt);
+  const iconStates = useSessionStatus(snapshot => closed.length === 0
+    ? NO_ICON_STATES
+    : closed.map(entry => sideChatIconState(snapshot.get(entry.id), entry.running)), sameIconStates);
 
   if (closed.length === 0) return null;
 
-  const rows: PopupMenuRow[] = closed.map((entry) => {
+  const rows: PopupMenuRow[] = closed.map((entry, index) => {
     const target = sideChatMenuTarget(entry);
     return {
       id: entry.id,
       label: entry.title,
-      icon: <SideChatGlyph state={sideChatIconState(statuses.get(entry.id), entry.running)} />,
+      icon: <SideChatGlyph state={iconStates[index] ?? 'idle'} />,
       onSelect: () => {
         dismiss();
         ctx.sidebarRight.openResourceIn(sessionId, sideChatAddress(entry.id), { kind: 'sidechat' });
