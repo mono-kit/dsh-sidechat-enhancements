@@ -1,13 +1,14 @@
 /** Step-by-step installation guide for the missing official Side chat plugin. */
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useCallback, useSyncExternalStore, type ReactElement } from 'react';
 import {
   Button, IconCheckCircleOutlineRegular, IconWarningOutlineRegular, Modal,
 } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { ClientContext } from '../context.ts';
-import { officialActionText, officialStatusText } from './Panel.tsx';
-import { inspectOfficialSideChat, installOfficialSideChat, officialSideChatReady, type OfficialSideChatStatus } from './install.ts';
+import { officialStatusText } from './status-copy.ts';
+import type { OfficialSideChatStatus } from './install.ts';
 import { officialSideChatGuide } from './guide-state.ts';
-import { OFFICIAL_PACKAGE, officialSideChat, officialVersionAtLeast } from './state.ts';
+import { OFFICIAL_PACKAGE, officialVersionAtLeast } from './state.ts';
+import { useOfficialSideChatStatus } from './use-official-side-chat-status.ts';
 import css from './guide.module.css';
 
 /** The cross-plugin navigation surface exposed by the Plugins UI. */
@@ -51,92 +52,17 @@ function guideHeading(status: OfficialSideChatStatus | null, t: (key: string) =>
  */
 export function OfficialSideChatGuide({ ctx, t }: OfficialSideChatGuideProps): ReactElement | null {
   const open = useSyncExternalStore(officialSideChatGuide.subscribe, officialSideChatGuide.getSnapshot);
-  const availability = useSyncExternalStore(officialSideChat.subscribe, officialSideChat.getSnapshot);
-  const [status, setStatus] = useState<OfficialSideChatStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [checkResult, setCheckResult] = useState<'success' | 'error' | null>(null);
-
-  const refresh = useCallback(async (): Promise<boolean> => {
-    try {
-      const next = await inspectOfficialSideChat(ctx, t);
-      setStatus(next);
-      setError(null);
-      return next.manager && next.error === undefined;
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-      return false;
-    }
-  }, [ctx, t]);
-
-  useEffect(() => {
-    if (!open) return;
-    let disposed = false;
-    const run = (): void => { if (!disposed) void refresh(); };
-    run();
-    const offChanged = ctx.remote.$on('plugin-manager/changed', run);
-    const offReset = ctx.on('connection/reset', run);
-    return () => {
-      disposed = true;
-      offChanged();
-      offReset();
-    };
-  }, [open, ctx, refresh]);
-
-  // A successful install can activate the official Remote without another
-  // plugin-manager event; refresh the visible status when availability flips.
-  useEffect(() => {
-    if (open && availability.status === 'available') void refresh();
-  }, [open, availability.status, refresh]);
+  const {
+    status, error, busy, checking, checkResult, unavailable, settled, targetSupported,
+    actionLabel, canAct, canCheck, runCheck, runAction,
+  } = useOfficialSideChatStatus(ctx, t, open);
 
   const close = useCallback((): void => { officialSideChatGuide.close(); }, []);
 
-  const runCheck = async (): Promise<void> => {
-    setChecking(true);
-    setCheckResult(null);
-    try {
-      setCheckResult(await refresh() ? 'success' : 'error');
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  const runAction = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    setCheckResult(null);
-    try {
-      await installOfficialSideChat(ctx, t, { force: true });
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   if (!open) return null;
-
-  const unavailable = status?.manager === false || status?.error !== undefined || error !== null;
-  const settled = status !== null && officialSideChatReady(status);
-  const targetSupported = status === null || officialVersionAtLeast(status.expected);
-  const actionLabel = busy
-    ? t('installInstalling')
-    : status === null
-      ? t('officialChecking')
-      : unavailable
-        ? t('officialManagerUnavailable')
-        : targetSupported
-          ? officialActionText(status, t)
-          : t('officialStatusTargetBelowMinimum');
-  const canAct = !busy && status !== null && !unavailable && targetSupported && !settled;
   const navigation = pluginNavigationOf(ctx);
 
-  const canCheck = !checking && !busy
-    && status !== null && status.installed && status.enabled && status.inSync;
-
-  if (settled) {
+  if (settled && status !== null) {
     return (
       <Modal
         open
