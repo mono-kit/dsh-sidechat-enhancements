@@ -1,0 +1,38 @@
+schema: 1
+id: sidechat-shortcut-web-macos
+title: macOS Web 侧聊快捷键迁移
+kind: workaround
+status: active
+
+targets:
+  - "@deepseek-ai/dsh-client-ui-sidechat"
+  - "@deepseek-ai/dsh-client-shortcuts"
+verified:
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-shortcuts": "0.3.0-rc.2"
+
+gap:
+  - "官方默认快捷键 Option+Command+S 在 macOS Web 上会被 Chrome 先截获，页面收不到 keydown。"
+  - "DSH Web 的快捷键模型不接受单修饰键 Command+;，只能用 Command+Shift+; 作为未占用的替代。"
+
+evidence:
+  - "官方 0.3.0-rc.2 为 sidechat.new 设置的 web:macos 默认键是 KeyS + primary+alt。"
+  - "Chrome 在页面收到 keydown 前先消费该组合键。"
+
+code:
+  - "src/client/sidechat-shortcut-setting.ts"
+
+assumptions:
+  - "快捷键仍使用 catalog/config 快照与 shortcuts.edit；entry.modified、issue、conflicts 字段仍表示用户覆盖或冲突"
+  - "shortcuts.edit 仍把偏好写入当前 profile 的快捷键配置"
+
+probe:
+  mode: automatic
+  detail: "迁移只在 catalog 里的绑定仍是未修改的 Option+Command+S 默认值时执行；官方改默认键后它会自然 no-op。复核时在全新的 macOS Web profile 里检查 sidechat.new 的默认绑定是否可用。"
+
+officialCoverage: missing
+decision: keep
+
+retireWhen:
+  - "官方 Web macOS 默认快捷键不再被浏览器截获"
+  - "或 DSH Web 接受 Command+; 等可用替代，使这段迁移流程不再需要"

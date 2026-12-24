@@ -1,0 +1,42 @@
+# Copy this file to upstream-ledger/<id>.yaml and fill it in.
+# The file name, the id below, and the source marker
+# "@upstream-gap <id>" must all match.
+schema: 1
+id: example-gap-id
+title: 一句话说明这个缺口
+kind: feature-gap # workaround | feature-gap
+status: active # active | retired
+
+targets:
+  - "@deepseek-ai/dsh-client-ui-sidechat"
+verified:
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+
+gap:
+  - "官方目前缺什么，为什么需要这段代码"
+
+evidence:
+  - "支撑 gap 的官方行为、符号或源码位置（写明版本）"
+
+code:
+  - "src/..."
+
+assumptions:
+  - "依赖的私有结构、CSS 选择器或行为；没有可留空数组"
+
+probe:
+  mode: manual # automatic | manual
+  detail: "怎么验证；说明什么结果意味着可以退役"
+
+officialCoverage: missing # missing | partial | equivalent
+decision: keep # keep | retire
+
+# 以下两个字段在 officialCoverage 不是 missing 且 decision 为 keep 时必填：
+# keepReason: "官方已有部分/完整能力，我们仍然保留的原因"
+# recheckWhen: "下次在什么条件下重新评估"
+
+retireWhen:
+  - "什么可观察条件成立时，这段实现可以删除"
+
+# status 为 retired 时填写：
+# retiredIn: "0.3.x"

@@ -117,6 +117,7 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 | `pnpm run watch` | 监听改动，仅重建 `lib/client.js`。 |
 | `pnpm run gen:types` | 按 `types.config.json` 重新生成 `types/`。 |
 | `pnpm run check:types` | 重新生成到临时目录，并与 `types/` 比较。 |
+| `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)；目标包版本变化后条目未复核时会失败。 |
 
 `lib/` 随仓库提交，以便直接安装。修改 `src/` 后请运行 `pnpm run build`，再按需刷新 DSH 页面或重启 profile。Host 端只有 `build` 会重新构建，`watch` 仅负责 Client 端。
 
@@ -147,6 +148,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`，仅通过 `applySi
 
 ### 适配新的 DSH / Side chat 版本
 
+0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`，官方已有能力但我们决定保留就填写 `officialCoverage`、`keepReason` 和 `recheckWhen`，决定改用官方就删掉实现并把条目标为 `retired`。详见[上游缺口台账](upstream-ledger/README.md)。
 1. 将 `types.config.json` 中的包版本更新至新的 DSH 发布对应的版本（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
 2. 将 `official-sidechat.version.json` 的 `minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 将 `package.json` 的 `engines.dsh` 改为本 bundle 支持的 DSH 版本范围。

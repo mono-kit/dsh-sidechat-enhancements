@@ -1,0 +1,39 @@
+schema: 1
+id: sidechat-closed-history-menu
+title: 在右侧栏加号菜单里列出已关闭的侧聊
+kind: feature-gap
+status: active
+
+targets:
+  - "@deepseek-ai/dsh-client-ui-sidechat"
+verified:
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+
+gap:
+  - "官方的右侧栏加号入口直接打开 Start 页，无法从那里找回已关闭且未归档的侧聊。"
+
+evidence:
+  - "官方 0.3.0-rc.2 的右侧栏加号入口没有已关闭侧聊列表，也没有对应的重开、重命名或归档入口。"
+
+code:
+  - "src/client/sidechat/add-tab-menu.tsx"
+  - "src/client/sidechat/add-tab-menu.module.css"
+  - "src/client/popup-menu"
+  - "src/client/sidechat/menu-actions.ts"
+  - "src/client/sidechat/rename.ts"
+
+assumptions:
+  - "sidebar.right.tab.add.actions slot 与 dock kit 的 renderAddTab 钩子保持可用"
+  - "contextMenus 仍能解析到官方 sidechat.archive/archive 动作"
+  - "sidebarRight.openResourceIn 与 remote.session.rename 保持当前行为"
+
+probe:
+  mode: manual
+  detail: "关闭一个未归档的侧聊，打开右侧栏加号；如果官方菜单已经能列出它并支持重开、重命名和归档，就进入退役复核。"
+
+officialCoverage: missing
+decision: keep
+
+retireWhen:
+  - "官方加号菜单能列出已关闭的侧聊，并提供重开、重命名和归档操作"
+  - "或官方 Side chat 提供等价的已关闭侧聊历史入口，本包的菜单只剩重复入口"

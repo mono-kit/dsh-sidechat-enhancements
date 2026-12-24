@@ -6,6 +6,8 @@
  * reject Command+; (the single-modifier form is unsupported in Web). This
  * feature uses the public shortcut edit API only while the official command is
  * still on its unmodified broken default; a user override is left untouched.
+ *
+ * @upstream-gap sidechat-shortcut-web-macos — see upstream-ledger/sidechat-shortcut-web-macos.yaml.
  */
 import type { ClientContext } from './context.ts';
 

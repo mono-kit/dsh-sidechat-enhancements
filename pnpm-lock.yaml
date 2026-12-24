@@ -41,6 +41,9 @@ importers:
       vitest:
         specifier: ^4.1.8
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0))
+      yaml:
+        specifier: 1.10.3
+        version: 1.10.3
 
 packages:
 

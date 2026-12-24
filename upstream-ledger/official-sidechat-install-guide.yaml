@@ -1,0 +1,38 @@
+schema: 1
+id: official-sidechat-install-guide
+title: 官方 Side chat 插件的安装引导与版本面板
+kind: feature-gap
+status: active
+
+targets:
+  - "@deepseek-ai/dsh-client-ui-sidechat"
+  - "@deepseek-ai/dsh-plugin-manager"
+verified:
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-plugin-manager": "0.3.0-rc.2"
+
+gap:
+  - "官方 Side chat 不包含在 dsh-base / web-app 的默认组合中；插件缺失、停用、版本不匹配或未激活时，官方界面没有按状态给出的安装、启用或更新引导。"
+
+evidence:
+  - "dsh-base 与 dsh-web-app 0.3.0-rc.2 的默认组合不包含 dsh-client-ui-sidechat。"
+  - "官方 0.3.0-rc.2 没有针对该插件的安装引导、状态面板或一键安装入口。"
+
+code:
+  - "src/client/install-guide"
+
+assumptions:
+  - "pluginManager 的 listBundles、installBundle、setBundleEnabled 与 BundleInfo/ChangeResult 形状保持可用"
+  - "通过 remote.sidechat 命名空间判断官方插件是否已激活"
+  - "plugins.bundle.config、shell.overlay、sidebar.right.tab.guide.entry 等 slot 保持可用"
+
+probe:
+  mode: manual
+  detail: "在未安装官方插件的全新 profile 中打开 Web UI；如果原生 Plugins 页面已经按状态说明缺失、停用、版本不匹配或待激活，并提供等价的安装、启用或更新操作，就进入退役复核。"
+
+officialCoverage: missing
+decision: keep
+
+retireWhen:
+  - "官方 DSH 或 plugin manager 为 Side chat 提供按状态区分的安装、启用与更新引导"
+  - "或官方 Side chat 默认安装并启用，使这段引导只剩重复说明"

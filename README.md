@@ -165,6 +165,7 @@ See [the automatic-title architecture note](docs/auto-title-architecture.md) for
 | `pnpm run watch` | Rebuild `lib/client.js` in watch mode. |
 | `pnpm run gen:types` | Regenerate `types/` from `types.config.json`. |
 | `pnpm run check:types` | Regenerate into a temporary tree and compare it with `types/`. |
+| `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md); fails when a target version changed since its entry was verified. |
 
 `lib/` is committed so the repository can be installed directly.
 After changing `src/`, run `pnpm run build`, then refresh the DSH page or restart the profile as needed.
@@ -207,6 +208,7 @@ The add-tab popup chrome is likewise a separate module: `src/client/popup-menu/`
 
 ### Updating for a new DSH / Side chat release
 
+0. Run `pnpm run check:upstream`. It lists entries whose `verified` version no longer matches `types.config.json`. Review each `probe`: update `verified` if the gap is still present, record a `keep` decision with `keepReason`/`recheckWhen` if the official capability exists but we keep ours, or delete the code and mark the entry `retired`. See the [upstream gap ledger](upstream-ledger/README.md).
 1. Bump the versions in `types.config.json` to those of the new DSH release (`@deepseek-ai/dsh-*` packages normally share the DSH version; `@deepseek-ai/cordis` follows its own line).
    Update any matching dev dependency in `package.json`, such as `@deepseek-ai/dsh-client-ui-primitives`.
 2. Set `minimumVersion` in `official-sidechat.version.json` to the lowest official Side chat version this build supports.

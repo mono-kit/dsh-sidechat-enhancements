@@ -6,6 +6,8 @@
  * callout and the Plugins-page status panel. Other plugin features only call
  * `startInstallGuideFeature` from the Client entry point, so changing the
  * automatic-title or right-sidebar behavior does not reach into the guide.
+ *
+ * @upstream-gap official-sidechat-install-guide — see upstream-ledger/official-sidechat-install-guide.yaml.
  */
 import type { ClientContext, Disposer } from '../context.ts';
 import { PLUGIN_ID } from '../../types.ts';

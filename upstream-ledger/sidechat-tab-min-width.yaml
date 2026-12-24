@@ -1,0 +1,36 @@
+schema: 1
+id: sidechat-tab-min-width
+title: 加宽右侧栏标签以容纳侧聊标题
+kind: feature-gap
+status: active
+
+targets:
+  - "@deepseek-ai/dsh-client-ui-sidechat"
+  - "@deepseek-ai/dsh-client-ui-sidebar-right"
+verified:
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.3.0-rc.2"
+
+gap:
+  - "官方 dock tab chip 最小宽度只有 80px，容纳不下带图标、关闭按钮和可能两位数序号的侧聊标题。"
+
+evidence:
+  - "官方 0.3.0-rc.2 的右侧栏 tab 样式把 data-dockkit-tab chip 缩到 80px。"
+
+code:
+  - "src/client/sidechat/tabs.module.css"
+
+assumptions:
+  - "右侧栏 tab 仍带有 data-sidebar-right-session 和 data-dockkit-tab 属性"
+  - "官方 dock tab 的 CSS 结构与 :global 选择器仍适用"
+
+probe:
+  mode: manual
+  detail: "在全新 profile 关闭本包后，读取或测量官方 tab chip 的 min-width；如果已经能容纳带两位数序号的侧聊标题，就删除此条覆盖。"
+
+officialCoverage: missing
+decision: keep
+
+retireWhen:
+  - "官方右侧栏 tab 的最小宽度已经能容纳侧聊标题、图标和关闭按钮"
+  - "或官方 Side chat 提供自己的标签宽度规则"

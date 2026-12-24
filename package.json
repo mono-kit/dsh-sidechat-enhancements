@@ -39,6 +39,7 @@
     "README.zh.md",
     "docs/*.md",
     "docs/screenshots",
+    "upstream-ledger",
     "official-sidechat.version.json"
   ],
   "scripts": {
@@ -47,7 +48,8 @@
     "typecheck": "node scripts/gen-types.mjs && node scripts/write-css-module-shim.mjs && tsc -p tsconfig.client-check.json && tsc -p tsconfig.host.json",
     "test": "vitest run --passWithNoTests",
     "gen:types": "node scripts/gen-types.mjs",
-    "check:types": "node scripts/gen-types.mjs --check"
+    "check:types": "node scripts/gen-types.mjs --check",
+    "check:upstream": "node scripts/check-upstream-ledger.mjs"
   },
   "engines": {
     "dsh": "^0.3.0-rc.2"
@@ -74,6 +76,7 @@
     "tsdown": "0.22.2",
     "typescript": "^5.6.0",
     "typescript-plugin-css-modules": "^5.3.1",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.8",
+    "yaml": "1.10.3"
   }
 }
