@@ -36,13 +36,18 @@ export function cssModules(options: { readonly id: string }): TsdownPlugin {
     resolveId(source: string, importer: string | undefined) {
       if (!source.endsWith('.module.css')) return null
       if (importer === undefined) throw new Error(`dsh-css-modules: ${source} has no importer`)
-      return CSS_VIRTUAL_PREFIX + resolve(importer, '..', source) + CSS_VIRTUAL_SUFFIX
+      // Keep the virtual module id package-relative: bundler region comments and
+      // Lightning CSS hashes are part of the committed output and must not vary
+      // with the checkout directory (for example locally versus on CI).
+      const relativeFile = relative(process.cwd(), resolve(importer, '..', source)).split(sep).join('/')
+      return CSS_VIRTUAL_PREFIX + relativeFile + CSS_VIRTUAL_SUFFIX
     },
     async load(id: string) {
       if (!id.startsWith(CSS_VIRTUAL_PREFIX)) return null
-      const file = id.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
+      const relativeFile = id.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
+      const file = resolve(process.cwd(), relativeFile)
       const compiled = transform({
-        filename: file,
+        filename: relativeFile,
         code: await readFile(file),
         minify: true,
         cssModules: { pattern: '[hash]_[local]' },
@@ -52,7 +57,7 @@ export function cssModules(options: { readonly id: string }): TsdownPlugin {
         classes[local] = exported.name
       }
       styles.set(id, {
-        path: relative(process.cwd(), file).split(sep).join('/'),
+        path: relativeFile,
         text: compiled.code.toString(),
       })
       return { code: `export default ${JSON.stringify(classes)};`, moduleSideEffects: 'no-treeshake' }

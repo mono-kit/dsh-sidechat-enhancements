@@ -539,21 +539,21 @@ window.__ModuleLoader__.load({
 			}
 		};
 		//#endregion
-		//#region \0dsh-css-module:/Users/mono/code/dsh-side-chat/packages/sidechat-enhancements/src/client/popup-menu/popup-menu-list.module.css.mjs
+		//#region \0dsh-css-module:src/client/popup-menu/popup-menu-list.module.css.mjs
 		var popup_menu_list_module_css_default = {
-			"editActions": "pYUqLG_editActions",
-			"editLine": "pYUqLG_editLine",
-			"editRow": "pYUqLG_editRow",
-			"label": "pYUqLG_label",
-			"listViewport": "pYUqLG_listViewport",
-			"menuContent": "pYUqLG_menuContent",
-			"renameError": "pYUqLG_renameError",
-			"renameField": "pYUqLG_renameField",
-			"renameInput": "pYUqLG_renameInput",
-			"row": "pYUqLG_row",
-			"rowAction": "pYUqLG_rowAction",
-			"rowActions": "pYUqLG_rowActions",
-			"rowIcon": "pYUqLG_rowIcon"
+			"editActions": "TuelXa_editActions",
+			"editLine": "TuelXa_editLine",
+			"editRow": "TuelXa_editRow",
+			"label": "TuelXa_label",
+			"listViewport": "TuelXa_listViewport",
+			"menuContent": "TuelXa_menuContent",
+			"renameError": "TuelXa_renameError",
+			"renameField": "TuelXa_renameField",
+			"renameInput": "TuelXa_renameInput",
+			"row": "TuelXa_row",
+			"rowAction": "TuelXa_rowAction",
+			"rowActions": "TuelXa_rowActions",
+			"rowIcon": "TuelXa_rowIcon"
 		};
 		//#endregion
 		//#region src/client/popup-menu/popup-menu-list.tsx
@@ -1259,22 +1259,22 @@ window.__ModuleLoader__.load({
 		/** Process-wide notice store for this bundle. */
 		const sideChatNotices = new SideChatNoticeStore();
 		//#endregion
-		//#region \0dsh-css-module:/Users/mono/code/dsh-side-chat/packages/sidechat-enhancements/src/client/install-guide/panel.module.css.mjs
+		//#region \0dsh-css-module:src/client/install-guide/panel.module.css.mjs
 		var panel_module_css_default = {
-			"officialCard": "QqsXea_officialCard",
-			"officialCheckArea": "QqsXea_officialCheckArea",
-			"officialCheckError": "QqsXea_officialCheckError",
-			"officialCheckSuccess": "QqsXea_officialCheckSuccess",
-			"officialError": "QqsXea_officialError",
-			"officialHeader": "QqsXea_officialHeader",
-			"officialLabel": "QqsXea_officialLabel",
-			"officialPackage": "QqsXea_officialPackage",
-			"officialPanel": "QqsXea_officialPanel",
-			"officialRow": "QqsXea_officialRow",
-			"officialRowMain": "QqsXea_officialRowMain",
-			"officialState": "QqsXea_officialState",
-			"officialStateOn": "QqsXea_officialStateOn",
-			"officialValue": "QqsXea_officialValue"
+			"officialCard": "r2hSOW_officialCard",
+			"officialCheckArea": "r2hSOW_officialCheckArea",
+			"officialCheckError": "r2hSOW_officialCheckError",
+			"officialCheckSuccess": "r2hSOW_officialCheckSuccess",
+			"officialError": "r2hSOW_officialError",
+			"officialHeader": "r2hSOW_officialHeader",
+			"officialLabel": "r2hSOW_officialLabel",
+			"officialPackage": "r2hSOW_officialPackage",
+			"officialPanel": "r2hSOW_officialPanel",
+			"officialRow": "r2hSOW_officialRow",
+			"officialRowMain": "r2hSOW_officialRowMain",
+			"officialState": "r2hSOW_officialState",
+			"officialStateOn": "r2hSOW_officialStateOn",
+			"officialValue": "r2hSOW_officialValue"
 		};
 		//#endregion
 		//#region src/client/install-guide/guide-state.ts
@@ -1927,30 +1927,30 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
-		//#region \0dsh-css-module:/Users/mono/code/dsh-side-chat/packages/sidechat-enhancements/src/client/install-guide/guide.module.css.mjs
+		//#region \0dsh-css-module:src/client/install-guide/guide.module.css.mjs
 		var guide_module_css_default = {
-			"checkError": "_GpeHa_checkError",
-			"checkSuccess": "_GpeHa_checkSuccess",
-			"guideDialog": "_GpeHa_guideDialog",
-			"guideError": "_GpeHa_guideError",
-			"guideStatus": "_GpeHa_guideStatus",
-			"guideStatusIcon": "_GpeHa_guideStatusIcon",
-			"guideStatusLabel": "_GpeHa_guideStatusLabel",
-			"guideStatusReady": "_GpeHa_guideStatusReady",
-			"guideStatusText": "_GpeHa_guideStatusText",
-			"guideVersion": "_GpeHa_guideVersion",
-			"manual": "_GpeHa_manual",
-			"manualBody": "_GpeHa_manualBody",
-			"manualSummary": "_GpeHa_manualSummary",
-			"manualText": "_GpeHa_manualText",
-			"readyActions": "_GpeHa_readyActions",
-			"step": "_GpeHa_step",
-			"stepBody": "_GpeHa_stepBody",
-			"stepDetail": "_GpeHa_stepDetail",
-			"stepHead": "_GpeHa_stepHead",
-			"stepNumber": "_GpeHa_stepNumber",
-			"stepTitle": "_GpeHa_stepTitle",
-			"steps": "_GpeHa_steps"
+			"checkError": "e-cn3q_checkError",
+			"checkSuccess": "e-cn3q_checkSuccess",
+			"guideDialog": "e-cn3q_guideDialog",
+			"guideError": "e-cn3q_guideError",
+			"guideStatus": "e-cn3q_guideStatus",
+			"guideStatusIcon": "e-cn3q_guideStatusIcon",
+			"guideStatusLabel": "e-cn3q_guideStatusLabel",
+			"guideStatusReady": "e-cn3q_guideStatusReady",
+			"guideStatusText": "e-cn3q_guideStatusText",
+			"guideVersion": "e-cn3q_guideVersion",
+			"manual": "e-cn3q_manual",
+			"manualBody": "e-cn3q_manualBody",
+			"manualSummary": "e-cn3q_manualSummary",
+			"manualText": "e-cn3q_manualText",
+			"readyActions": "e-cn3q_readyActions",
+			"step": "e-cn3q_step",
+			"stepBody": "e-cn3q_stepBody",
+			"stepDetail": "e-cn3q_stepDetail",
+			"stepHead": "e-cn3q_stepHead",
+			"stepNumber": "e-cn3q_stepNumber",
+			"stepTitle": "e-cn3q_stepTitle",
+			"steps": "e-cn3q_steps"
 		};
 		//#endregion
 		//#region src/client/install-guide/Guide.tsx
@@ -2175,14 +2175,14 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
-		//#region \0dsh-css-module:/Users/mono/code/dsh-side-chat/packages/sidechat-enhancements/src/client/install-guide/guide-entry.module.css.mjs
+		//#region \0dsh-css-module:src/client/install-guide/guide-entry.module.css.mjs
 		var guide_entry_module_css_default = {
-			"guideAction": "q9WBTG_guideAction",
-			"guideDescription": "q9WBTG_guideDescription",
-			"guideEntry": "q9WBTG_guideEntry",
-			"guideIcon": "q9WBTG_guideIcon",
-			"guideText": "q9WBTG_guideText",
-			"guideTitle": "q9WBTG_guideTitle"
+			"guideAction": "EgLPPq_guideAction",
+			"guideDescription": "EgLPPq_guideDescription",
+			"guideEntry": "EgLPPq_guideEntry",
+			"guideIcon": "EgLPPq_guideIcon",
+			"guideText": "EgLPPq_guideText",
+			"guideTitle": "EgLPPq_guideTitle"
 		};
 		//#endregion
 		//#region src/client/install-guide/GuideEntry.tsx
@@ -2229,17 +2229,17 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
-		//#region \0dsh-css-module:/Users/mono/code/dsh-side-chat/packages/sidechat-enhancements/src/client/install-guide/toast.module.css.mjs
+		//#region \0dsh-css-module:src/client/install-guide/toast.module.css.mjs
 		var toast_module_css_default = {
-			"side-chat-toast-in": "kMDIeW_side-chat-toast-in",
-			"sideChatToast": "kMDIeW_sideChatToast",
-			"sideChatToastAction": "kMDIeW_sideChatToastAction",
-			"sideChatToastError": "kMDIeW_sideChatToastError",
-			"sideChatToastIcon": "kMDIeW_sideChatToastIcon",
-			"sideChatToastIconError": "kMDIeW_sideChatToastIconError",
-			"sideChatToastIconSuccess": "kMDIeW_sideChatToastIconSuccess",
-			"sideChatToastSuccess": "kMDIeW_sideChatToastSuccess",
-			"sideChatToastText": "kMDIeW_sideChatToastText"
+			"side-chat-toast-in": "_2dhvXW_side-chat-toast-in",
+			"sideChatToast": "_2dhvXW_sideChatToast",
+			"sideChatToastAction": "_2dhvXW_sideChatToastAction",
+			"sideChatToastError": "_2dhvXW_sideChatToastError",
+			"sideChatToastIcon": "_2dhvXW_sideChatToastIcon",
+			"sideChatToastIconError": "_2dhvXW_sideChatToastIconError",
+			"sideChatToastIconSuccess": "_2dhvXW_sideChatToastIconSuccess",
+			"sideChatToastSuccess": "_2dhvXW_sideChatToastSuccess",
+			"sideChatToastText": "_2dhvXW_sideChatToastText"
 		};
 		//#endregion
 		//#region src/client/install-guide/Toast.tsx
@@ -2548,12 +2548,12 @@ window.__ModuleLoader__.load({
 		return module.exports;
 	},
 	meta: () => ({ stylesheets: {
-		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".pYUqLG_menuContent{flex-direction:column;min-width:0;display:flex}.pYUqLG_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;overflow-y:auto}.pYUqLG_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.pYUqLG_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.pYUqLG_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.pYUqLG_row{position:relative}.pYUqLG_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.pYUqLG_rowActions{z-index:1;opacity:0;pointer-events:none;background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md);gap:2px;padding:0 2px 0 14px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px);mask-image:linear-gradient(90deg,#0000,#000 14px)}.pYUqLG_row:hover .pYUqLG_rowActions,.pYUqLG_row:focus-within:not(:has([data-dsh-automatic-focus])) .pYUqLG_rowActions{opacity:1;pointer-events:auto}.pYUqLG_row:has(.pYUqLG_rowActions:hover),.pYUqLG_row:has(.pYUqLG_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.pYUqLG_row[data-hover-suppressed] .pYUqLG_rowActions{opacity:0;pointer-events:none}.pYUqLG_row[data-hover-suppressed] button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.pYUqLG_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.pYUqLG_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.pYUqLG_rowAction>svg{pointer-events:none}.pYUqLG_rowAction:hover,.pYUqLG_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.pYUqLG_rowAction:disabled{opacity:.4;cursor:default}.pYUqLG_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block;overflow:hidden}.pYUqLG_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.pYUqLG_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.pYUqLG_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.pYUqLG_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.pYUqLG_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.pYUqLG_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.pYUqLG_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.pYUqLG_editActions{flex:none;gap:2px;display:flex}.pYUqLG_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
+		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md);gap:2px;padding:0 2px 0 14px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px);mask-image:linear-gradient(90deg,#0000,#000 14px)}.TuelXa_row:hover .TuelXa_rowActions,.TuelXa_row:focus-within:not(:has([data-dsh-automatic-focus])) .TuelXa_rowActions{opacity:1;pointer-events:auto}.TuelXa_row:has(.TuelXa_rowActions:hover),.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row[data-hover-suppressed] button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
 		"src/client/sidechat/add-tab-menu.module.css": { text: () => "body [role=menu]:has([data-slot=\"sidebar.right.tab.add.actions\"]){width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}" },
 		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" },
-		"src/client/install-guide/panel.module.css": { text: () => ".QqsXea_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.QqsXea_officialHeader{justify-content:space-between;align-items:flex-start;gap:16px;display:flex}.QqsXea_officialPanel h3{margin:0;font-size:14px;font-weight:500}.QqsXea_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.QqsXea_officialPackage{color:var(--dsw-alias-label-tertiary);margin-left:8px;font-size:11px;font-weight:400}.QqsXea_officialCheckArea{flex-direction:column;flex:none;align-items:flex-end;gap:6px;display:flex}.QqsXea_officialCheckSuccess,.QqsXea_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.QqsXea_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.QqsXea_officialCheckError{color:var(--dsw-alias-state-error-primary)}.QqsXea_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.QqsXea_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.QqsXea_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.QqsXea_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.QqsXea_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.QqsXea_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.QqsXea_officialState,.QqsXea_officialStateOn{color:var(--dsw-alias-label-secondary)}.QqsXea_officialStateOn{color:var(--dsw-alias-state-success-primary)}.QqsXea_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.QqsXea_officialHeader{flex-direction:column}}" },
-		"src/client/install-guide/guide.module.css": { text: () => "._GpeHa_guideDialog._GpeHa_guideDialog{width:min(500px,100%)}._GpeHa_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}._GpeHa_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}._GpeHa_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}._GpeHa_guideStatusReady ._GpeHa_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}._GpeHa_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}._GpeHa_guideStatusText strong{font-size:13px;font-weight:500}._GpeHa_guideStatusReady ._GpeHa_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}._GpeHa_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}._GpeHa_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}._GpeHa_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}._GpeHa_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}._GpeHa_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}._GpeHa_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}._GpeHa_stepBody{flex:1;min-width:0}._GpeHa_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}._GpeHa_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}._GpeHa_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}._GpeHa_checkSuccess,._GpeHa_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}._GpeHa_checkSuccess{color:var(--dsw-alias-state-success-primary)}._GpeHa_checkError{color:var(--dsw-alias-state-error-primary)}._GpeHa_readyActions{justify-content:flex-end;margin-top:16px;display:flex}._GpeHa_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}._GpeHa_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}._GpeHa_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}._GpeHa_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
-		"src/client/install-guide/guide-entry.module.css": { text: () => ".q9WBTG_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.q9WBTG_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.q9WBTG_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.q9WBTG_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.q9WBTG_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.q9WBTG_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.q9WBTG_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.q9WBTG_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
-		"src/client/install-guide/toast.module.css": { text: () => ".kMDIeW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out kMDIeW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.kMDIeW_sideChatToastText{min-width:0}.kMDIeW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.kMDIeW_sideChatToastAction:hover{opacity:.8}.kMDIeW_sideChatToastIcon{flex:none;place-items:center;display:grid}.kMDIeW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}.kMDIeW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}.kMDIeW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.kMDIeW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes kMDIeW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){.kMDIeW_sideChatToast{animation:none}}" }
+		"src/client/install-guide/panel.module.css": { text: () => ".r2hSOW_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.r2hSOW_officialHeader{justify-content:space-between;align-items:flex-start;gap:16px;display:flex}.r2hSOW_officialPanel h3{margin:0;font-size:14px;font-weight:500}.r2hSOW_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.r2hSOW_officialPackage{color:var(--dsw-alias-label-tertiary);margin-left:8px;font-size:11px;font-weight:400}.r2hSOW_officialCheckArea{flex-direction:column;flex:none;align-items:flex-end;gap:6px;display:flex}.r2hSOW_officialCheckSuccess,.r2hSOW_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.r2hSOW_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialCheckError{color:var(--dsw-alias-state-error-primary)}.r2hSOW_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.r2hSOW_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.r2hSOW_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.r2hSOW_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.r2hSOW_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.r2hSOW_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.r2hSOW_officialState,.r2hSOW_officialStateOn{color:var(--dsw-alias-label-secondary)}.r2hSOW_officialStateOn{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.r2hSOW_officialHeader{flex-direction:column}}" },
+		"src/client/install-guide/guide.module.css": { text: () => ".e-cn3q_guideDialog.e-cn3q_guideDialog{width:min(500px,100%)}.e-cn3q_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}.e-cn3q_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}.e-cn3q_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}.e-cn3q_guideStatusReady .e-cn3q_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}.e-cn3q_guideStatusText strong{font-size:13px;font-weight:500}.e-cn3q_guideStatusReady .e-cn3q_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}.e-cn3q_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.e-cn3q_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}.e-cn3q_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}.e-cn3q_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}.e-cn3q_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}.e-cn3q_stepBody{flex:1;min-width:0}.e-cn3q_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}.e-cn3q_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}.e-cn3q_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}.e-cn3q_checkSuccess,.e-cn3q_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}.e-cn3q_checkSuccess{color:var(--dsw-alias-state-success-primary)}.e-cn3q_checkError{color:var(--dsw-alias-state-error-primary)}.e-cn3q_readyActions{justify-content:flex-end;margin-top:16px;display:flex}.e-cn3q_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}.e-cn3q_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}.e-cn3q_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}.e-cn3q_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
+		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
+		"src/client/install-guide/toast.module.css": { text: () => "._2dhvXW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out _2dhvXW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}._2dhvXW_sideChatToastText{min-width:0}._2dhvXW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}._2dhvXW_sideChatToastAction:hover{opacity:.8}._2dhvXW_sideChatToastIcon{flex:none;place-items:center;display:grid}._2dhvXW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}._2dhvXW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}._2dhvXW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}._2dhvXW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes _2dhvXW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){._2dhvXW_sideChatToast{animation:none}}" }
 	} })
 });
