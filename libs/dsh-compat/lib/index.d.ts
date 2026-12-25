@@ -1,3 +1,7 @@
+import type { CompatStatusStore } from './status.js';
+export { createCompatStatusStore } from './status.js';
+export type { CompatFeatureStatus, CompatStatusPhase, CompatStatusUpdate } from './status.js';
+export type { CompatStatusStore };
 /** Names of the runtime service surfaces that have a compatibility checker. */
 export declare function listDshCompatSurfaces(): readonly string[];
 /**
@@ -46,6 +50,11 @@ export interface CompatDefinition<Ctx> {
     /** Called when a core feature is unavailable; no business feature is mounted then. */
     readonly onBlocked?: (event: CompatEvent) => void;
 }
+/** Options for one mount run. */
+export interface RunCompatOptions {
+    /** Optional render-free status sink; omitting it keeps the existing behavior. */
+    readonly status?: CompatStatusStore;
+}
 /**
  * Declare one feature per independently degradable behavior.
  *
@@ -84,4 +93,4 @@ export declare function defineDshCompatManifest<const M extends DshCompatManifes
  * @param compat - declaration returned by {@link defineCompat}.
  * @returns a disposer for all feature scopes; Cordis also owns them as children.
  */
-export declare function runCompat<Ctx extends object>(ctx: Ctx, compat: CompatDefinition<Ctx>): () => void;
+export declare function runCompat<Ctx extends object>(ctx: Ctx, compat: CompatDefinition<Ctx>, options?: RunCompatOptions): () => void;

@@ -78,6 +78,11 @@ function sidebarRightCheck(value) {
 	if (methods !== true) return methods;
 	return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
 }
+function modulesCheck(value) {
+	if (value === null || typeof value !== "object") return "service is missing";
+	const manifest = value.manifest;
+	return manifest !== null && typeof manifest === "object" ? true : "manifest is missing";
+}
 const checks = /* @__PURE__ */ new Map([
 	["sessionTitle", sessionTitleCheck],
 	["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
@@ -98,7 +103,8 @@ const checks = /* @__PURE__ */ new Map([
 		"removeBundle"
 	])()],
 	["remote:sidechat", (value) => methodsCheck("sidechat", value, ["archiveUnused", "fork"])()],
-	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
+	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()],
+	["modules", modulesCheck]
 ]);
 for (const [name, check] of [...checks]) if (name.startsWith("remote:")) checks.set(name.replace(":", "."), check);
 const wrappers = /* @__PURE__ */ new WeakMap();
@@ -233,14 +239,59 @@ function invokeHook(hook, event) {
 * @param compat - declaration returned by {@link defineCompat}.
 * @returns a disposer for all feature scopes; Cordis also owns them as children.
 */
-function runCompat(ctx, compat) {
+function runCompat(ctx, compat, options = {}) {
 	const rawCtx = rawOf(ctx);
 	const injectRaw = rawCtx.inject;
 	if (typeof injectRaw !== "function") throw new TypeError("dsh-compat: the context does not expose inject()");
 	const inject = injectRaw.bind(rawCtx);
 	const fibers = [];
 	const entries = Object.entries(compat.features);
+	const status = options.status;
+	const missingOf = (requires) => requires.filter((name) => {
+		try {
+			const value = readService(rawCtx, name);
+			return value === void 0 || value === null;
+		} catch {
+			return true;
+		}
+	});
+	if (status !== void 0) for (const [id, feature] of entries) {
+		const requires = featureRequirements(feature);
+		status.update(id, {
+			phase: "pending",
+			policy: feature.policy ?? "optional",
+			requires: [...requires],
+			missing: [...missingOf(requires)],
+			reason: void 0
+		});
+	}
+	const sameNames = (left, right) => left.length === right.length && left.every((name, index) => name === right[index]);
+	const refreshMissing = () => {
+		if (status === void 0) return;
+		for (const entry of [...status.getSnapshot()]) {
+			if (entry.phase !== "pending" && entry.phase !== "active") continue;
+			const missing = missingOf(entry.requires);
+			const phase = entry.phase === "active" && missing.length > 0 ? "pending" : entry.phase;
+			if (phase === entry.phase && sameNames(entry.missing, missing)) continue;
+			status.update(entry.feature, {
+				phase,
+				missing: [...missing]
+			});
+		}
+	};
+	let offService;
+	if (status !== void 0 && typeof rawCtx.on === "function") try {
+		const off = rawCtx.on("internal/service", () => {
+			refreshMissing();
+		});
+		if (typeof off === "function") offService = off;
+	} catch {}
 	const reportDisabled = (id, feature, reason, rawChild) => {
+		status?.update(id, {
+			phase: "disabled",
+			missing: [],
+			reason
+		});
 		const event = {
 			feature: id,
 			reason
@@ -260,6 +311,11 @@ function runCompat(ctx, compat) {
 			feature: id,
 			reason: `primary unavailable: ${reason}; fallback active`
 		};
+		status?.update(id, {
+			phase: "fallback",
+			missing: [],
+			reason: event.reason
+		});
 		if (feature.onWarning !== void 0) invokeHook(feature.onWarning, event);
 		else logCompat(rawChild, `dsh-compat: ${id} using fallback: ${reason}`);
 		return true;
@@ -286,9 +342,20 @@ function runCompat(ctx, compat) {
 				}
 				try {
 					const result = feature.mount(child);
-					if (result !== null && (typeof result === "object" || typeof result === "function") && "then" in result) Promise.resolve(result).catch((error) => {
+					if (result !== null && (typeof result === "object" || typeof result === "function") && "then" in result) Promise.resolve(result).then(() => {
+						status?.update(id, {
+							phase: "active",
+							missing: [],
+							reason: void 0
+						});
+					}, (error) => {
 						reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
 						disposeFiber();
+					});
+					else status?.update(id, {
+						phase: "active",
+						missing: [],
+						reason: void 0
 					});
 					return result;
 				} catch (error) {
@@ -308,6 +375,11 @@ function runCompat(ctx, compat) {
 			for (const [id, feature] of cores) {
 				const reason = checkRequirements(coreRaw, featureRequirements(feature));
 				if (reason !== void 0) {
+					status?.update(id, {
+						phase: "disabled",
+						missing: [],
+						reason
+					});
 					const event = {
 						feature: id,
 						reason
@@ -322,6 +394,9 @@ function runCompat(ctx, compat) {
 		if (coreFiber !== void 0) fibers.push(coreFiber);
 	}
 	return () => {
+		try {
+			offService?.();
+		} catch {}
 		for (const fiber of fibers.splice(0)) try {
 			fiber.dispose?.();
 		} catch {}

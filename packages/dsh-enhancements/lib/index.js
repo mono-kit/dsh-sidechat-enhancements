@@ -78,6 +78,11 @@ function sidebarRightCheck(value) {
 	if (methods !== true) return methods;
 	return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
 }
+function modulesCheck(value) {
+	if (value === null || typeof value !== "object") return "service is missing";
+	const manifest = value.manifest;
+	return manifest !== null && typeof manifest === "object" ? true : "manifest is missing";
+}
 const checks = /* @__PURE__ */ new Map([
 	["sessionTitle", sessionTitleCheck],
 	["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
@@ -98,7 +103,8 @@ const checks = /* @__PURE__ */ new Map([
 		"removeBundle"
 	])()],
 	["remote:sidechat", (value) => methodsCheck("sidechat", value, ["archiveUnused", "fork"])()],
-	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
+	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()],
+	["modules", modulesCheck]
 ]);
 for (const [name, check] of [...checks]) if (name.startsWith("remote:")) checks.set(name.replace(":", "."), check);
 const wrappers = /* @__PURE__ */ new WeakMap();
