@@ -1,23 +1,29 @@
 /**
  * Validate the upstream gap ledger and flag entries whose verified target
- * versions no longer match the versions pinned in types.config.json.
+ * versions no longer match the versions pinned by the entry's owning package.
  *
  * The ledger records why a workaround or capability gap exists, where its
  * code lives, how to probe whether it is still needed, and the keep/retire
  * decision from the last review. A version mismatch fails this check so that
  * adapting to a new DSH / Side chat release includes reviewing the entries.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, join, relative, resolve, sep } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { basename, relative, resolve } from 'node:path'
 import YAML from 'yaml'
+import {
+  discoverLedgerEntries,
+  filesUnder,
+  findLegacyLedgerEntries,
+  pinSourcesFor,
+  readPinnedVersions,
+} from './upstream-ledger-layout.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const ledgerDir = join(root, 'upstream-ledger')
 
 const failures = []
 const entries = []
 const seenIds = new Set()
-const pluginVersions = new Map()
+const packageVersions = new Map()
 
 function fail(file, message) {
   failures.push(`${file}: ${message}`)
@@ -31,16 +37,15 @@ function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0
 }
 
-function currentVersionsFor(plugin) {
-  if (pluginVersions.has(plugin)) return pluginVersions.get(plugin)
+function currentVersionsFor(pkg) {
+  if (packageVersions.has(pkg.key)) return packageVersions.get(pkg.key)
   let versions = new Map()
   try {
-    const config = JSON.parse(readFileSync(join(root, 'packages', plugin, 'types.config.json'), 'utf8'))
-    versions = new Map(config.packages.map(entry => [entry.package, entry.version]))
-  } catch {
-    // The target-version check below reports the missing config through its target lookups.
+    versions = readPinnedVersions(pkg.dir)
+  } catch (error) {
+    fail(pkg.key, `cannot read version pins: ${error instanceof Error ? error.message : String(error)}`)
   }
-  pluginVersions.set(plugin, versions)
+  packageVersions.set(pkg.key, versions)
   return versions
 }
 
@@ -57,33 +62,20 @@ function readStringList(file, field, value, { allowString = false } = {}) {
   return list
 }
 
-function filesUnder(path) {
-  if (!existsSync(path)) return []
-  if (statSync(path).isDirectory()) {
-    const files = []
-    for (const name of readdirSync(path)) files.push(...filesUnder(join(path, name)))
-    return files
-  }
-  return [path]
-}
-
-function hasMarker(entry) {
+function hasMarker(entry, packageDir) {
   const marker = `@upstream-gap ${entry.id}`
   return entry.code.some(path =>
-    filesUnder(resolve(root, path)).some(file =>
+    filesUnder(resolve(packageDir, path)).some(file =>
       /\.(?:ts|tsx|mts|cts|js|mjs|cjs|css)$/u.test(file)
       && readFileSync(file, 'utf8').includes(marker)))
 }
 
-const entryFiles = filesUnder(ledgerDir)
-  .filter(path => path.endsWith('.yaml') && !basename(path).startsWith('_'))
-  .map(path => ({
-    absolute: path,
-    name: relative(ledgerDir, path).split(sep).join('/'),
-  }))
-  .sort((left, right) => left.name.localeCompare(right.name))
+for (const legacy of findLegacyLedgerEntries(root)) {
+  fail(legacy, 'ledger entries must live inside <package>/upstream-ledger/, not the repository root')
+}
 
-for (const { absolute, name } of entryFiles) {
+for (const discovered of discoverLedgerEntries(root)) {
+  const { absolute, relative: name, ...pkg } = discovered
   let entry
   try {
     entry = YAML.parse(readFileSync(absolute, 'utf8'))
@@ -95,13 +87,12 @@ for (const { absolute, name } of entryFiles) {
     fail(name, 'must contain a YAML mapping')
     continue
   }
-  entries.push({ name, entry })
+  entries.push({ name, entry, pkg })
 
-  if (!name.includes('/')) {
-    fail(name, 'entry files must live in a per-plugin subdirectory, for example sidechat-enhancements/<id>.yaml')
+  if (pkg.ledgerRelative.includes('/')) {
+    fail(name, 'entry files must live directly in <package>/upstream-ledger/<id>.yaml')
   }
-  const plugin = name.split('/')[0]
-  const currentVersions = currentVersionsFor(plugin)
+  const currentVersions = currentVersionsFor(pkg)
   const expectedId = basename(name, '.yaml')
   if (entry.schema !== 1) fail(name, `"schema" must be 1 (got ${JSON.stringify(entry.schema)})`)
   if (entry.id !== expectedId) fail(name, `"id" must equal the file name ${expectedId}`)
@@ -127,7 +118,7 @@ for (const { absolute, name } of entryFiles) {
   for (const target of targets) {
     const current = currentVersions.get(target)
     if (current === undefined) {
-      fail(name, `target ${target} is missing from packages/${plugin}/types.config.json`)
+      fail(name, `target ${target} has no version pin in ${pinSourcesFor(pkg.key)}`)
       continue
     }
     if (verified !== null && !isNonEmptyString(verified[target])) {
@@ -172,12 +163,12 @@ for (const { absolute, name } of entryFiles) {
   }
 
   const code = readStringList(name, 'code', entry.code)
-  const codeExists = code.length > 0 && code.every(path => existsSync(resolve(root, path)))
+  const codeExists = code.length > 0 && code.every(path => existsSync(resolve(pkg.dir, path)))
   if (code.length > 0) {
     for (const path of code) {
-      if (!existsSync(resolve(root, path))) fail(name, `code path does not exist: ${path}`)
+      if (!existsSync(resolve(pkg.dir, path))) fail(name, `code path does not exist relative to ${pkg.key}: ${path}`)
     }
-    if (codeExists && !hasMarker(entry)) {
+    if (codeExists && !hasMarker(entry, pkg.dir)) {
       fail(name, `no source file carries the "@upstream-gap ${entry.id}" marker`)
     }
   }
@@ -211,7 +202,7 @@ if (failures.length > 0) {
   process.exit(1)
 }
 
-console.log(`upstream-ledger: ${active.length} active, ${retired.length} retired; verified against each package's types.config.json`)
-for (const { entry } of active) {
-  console.log(`  ${entry.id}: coverage=${entry.officialCoverage}, decision=${entry.decision}`)
+console.log(`upstream-ledger: ${active.length} active, ${retired.length} retired; verified against each package's version pins`)
+for (const { entry, pkg } of active) {
+  console.log(`  ${entry.id} (${pkg.key}): coverage=${entry.officialCoverage}, decision=${entry.decision}`)
 }

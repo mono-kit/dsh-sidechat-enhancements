@@ -9,12 +9,12 @@
   },
   "packageManager": "pnpm@11.28.5",
   "scripts": {
-    "build": "pnpm -r --if-present run build",
+    "build": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run build",
     "watch": "pnpm -r --parallel --if-present run watch",
-    "typecheck": "pnpm -r --if-present run typecheck",
+    "typecheck": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
-    "gen:types": "pnpm -r --if-present run gen:types",
-    "check:types": "pnpm -r --if-present run check:types",
+    "gen:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run gen:types",
+    "check:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run check:types",
     "check:upstream": "node scripts/check-upstream-ledger.mjs",
     "upstream:diff": "node scripts/upstream-diff.mjs",
     "upstream:status": "node scripts/upstream-status.mjs"

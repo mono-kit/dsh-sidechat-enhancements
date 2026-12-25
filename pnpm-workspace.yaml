@@ -1,4 +1,17 @@
 packages:
   - packages/*
+  - libs/*
+  - tools/*
+catalog:
+  '@types/node': '^22.0.0'
+  '@types/react': '^19.3.3'
+  '@types/react-test-renderer': '^19.3.1'
+  'lightningcss': '^1.33.0'
+  'react': '^19.3.1'
+  'react-test-renderer': '19.3.1'
+  'tsdown': '0.22.2'
+  'typescript': '^5.6.0'
+  'typescript-plugin-css-modules': '^5.3.1'
+  'vitest': '^4.1.8'
 allowBuilds:
   '@parcel/watcher': false

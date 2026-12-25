@@ -1,0 +1,131 @@
+# Architecture: product bundles outside, feature probes inside
+
+## Boundary
+
+DSH-facing units are **product plugin bundles**, not internal features.
+
+- One DSH row, one Host entry and one Client entry serve every feature of
+  “Side chat enhancements”.
+- Features inside that bundle probe and degrade independently.
+- A feature becomes its own bundle only when users need to install, enable or
+  remove that product capability independently.
+- The generic library holds only domain-independent mechanics. A product-specific
+  flow is not generalized until a second real consumer exists.
+
+## Packages
+
+```
+packages/dsh-sidechat-enhancements   one DSH plugin bundle: side-chat features
+packages/dsh-enhancements            optional management UI for real bundles
+libs/capability-kit                  framework-agnostic runtime probe helpers
+libs/dsh-compat                      DSH-shaped context wrapper + build helper
+tools/*                              standalone CLI/tool packages
+```
+
+- `packages/` are the only published DSH bundles. `libs/` and `tools/` declare no
+  `dsh.bundle`, `dsh.client` or `engines.dsh`.
+- Enhancement bundles do not depend on the manager or on one another.
+- The manager lists real DSH plugin bundles in a static catalog (currently just
+  `@monozx/dsh-sidechat-enhancements`) and calls DSH's Plugin Manager Remote for
+  every state change. It keeps no second copy of enablement state.
+- Enhancement feature modules stay inside their bundle: `src/auto-title`,
+  `src/client/install-guide`, `src/client/sidechat-shortcut-setting.ts` and
+  `src/client/sidechat/tabs.module.css` are implementation details, not packages.
+
+## Runtime compatibility
+
+Every DSH bundle here omits `engines.dsh` and `@deepseek-ai/dsh*` peer dependency
+ranges, so DSH attempts to load it on any release. Compatibility is decided per
+feature at startup, never by comparing release numbers.
+
+The merged bundle's root Host and Client `apply` functions require no optional
+service themselves. Each feature is mounted in its own `ctx.inject([...], ...)`
+scope:
+
+- **Automatic titles (Host)** inject `sessionTitle`, verify its methods and the
+  provider-registration shape, then mount. A changed structure logs a skip and
+  registers no listener; another feature is not affected.
+- **Official Side chat installer (Client)** injects `remote`, `slots`, `locale`
+  and `sidebarRightTabs`, verifies the methods it uses, then registers its panel,
+  toast and guide. If the whole service group is missing, that feature stays
+  dormant; if a present API is wrong, its probe logs the skip.
+- **Shortcut migration (Client)** injects only `shortcuts` and verifies
+  `edit`/`describeBinding`. It runs even when the installation guide is skipped.
+- **Right-sidebar tab styling** is a static CSS module. When the DOM anchors are
+  absent its selectors are inert; it has no runtime service contract.
+
+`@monozx/capability-kit` supplies `evaluateCapabilities`, `methodsCheck`,
+`formatCapabilityFailures`, `guardSync`/`guardAsync` and related helpers. Nothing
+in that library knows about DSH, Side chat, Session titles, plugin names or
+versions. Product flows such as the official Side chat installer remain private
+to their plugin bundle. Only when a second real consumer needs the same installer
+behavior should a generic component be extracted, parameterized by caller-owned
+package name, version source/requirements, health checks, install/activate
+actions and localized status copy.
+
+## Build-time wrapping
+
+`@monozx/dsh-compat` is a plain npm library, not a DSH plugin. The shared build
+helper `wrappedEntry()` generates a build-only entry for each plugin half; the
+generated entry imports and re-exports the plugin's original module, then wraps
+the named `apply(ctx, config)` so the plugin receives a transparent,
+DSH-shaped Context wrapper. `inject`, `Config`, other named exports, async apply
+and returned disposers stay intact. Plugin source, tests and feature modules do
+not mention or import the wrapper, and there is no per-plugin wrapper
+configuration: every DSH plugin built by the unified preset is wrapped.
+
+`wrapDshContext` keeps the standard DSH API shape. `ctx.sessionTitle`,
+`ctx.slots`, `ctx.locale`, `ctx.shortcuts`, `ctx.sidebarRightTabs` and
+`ctx.get('remote:...')` still mean what they mean to DSH. Before a
+`ctx.inject(deps, callback)` callback runs, the wrapper checks the adapted
+services' live method shapes and skips only that callback with a log line when a
+contract is broken; callback contexts are wrapped too. `ctx.get()` returns
+`undefined` for an adapted Remote namespace missing required methods, so
+optional features degrade as if it were absent. The checks compare live runtime
+objects, never DSH version numbers. Feature-level probes remain as a second
+layer for private structures and semantics; the upstream gap ledger remains the
+maintenance signal for shape-preserving semantic changes, together with tests
+against real DSH releases.
+
+Checks verify the API surface a feature actually uses. Shape-preserving semantic
+changes cannot be detected by a probe; the upstream gap ledger remains the
+maintenance signal for those, together with tests against real DSH releases.
+
+## Management UI
+
+`@monozx/dsh-enhancements` registers a `plugins.bundle.settings` list entry and
+renders it only when the open Plugins page is its own bundle. For each catalog
+entry it shows state from `remote:pluginManager.listBundles({})` and offers
+Install, Enable, Disable and (confirmed) Uninstall, calling `installBundle`,
+`setBundleEnabled` and `removeBundle` respectively. It refreshes on
+`plugin-manager/changed` and shows an unavailable notice if the Remote or a
+needed method is absent.
+
+DSH's own `Running` state only means a bundle mounted. A feature can skip itself
+after mounting; its skip reason is logged by the owning bundle. Reporting
+per-feature capability status into the manager would be a separate increment.
+
+## Workspace
+
+`pnpm-workspace.yaml` includes `packages/*`, `libs/*` and `tools/*`, and holds a
+`catalog:` of shared dev-tool versions (TypeScript, tsdown, Vitest and related
+ testing/build dependencies). Each plugin package declares the tools it uses with
+`catalog:` references; dependencies that follow a plugin's own DSH line stay
+local to that plugin.
+
+Each DSH plugin keeps its own `types.config.json` as the per-package type source
+and upstream pin. The shared TypeScript CLI `tools/dsh-typegen` (`@monozx/dsh-typegen`)
+reads it via `--package <dir>`; the package's `src/` holds TS sources and the
+separately built `lib/` holds the executable CLI. Moving the generator does not
+merge the pins: different plugins can follow different DSH versions. CI checks
+that built `lib` outputs stay current.
+
+The upstream ledger is package-owned data: any workspace package may keep
+`<package>/upstream-ledger/*.yaml` beside its code. `code` paths are relative to
+that package, and `verified` is checked against the same package's pins
+(`types.config.json`, or an optional flat `upstream-pins.json` for packages
+without generated types). The repository root keeps only the shared template,
+documentation and scripts; `scripts/check-upstream-ledger.mjs`,
+`upstream-status.mjs` and `upstream-diff.mjs` discover every package-owned
+ledger, so status and review still aggregate across the workspace. Internal
+feature directories do not get their own ledger roots.

@@ -1,0 +1,5 @@
+# One DSH plugin bundle for all side-chat enhancements. Feature-level API
+# availability is decided inside the Host and Client entries; DSH sees one row.
+- insert:
+    - id: monozx-sidechat-enhancements
+      name: '@monozx/dsh-sidechat-enhancements'

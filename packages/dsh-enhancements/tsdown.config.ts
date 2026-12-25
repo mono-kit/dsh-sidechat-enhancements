@@ -1,0 +1,15 @@
+/** Host half: exposes the bundle row; the real work lives in the Client half. */
+import { defineConfig } from 'tsdown'
+import { wrappedEntry } from '@monozx/dsh-compat/build'
+
+export default defineConfig({
+  entry: [wrappedEntry('src/index.ts', { target: 'host', root: import.meta.dirname })],
+  outDir: 'lib',
+  format: ['esm'],
+  platform: 'node',
+  clean: true,
+  dts: false,
+  sourcemap: false,
+  outExtensions: () => ({ js: '.js' }),
+  deps: { alwaysBundle: ['@monozx/capability-kit', '@monozx/dsh-compat'] },
+})

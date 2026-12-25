@@ -4,13 +4,17 @@
  *
  * This is read-only. It never edits the ledger or the types.config.json pins.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import YAML from 'yaml'
+import {
+  discoverLedgerEntries,
+  discoverWorkspacePackages,
+  pinSourcesFor,
+  readPinnedVersions,
+} from './upstream-ledger-layout.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const ledgerDir = join(root, 'upstream-ledger')
-const packagesDir = join(root, 'packages')
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const DIST_TAGS_URL = `https://registry.npmjs.org/-/package/${encodeURIComponent(DSH_PACKAGE)}/dist-tags`
 
@@ -38,50 +42,35 @@ function parseArgs(argv) {
   return options
 }
 
-function filesUnder(path) {
-  if (!existsSync(path)) return []
-  return readdirSync(path, { withFileTypes: true }).flatMap(entry => {
-    const child = join(path, entry.name)
-    return entry.isDirectory() ? filesUnder(child) : [child]
-  })
-}
-
 function loadEntries() {
-  return filesUnder(ledgerDir)
-    .filter(path => path.endsWith('.yaml') && !path.split('/').at(-1).startsWith('_'))
-    .map(path => ({
-      name: relative(ledgerDir, path).split(sep).join('/'),
-      entry: YAML.parse(readFileSync(path, 'utf8')),
-    }))
-    .filter(({ entry }) => entry.status === 'active')
-    .map(({ name, entry }) => {
-      if (!name.includes('/')) fail(`${name}: entry must live in a per-plugin subdirectory`)
-      const plugin = name.split('/')[0]
-      if (!Array.isArray(entry.targets) || entry.targets.length === 0) fail(`${name}: active entry has no targets`)
+  return discoverLedgerEntries(root)
+    .map(source => {
+      const entry = YAML.parse(readFileSync(source.absolute, 'utf8'))
+      if (entry.status !== 'active') return undefined
+      if (!Array.isArray(entry.targets) || entry.targets.length === 0) fail(`${source.relative}: active entry has no targets`)
       return {
         id: entry.id,
-        plugin,
+        package: source.key,
+        relative: source.relative,
         targets: entry.targets,
         verified: entry.verified ?? {},
       }
     })
+    .filter(entry => entry !== undefined)
 }
 
 function loadPins() {
   const pins = new Map()
-  if (!existsSync(packagesDir)) return pins
-  for (const dirent of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!dirent.isDirectory()) continue
-    const path = join(packagesDir, dirent.name, 'types.config.json')
-    if (!existsSync(path)) continue
+  const errors = new Map()
+  for (const pkg of discoverWorkspacePackages(root)) {
     try {
-      const config = JSON.parse(readFileSync(path, 'utf8'))
-      pins.set(dirent.name, new Map(config.packages.map(entry => [entry.package, entry.version])))
+      pins.set(pkg.key, readPinnedVersions(pkg.dir))
     } catch (error) {
-      fail(`cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`)
+      pins.set(pkg.key, new Map())
+      errors.set(pkg.key, error instanceof Error ? error.message : String(error))
     }
   }
-  return pins
+  return { pins, errors }
 }
 
 async function fetchDistTags() {
@@ -105,7 +94,7 @@ async function main() {
   }
 
   const entries = loadEntries()
-  const pins = loadPins()
+  const { pins, errors: pinErrors } = loadPins()
   let channels = null
   let registryError = null
 
@@ -118,18 +107,20 @@ async function main() {
   }
 
   const results = entries.map(entry => {
-    const pluginPins = pins.get(entry.plugin)
+    const packagePins = pins.get(entry.package)
     const problems = []
+    const pinError = pinErrors.get(entry.package)
+    if (pinError !== undefined) problems.push(`cannot read version pins: ${pinError}`)
     for (const target of entry.targets) {
-      const pinned = pluginPins?.get(target)
+      const pinned = packagePins?.get(target)
       const verified = entry.verified[target]
-      if (pinned === undefined) problems.push(`${target}: missing from packages/${entry.plugin}/types.config.json`)
+      if (pinned === undefined) problems.push(`${target}: missing from ${pinSourcesFor(entry.package)}`)
       else if (typeof verified !== 'string') problems.push(`${target}: no verified version`)
       else if (verified !== pinned) problems.push(`${target}: verified ${verified}, pinned ${pinned}`)
     }
     return {
       id: entry.id,
-      plugin: entry.plugin,
+      package: entry.package,
       targets: entry.targets,
       verified: entry.verified,
       status: problems.length === 0 ? 'ok' : 'review',
@@ -167,7 +158,7 @@ async function main() {
       : `${review.length} of ${results.length} active entries differ from their package pins; run pnpm run check:upstream.`)
     if (channels?.latest !== undefined) {
       const pinned = [...new Set(results.flatMap(result => result.targets
-        .map(target => pins.get(result.plugin)?.get(target))
+        .map(target => pins.get(result.package)?.get(target))
         .filter(version => typeof version === 'string')))]
       if (pinned.length === 1 && pinned[0] !== channels.latest) {
         console.log('')

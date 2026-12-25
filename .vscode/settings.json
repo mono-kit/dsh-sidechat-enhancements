@@ -1,5 +1,5 @@
 {
-  "typescript.tsdk": "packages/sidechat-enhancements/node_modules/typescript/lib",
+  "typescript.tsdk": "packages/dsh-enhancements/node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "js/ts.tsdk.path": "packages/sidechat-enhancements/node_modules/typescript/lib"
+  "js/ts.tsdk.path": "packages/dsh-enhancements/node_modules/typescript/lib"
 }

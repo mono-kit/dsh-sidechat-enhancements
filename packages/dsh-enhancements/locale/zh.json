@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH 增强插件管理",
+    "description": "管理本仓库的可选增强插件：在 Plugins 页中逐个安装、卸载、启用或停用彼此独立的 bundle。"
+  }
+}

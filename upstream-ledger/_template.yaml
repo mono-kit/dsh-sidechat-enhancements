@@ -1,6 +1,7 @@
-# Copy this file to upstream-ledger/<id>.yaml and fill it in.
+# Copy this file to <owning-package>/upstream-ledger/<id>.yaml and fill it in.
 # The file name, the id below, and the source marker
-# "@upstream-gap <id>" must all match.
+# "@upstream-gap <id>" must all match. `code` paths are relative to the
+# owning package directory.
 schema: 1
 id: example-gap-id
 title: 一句话说明这个缺口

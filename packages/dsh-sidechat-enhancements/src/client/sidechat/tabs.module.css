@@ -1,0 +1,11 @@
+/*
+ * @upstream-gap sidechat-tab-min-width — see upstream-ledger/sidechat-tab-min-width.yaml.
+ *
+ * The dockkit chip shrinks to 80px; side conversation titles need room for a
+ * two-digit index plus the icon and the active chip's close control. This used
+ * to live in the Start-page guide stylesheet, which is no longer bundled.
+ */
+:global([data-sidebar-right-session] [data-dockkit-tab]),
+:global([data-dockkit-strip-tabs] [data-dockkit-tab]) {
+  min-width: 136px;
+}

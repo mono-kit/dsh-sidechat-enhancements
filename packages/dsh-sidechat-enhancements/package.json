@@ -1,0 +1,80 @@
+{
+  "name": "@monozx/dsh-sidechat-enhancements",
+  "version": "0.4.0",
+  "type": "module",
+  "description": "Side chat enhancements: automatic session titles after the first user message, official-plugin installation and version checks, wider right-sidebar tabs, and a macOS Web shortcut migration.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
+    "directory": "packages/dsh-sidechat-enhancements"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "sidechat",
+    "side-chat"
+  ],
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "README.zh.md",
+    "docs/*.md",
+    "official-sidechat.version.json"
+  ],
+  "scripts": {
+    "build": "dsh-typegen --package . && tsdown --config tsdown.config.ts && tsdown --config tsdown.client.config.ts",
+    "watch": "tsdown --config tsdown.client.config.ts --watch",
+    "typecheck": "dsh-typegen --package . && node scripts/write-css-module-shim.mjs && tsc -p tsconfig.client-check.json && tsc -p tsconfig.host.json",
+    "test": "vitest run --passWithNoTests",
+    "gen:types": "dsh-typegen --package .",
+    "check:types": "dsh-typegen --package . --check"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "dependencies": {
+    "@monozx/capability-kit": "workspace:^",
+    "@monozx/dsh-compat": "workspace:^"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1",
+    "@monozx/dsh-typegen": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-test-renderer": "catalog:",
+    "lightningcss": "catalog:",
+    "react": "catalog:",
+    "react-test-renderer": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "typescript-plugin-css-modules": "catalog:",
+    "vitest": "catalog:"
+  }
+}

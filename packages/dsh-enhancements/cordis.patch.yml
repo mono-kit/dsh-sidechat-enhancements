@@ -1,0 +1,5 @@
+# Independent manager bundle. It owns no replacement rows for enhancement
+# packages: each enhancement remains its own installable DSH bundle.
+- insert:
+    - id: monozx-enhancements-manager
+      name: '@monozx/dsh-enhancements'
