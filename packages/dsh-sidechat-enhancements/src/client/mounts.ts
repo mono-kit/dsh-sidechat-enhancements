@@ -2,6 +2,7 @@
 import type { ClientContext } from './context.ts'
 import { NS, dictionaries } from './locales.ts'
 import { startInstallGuideFeature } from './install-guide/index.ts'
+import { CLOSED_HISTORY_NS, installClosedHistoryMenu } from './sidechat/closed-history-menu.tsx'
 
 /**
  * Mount the install guide panel with its own localized copy scope.
@@ -14,4 +15,17 @@ export function mountInstallGuide(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const disposeGuide = startInstallGuideFeature(ctx, t)
   ctx.effect(() => disposeGuide, 'dsh-sidechat-enhancements: install guide lifecycle')
+}
+
+/**
+ * Mount the right-sidebar plus-button closed-history popup with its own copy
+ * scope, so it works even when the install-guide feature is unavailable.
+ * @compat-feature closed-history
+ */
+export function mountClosedHistory(ctx: ClientContext): void {
+  for (const [locale, dictionary] of Object.entries(dictionaries)) {
+    ctx.effect(() => ctx.locale.register(CLOSED_HISTORY_NS, locale, dictionary), `dsh-sidechat-enhancements: closed-history ${locale} copy`)
+  }
+  const t = ctx.locale.bind(CLOSED_HISTORY_NS) as (key: string) => string
+  installClosedHistoryMenu(ctx, t)
 }

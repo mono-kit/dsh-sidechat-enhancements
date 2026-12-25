@@ -42,7 +42,8 @@
 | --- | --- |
 | `pnpm install` | 安装 workspace 依赖。 |
 | `pnpm run typecheck` | 对所有包进行类型检查。 |
-| `pnpm test` | 运行所有包的测试。 |
+| `pnpm test` | 先校验每个包都有测试脚本和 `tests/` 用例，再运行所有包的测试。 |
+| `pnpm test:affected` | 只运行受改动影响的包及其传递依赖包的测试（`--base <ref>` 比较分支，`--list` 只预览）。 |
 | `pnpm run build` | 先构建类型生成器，再构建所有包。 |
 | `pnpm run check:types` | 校验各包生成的 `types/` 与其配置一致。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
@@ -57,6 +58,10 @@
 ```sh
 pnpm --filter @monozx/dsh-sidechat-enhancements run build
 ```
+
+测试按产品边界归属：每个 workspace 子包维护自己的能力测试套件，根仓库的
+`pnpm test` 负责统一调度。分层、受影响包规则、公用包覆盖以及上游台账退役流程见
+[docs/testing.md](docs/testing.md)。
 
 安装侧聊增强插件：
 

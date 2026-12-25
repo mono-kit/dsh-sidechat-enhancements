@@ -9,11 +9,12 @@ The official plugin continues to own side chats: the Start-page and text-selecti
 
 - **[Automatic title after the first message](#automatic-title-after-the-first-message)** — the registered title provider can name a side chat after its first text message.
 - **[Official plugin installation and version panel](#official-plugin-installation-and-version-panel)** — a one-time notice, a state-specific guide, and a version panel for the plugin this bundle depends on.
+- **[Closed side-chat menu on the add-tab button](#closed-side-chat-menu-on-the-add-tab-button)** — the right-sidebar plus opens closed, unarchived side conversations in place with reopen, inline rename and archive.
 - **[Shortcut and tab-width refinements](#shortcut-and-tab-width-refinements)** — wider tab chips and a macOS Web shortcut not intercepted by Chrome.
 
 This is an enhancement layer, not a fork. The official plugin must be installed and enabled in the same DSH profile.
 
-This bundle declares no `engines.dsh`. At startup its Host and Client entries probe the APIs each internal feature needs. The automatic-title feature, the official Side chat installation guide and the Web-macOS shortcut migration each run in their own Cordis injection scope and skip only themselves when a service, method or private structure is unavailable. Missing right-sidebar tab anchors simply make the width stylesheet inert.
+This bundle declares no `engines.dsh`. At startup its Host and Client entries probe the APIs each internal feature needs. The automatic-title feature, official Side chat installation guide, closed-history plus menu and Web-macOS shortcut migration each run in their own Cordis injection scope and skip only themselves when a service, method or private structure is unavailable. Missing right-sidebar tab anchors simply make the width stylesheet inert.
 
 ## Install
 
@@ -49,7 +50,7 @@ Confirm that both **Side chat enhancements** and **Side chat** are enabled.
 
 The screenshots below use a fresh DSH profile, the English interface, and sample data.
 
-DSH 0.4.0-alpha.1's official Side chat lists unarchived used side conversations in the source conversation's Session panel: clicking a row reopens it, and its context menu renames or archives it. The bundle's former right-sidebar add-tab menu has been retired.
+DSH 0.4.0-alpha.1's official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps a faster in-place path: clicking the right-sidebar **+** opens the same closed, unarchived side conversations in an anchored popup and supports reopen, inline rename and archive without leaving the current sidebar context.
 
 ### Automatic title after the first message
 
@@ -111,12 +112,18 @@ The migration runs only while the command retains its unmodified default binding
 
 The minimum width of a right-sidebar tab is `136px`, which accommodates the side-chat title and a two-digit number alongside the icon and close button.
 
+### Closed side-chat menu on the add-tab button
+
+DSH 0.4 removed the old `sidebar.right.tab.add.actions` slot and made the right-sidebar **+** open the Start guide directly. This enhancement keeps the add-button quick switcher: when the current source conversation has closed, unarchived side conversations, it opens an anchored menu of those conversations instead of the guide. Each row reopens the side conversation in the current Session; the row actions rename inline or archive through the official Side chat action. Already-open, archived or missing children are omitted, and rows are ordered newest first with the same warning/ongoing/idle status glyphs as the session rows.
+
+When there are no closed side conversations the click is not consumed and the shipped Start guide still opens normally. The menu is rendered through `shell.overlay` and uses the public `sessions`, `workspaces`, `sidebarRight` and `remote.session` service shapes; it does not restore the removed slot.
+
 ## Requirements and compatibility
 
 - The official `@deepseek-ai/dsh-client-ui-sidechat` plugin must be installed and enabled in the same profile.
   This bundle does not list it in `dsh.client.inject`; it finds the `remote:sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
 - This bundle declares no `engines.dsh` or DSH peer dependency range. Its Host and Client entries mount each internal feature in its own injection scope and probe that feature's API surface at startup.
-- In DSH 0.4.0-alpha.1 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. Clicking a row reopens it, and its context menu offers rename and archive. The bundle's former right-sidebar add-tab menu relied on the nonexistent `sidebar.right.tab.add.actions` slot and was retired in 0.4.0; see the [upstream gap ledger](../../upstream-ledger/dsh-sidechat-enhancements/sidechat-closed-history-menu.yaml).
+- In DSH 0.4.0-alpha.1 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it no longer uses the removed `sidebar.right.tab.add.actions` slot and instead attaches to the current add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
   Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, `installTarget.version` is what the current DSH build is paired with.
   The bundle's minimum is in [`official-sidechat.version.json`](official-sidechat.version.json); the installer and the status panel enforce it.
@@ -134,7 +141,7 @@ See [the automatic-title architecture note](docs/auto-title-architecture.md) for
 | `pnpm install` | Install dependencies. |
 | `pnpm run build` | Generate types, then build `lib/index.js` and `lib/client.js`. |
 | `pnpm run typecheck` | Generate types, write the CSS shim, then type-check Client, tests, and Host. |
-| `pnpm test` | Run the vitest suite. |
+| `pnpm test` | Run this package's complete capability suite (vitest; no empty-suite pass). |
 | `pnpm run watch` | Rebuild `lib/client.js` in watch mode. |
 | `pnpm run gen:types` | Regenerate `types/` from `types.config.json`. |
 | `pnpm run check:types` | Regenerate into a temporary tree and compare it with `types/`. |
@@ -150,7 +157,8 @@ Only `build` rebuilds the Host half; `watch` covers the Client.
 src/index.ts              Host entry
 src/auto-title/           Host automatic title: default matcher, provider lookup, boundary refresh, retries
 src/client/               Client entry, locales, shortcut migration
-src/client/sidechat/      Tab-width styles
+src/client/sidechat/      Closed-history plus menu, popup adapter and tab-width styles
+src/client/popup-menu/    Shared inline-editable popup row list
 src/client/install-guide/ Setup notice, guide, Plugins panel, toast
 tests/                    Vitest specs and the browser primitives stub
 locale/                   Plugin Manager metadata, one JSON per language
@@ -178,7 +186,7 @@ Its state classification and presentation remain within that directory, so chang
 
 ### Updating for a new DSH / Side chat release
 
-0. Run `pnpm run check:upstream`. It lists entries whose `verified` version no longer matches the package's `types.config.json`. Review each `probe`: update `verified` if the gap is still present, record a `keep` decision with `keepReason`/`recheckWhen` if the official capability exists but we keep ours, or delete the code and mark the entry `retired`. See the [upstream gap ledger](../../upstream-ledger/README.md).
+0. Run `pnpm run check:upstream`. It lists entries whose `verified` version no longer matches the package's `types.config.json`. Review each `probe`: update `verified` if the gap is still present, record a `keep` decision with `keepReason`/`recheckWhen` if the official capability exists but we keep ours, or delete the code and the dedicated tests listed under `tests`, set `tests: []`, and mark the entry `retired`. See the [upstream gap ledger](../../upstream-ledger/README.md) and the [testing strategy](../../docs/testing.md).
 1. Bump the versions in `types.config.json` to those of the new DSH release (`@deepseek-ai/dsh-*` packages normally share the DSH version; `@deepseek-ai/cordis` follows its own line).
    Update any matching dev dependency in `package.json`, such as `@deepseek-ai/dsh-client-ui-primitives`.
 2. Set `minimumVersion` in `official-sidechat.version.json` to the lowest official Side chat version this build supports.
@@ -198,7 +206,7 @@ Do not add `engines.dsh` or DSH peer dependency ranges: compatibility is decided
 
 ### Tests
 
-The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, single-flight official-plugin install and version logic, and the shortcut migration.
+The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, single-flight official-plugin install/version/update logic (including failed update steps), the closed-history plus trigger/popup rows/rename/archive behavior, the shortcut migration, and the tab-width override. Each active upstream ledger entry lists its dedicated tests under `tests`.
 Run `pnpm test`.
 The browser Primitives module is aliased to a local stub in `vitest.config.ts`, so the suite runs in Node.
 `.github/workflows/ci.yml` runs typecheck, tests and the build on pushes and pull requests, and verifies that the committed `lib/` matches the source.

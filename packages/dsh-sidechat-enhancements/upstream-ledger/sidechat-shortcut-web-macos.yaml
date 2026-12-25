@@ -22,6 +22,9 @@ evidence:
 code:
   - "src/client/sidechat-shortcut-setting.ts"
 
+tests:
+  - "tests/sidechat-shortcut-setting.spec.ts"
+
 assumptions:
   - "快捷键仍使用 catalog/config 快照与 shortcuts.edit；entry.modified、issue、conflicts 字段仍表示用户覆盖或冲突"
   - "shortcuts.edit 仍把偏好写入当前 profile 的快捷键配置"

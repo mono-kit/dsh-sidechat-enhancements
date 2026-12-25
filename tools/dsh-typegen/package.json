@@ -29,7 +29,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.chmodSync('lib/cli.js', 0o755))\"",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "publishConfig": { "access": "public" },
   "devDependencies": {

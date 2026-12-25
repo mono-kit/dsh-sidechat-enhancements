@@ -60,7 +60,10 @@ function readEntries() {
       if (!Array.isArray(entry.targets) || entry.targets.length === 0) {
         fail(`${source.relative}: active entry has no targets`)
       }
-      return { id: entry.id, package: source.key, targets: entry.targets, watch: entry.watch }
+      return {
+        id: entry.id, package: source.key, targets: entry.targets, watch: entry.watch,
+        tests: Array.isArray(entry.tests) ? entry.tests : [],
+      }
     })
     .filter(entry => entry !== undefined)
 }
@@ -182,6 +185,7 @@ function main() {
         id: entry.id,
         package: entry.package,
         targets: entry.targets,
+        tests: entry.tests,
         changedTargets,
         reviewTargets: entry.watch === undefined ? changedTargets : [...new Set(matches.map(match => match.target))],
         matches,
@@ -225,6 +229,7 @@ function main() {
         console.log(`    ${match.target}: ${details.join(', ')}`)
       }
     }
+    if (result.tests.length > 0) console.log(`    tests to review or retire with it: ${result.tests.join(', ')}`)
   }
   const outsideWatch = results.filter(result => result.reviewTargets.length === 0 && result.changedTargets.length > 0)
   if (outsideWatch.length > 0) {

@@ -109,6 +109,9 @@ for (const discovered of discoverLedgerEntries(root)) {
 
   if (entry.status === 'retired') {
     if (!isNonEmptyString(entry.retiredIn)) fail(name, 'retired entries need "retiredIn"')
+    if (!Array.isArray(entry.tests) || entry.tests.length !== 0) {
+      fail(name, 'retired entries need "tests: []"; delete the feature tests together with the implementation')
+    }
     continue
   }
 
@@ -170,6 +173,24 @@ for (const discovered of discoverLedgerEntries(root)) {
     }
     if (codeExists && !hasMarker(entry, pkg.dir)) {
       fail(name, `no source file carries the "@upstream-gap ${entry.id}" marker`)
+    }
+  }
+
+  const tests = readStringList(name, 'tests', entry.tests)
+  for (const path of tests) {
+    if (!path.startsWith('tests/')) {
+      fail(name, `test path must live under tests/ relative to ${pkg.key}: ${path}`)
+      continue
+    }
+    const absolute = resolve(pkg.dir, path)
+    if (!existsSync(absolute)) {
+      fail(name, `test path does not exist relative to ${pkg.key}: ${path}`)
+      continue
+    }
+    const testFiles = filesUnder(absolute).filter(file =>
+      /\.(?:spec|test)\.(?:[cm]?[jt]sx?)$/u.test(file))
+    if (testFiles.length === 0) {
+      fail(name, `test path contains no test files: ${path}`)
     }
   }
 

@@ -64,7 +64,8 @@ Node.js and pnpm are required. Run these from the repository root:
 | --- | --- |
 | `pnpm install` | Install the workspace dependencies. |
 | `pnpm run typecheck` | Type-check every package. |
-| `pnpm test` | Run every package's tests. |
+| `pnpm test` | Verify every package has a test script and `tests/` suites, then run every package's tests. |
+| `pnpm test:affected` | Run tests for changed packages and their transitive dependents (`--base <ref>` for branch comparison, `--list` to preview). |
 | `pnpm run build` | Build the type generator, then every package. |
 | `pnpm run check:types` | Verify each package's generated `types/` matches its config. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
@@ -79,6 +80,11 @@ Target one package with pnpm's filter:
 ```sh
 pnpm --filter @monozx/dsh-sidechat-enhancements run build
 ```
+
+Tests follow the product boundary: each workspace package owns its capability
+suite, and `pnpm test` orchestrates all of them. See
+[docs/testing.md](docs/testing.md) for the layering, affected-package rules,
+shared-library coverage and upstream-ledger retirement workflow.
 
 Install the side-chat enhancement plugin:
 

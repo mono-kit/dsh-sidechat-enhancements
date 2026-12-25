@@ -5,7 +5,10 @@ function fakeContext(surface: { ok: boolean }) {
   const service = surface.ok
     ? { get: vi.fn(), refresh: vi.fn(), rename: vi.fn(), registration: undefined }
     : { get: vi.fn(), registration: undefined }
-  const manager = { listBundles: vi.fn(), installBundle: vi.fn(), setBundleEnabled: vi.fn(), removeBundle: vi.fn() }
+  const manager = {
+    listBundles: vi.fn(), installBundle: vi.fn(), updateBundle: vi.fn(),
+    setBundleEnabled: vi.fn(), removeBundle: vi.fn(),
+  }
   const lookup = (name: string) => name === 'sessionTitle' ? service : name === 'remote:pluginManager' ? manager : undefined
   const child = { sessionTitle: service, get: lookup, logger: { warn: vi.fn() } }
   const ctx: Record<string, any> = {
@@ -55,5 +58,38 @@ describe('wrapDshContext', () => {
     delete (manager as { removeBundle?: unknown }).removeBundle
     expect(wrapped.get('remote:pluginManager')).toBeUndefined()
     expect(wrapped.get('something-else')).toBeUndefined()
+  })
+
+  it('requires updateBundle for the plugin-manager Remote', () => {
+    const { ctx, manager } = fakeContext({ ok: true })
+    const wrapped = wrapDshContext(ctx)
+    expect(wrapped.get('remote:pluginManager')).toBeDefined()
+    delete (manager as { updateBundle?: unknown }).updateBundle
+    expect(wrapped.get('remote:pluginManager')).toBeUndefined()
+    expect(wrapped.get('remote:sidechat')).toBeUndefined()
+  })
+
+  it('checks the sidebar, session-list, workspace and session-rename surfaces used by closed history', () => {
+    const openTabs = { getSnapshot: vi.fn(), subscribe: vi.fn() }
+    const sidebarRight = { openResourceIn: vi.fn(), openTabs }
+    const sessions = { list: { getSnapshot: vi.fn() } }
+    const workspaces = { list: { getSnapshot: vi.fn() } }
+    const session = { rename: vi.fn() }
+    const services: Record<string, unknown> = { sidebarRight, sessions, workspaces, 'remote:session': session }
+    const wrapped = wrapDshContext({ get: (name: string) => services[name] })
+    expect(wrapped.get('sidebarRight')).toBe(sidebarRight)
+    expect(wrapped.get('sessions')).toBe(sessions)
+    expect(wrapped.get('workspaces')).toBe(workspaces)
+    expect(wrapped.get('remote:session')).toBe(session)
+
+    delete (sidebarRight as { openResourceIn?: unknown }).openResourceIn
+    delete (openTabs as { subscribe?: unknown }).subscribe
+    delete (sessions.list as { getSnapshot?: unknown }).getSnapshot
+    delete (workspaces.list as { getSnapshot?: unknown }).getSnapshot
+    delete (session as { rename?: unknown }).rename
+    expect(wrapped.get('sidebarRight')).toBeUndefined()
+    expect(wrapped.get('sessions')).toBeUndefined()
+    expect(wrapped.get('workspaces')).toBeUndefined()
+    expect(wrapped.get('remote:session')).toBeUndefined()
   })
 })

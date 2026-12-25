@@ -6,30 +6,50 @@ import { officialSideChatGuide } from '../src/client/install-guide/guide-state.t
 import { officialSideChatHealth } from '../src/client/install-guide/health.ts'
 import { sideChatNotices } from '../src/client/install-guide/notices.ts'
 import type { ClientContext } from '../src/client/context.ts'
+import { NS } from '../src/client/locales.ts'
+import { CLOSED_HISTORY_NS } from '../src/client/sidechat/closed-history-menu.tsx'
 
 /** Build a fake root with the minimal services that apply consumes. */
 function fakeRoot(hasOfficial = true): {
   readonly ctx: ClientContext
-  readonly registeredLocales: string[]
+  readonly registeredCopies: { namespace: string; locale: string }[]
   readonly slotOptions: Readonly<Record<string, unknown>>[]
+  readonly sidebarRight: Record<string, unknown>
   readonly disposeRemote: ReturnType<typeof vi.fn>
   readonly onConnectionReset: ReturnType<typeof vi.fn>
 } {
-  const registeredLocales: string[] = []
+  const registeredCopies: { namespace: string; locale: string }[] = []
   const slotOptions: Record<string, unknown>[] = []
   const disposeRemote = vi.fn(() => () => {})
   const onConnectionReset = vi.fn((_event: string, _listener: () => void) => () => {})
+  const sidechatRemote = { rename: vi.fn() }
+  const sidebarRight: Record<string, unknown> = {
+    openTabs: { getSnapshot: () => [], subscribe: () => () => {} },
+    openResourceIn: vi.fn(),
+  }
+  const sessions = { list: { getSnapshot: () => ({ projectionsBySession: {}, byId: {} }) } }
+  const workspaces = { list: { getSnapshot: () => ({ archivedSessionIds: [] }) } }
+  const contextMenus = { resolve: vi.fn() }
   const ctx = {
     get: (name: string) => name === 'remote:sidechat'
       ? (hasOfficial ? {} : undefined)
       : name === 'remote' ? ctx.remote
+        : name === 'remote:session' ? sidechatRemote
         : name === 'slots' ? ctx.slots
           : name === 'locale' ? ctx.locale
             : name === 'sidebarRightTabs' ? ctx.sidebarRightTabs
               : name === 'shortcuts' ? (ctx as unknown as Record<string, unknown>).shortcuts
-                : undefined,
-    remote: { $on: disposeRemote },
+                : name === 'sidebarRight' ? sidebarRight
+                  : name === 'sessions' ? sessions
+                    : name === 'workspaces' ? workspaces
+                      : name === 'contextMenus' ? contextMenus
+                      : undefined,
+    remote: { $on: disposeRemote, session: sidechatRemote },
     sidebarRightTabs: { register: () => () => {} },
+    sidebarRight,
+    sessions,
+    workspaces,
+    contextMenus,
     slots: {
       inject: (_key: string, callback: () => () => void) => {
         callback()
@@ -41,8 +61,8 @@ function fakeRoot(hasOfficial = true): {
       },
     },
     locale: {
-      register: (_namespace: string, locale: string) => {
-        registeredLocales.push(locale)
+      register: (namespace: string, locale: string) => {
+        registeredCopies.push({ namespace, locale })
         return () => {}
       },
       bind: () => (key: string) => key,
@@ -51,11 +71,12 @@ function fakeRoot(hasOfficial = true): {
     on: onConnectionReset,
     logger: { warn: vi.fn() },
     inject: (deps: string[], callback: (ctx: unknown) => void) => {
-      if (deps.every(dep => (ctx as unknown as Record<string, unknown>)[dep] !== undefined)) callback(ctx)
+      const read = (ctx as unknown as { get: (name: string) => unknown }).get
+      if (deps.every(dep => read(dep) !== undefined)) callback(ctx)
       return { dispose() {} }
     },
   } as unknown as ClientContext
-  return { ctx, registeredLocales, slotOptions, disposeRemote, onConnectionReset }
+  return { ctx, registeredCopies, slotOptions, sidebarRight, disposeRemote, onConnectionReset }
 }
 
 beforeEach(() => {
@@ -66,17 +87,22 @@ beforeEach(() => {
 })
 
 describe('apply', () => {
-  it('mounts the guide and guide-entry surfaces while the official plugin is absent', async () => {
+  it('mounts the guide, guide-entry and closed-history overlay while the official plugin is absent', async () => {
     const { ctx, slotOptions } = fakeRoot(false)
     const dispose = await apply(ctx)
-    expect(slotOptions.map(slot => slot.name).sort()).toEqual(['plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.guide.entry'])
+    expect(slotOptions.map(slot => slot.name).sort()).toEqual([
+      'plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.guide.entry',
+    ])
+    expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.closed-history-menu')).toBe(true)
     await dispose()
   })
 
   it('registers every locale dictionary and marks the official Remote available', async () => {
-    const { ctx, registeredLocales, disposeRemote, onConnectionReset } = fakeRoot()
+    const { ctx, registeredCopies, disposeRemote, onConnectionReset } = fakeRoot()
     const dispose = await apply(ctx)
-    expect(registeredLocales).toEqual(['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'])
+    const locales = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']
+    expect(registeredCopies.filter(copy => copy.namespace === NS).map(copy => copy.locale)).toEqual(locales)
+    expect(registeredCopies.filter(copy => copy.namespace === CLOSED_HISTORY_NS).map(copy => copy.locale)).toEqual(locales)
     expect(disposeRemote).toHaveBeenCalledWith('plugin-manager/changed', expect.any(Function))
     expect(onConnectionReset).toHaveBeenCalledWith('connection/reset', expect.any(Function))
     expect(officialSideChat.getSnapshot().status).toBe('available')
@@ -85,11 +111,12 @@ describe('apply', () => {
 })
 
 describe('per-feature degradation', () => {
-  it('skips only the install guide when its slot API changed', async () => {
+  it('skips only the install guide when its sidebar-tabs dependency changed', async () => {
     const { ctx, slotOptions } = fakeRoot()
-    ;(ctx as unknown as { slots: Record<string, unknown> }).slots = {}
+    ;(ctx as unknown as { sidebarRightTabs: Record<string, unknown> }).sidebarRightTabs = {}
     const dispose = await apply(ctx)
-    expect(slotOptions).toEqual([])
+    expect(slotOptions.map(slot => slot.name)).toEqual(['shell.overlay'])
+    expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.closed-history-menu')).toBe(true)
     const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
     expect(warn.mock.calls.some(call => String(call[0]).includes('install-guide disabled'))).toBe(true)
     await dispose()
@@ -99,9 +126,20 @@ describe('per-feature degradation', () => {
     const { ctx, slotOptions } = fakeRoot()
     ;(ctx as unknown as { shortcuts: Record<string, unknown> }).shortcuts = {}
     const dispose = await apply(ctx)
-    expect(slotOptions).toHaveLength(4)
+    expect(slotOptions).toHaveLength(5)
     const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
     expect(warn.mock.calls.some(call => String(call[0]).includes('shortcut disabled'))).toBe(true)
+    await dispose()
+  })
+
+  it('skips only closed history when the sidebar-right surface is malformed', async () => {
+    const { ctx, slotOptions, sidebarRight } = fakeRoot()
+    delete sidebarRight.openResourceIn
+    const dispose = await apply(ctx)
+    expect(slotOptions).toHaveLength(4)
+    expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.closed-history-menu')).toBe(false)
+    const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
+    expect(warn.mock.calls.some(call => String(call[0]).includes('closed-history disabled'))).toBe(true)
     await dispose()
   })
 })

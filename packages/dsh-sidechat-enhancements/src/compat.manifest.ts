@@ -24,6 +24,10 @@ export default defineDshCompatManifest({
         policy: 'optional',
         requires: ['shortcuts'],
       },
+      'closed-history': {
+        policy: 'optional',
+        requires: ['remote', 'remote:session', 'slots', 'locale', 'sidebarRight', 'sessions', 'workspaces', 'contextMenus'],
+      },
     },
   },
 })
