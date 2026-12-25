@@ -1004,7 +1004,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region official-sidechat.version.json
 		var _package = "@deepseek-ai/dsh-client-ui-sidechat";
-		var minimumVersion = "0.4.0-alpha.1";
+		var minimumVersion = "0.3.0-rc.2";
 		//#endregion
 		//#region src/client/install-guide/state.ts
 		/** Availability and in-flight state of the official side-chat plugin. */
@@ -1167,6 +1167,16 @@ window.__ModuleLoader__.load({
 			return t("officialStatusRunning");
 		}
 		//#endregion
+		//#region src/client/official-sidechat-remote.ts
+		/**
+		* Whether the official Side chat Remote is available on this context.
+		* @param ctx - Client context, normally wrapped by the compat gate.
+		* @returns true when the namespace exists and passed the compat shape check.
+		*/
+		function hasOfficialSideChatRemote(ctx) {
+			return ctx.get("remote.sidechat") !== void 0;
+		}
+		//#endregion
 		//#region src/client/install-guide/install.ts
 		/** Wait this long for the official client Remote after a successful change. */
 		const ACTIVATION_WAIT_MS = 4500;
@@ -1220,8 +1230,8 @@ window.__ModuleLoader__.load({
 		*/
 		async function inspectOfficialSideChat(ctx, t = (key) => en[key]) {
 			const read = ctx.get.bind(ctx);
-			const active = read("remote:sidechat") !== void 0;
-			const manager = read("remote:pluginManager");
+			const active = hasOfficialSideChatRemote(ctx);
+			const manager = read("remote.pluginManager");
 			if (manager === void 0) return {
 				manager: false,
 				installed: false,
@@ -1289,11 +1299,11 @@ window.__ModuleLoader__.load({
 		/** Run one installation attempt; callers share it through `installOfficialSideChat`. */
 		async function installOnce(ctx, t, options = {}) {
 			const read = ctx.get.bind(ctx);
-			if (!options.force && read("remote:sidechat") !== void 0) {
+			if (!options.force && hasOfficialSideChatRemote(ctx)) {
 				officialSideChat.markAvailable();
 				return;
 			}
-			const manager = read("remote:pluginManager");
+			const manager = read("remote.pluginManager");
 			if (manager === void 0) {
 				officialSideChat.markFailed(t("installUnavailable"));
 				sideChatNotices.show(t("installUnavailable"), void 0, "error");
@@ -2151,10 +2161,9 @@ window.__ModuleLoader__.load({
 				key: GUIDE_TYPE_ID,
 				inject: () => ({ t })
 			}, InstallGuideEntry)), "side-chat: install guide Start-page card");
-			const read = ctx.get.bind(ctx);
 			const syncAvailability = () => {
 				if (disposed) return;
-				if (read("remote:sidechat") !== void 0) {
+				if (hasOfficialSideChatRemote(ctx)) {
 					if (officialSideChat.getSnapshot().status !== "available") officialSideChat.markAvailable();
 					return;
 				}
@@ -2196,7 +2205,7 @@ window.__ModuleLoader__.load({
 			}, "side-chat: plugin manager availability events");
 			schedule(1500, () => {
 				syncAvailability();
-				if (read("remote:sidechat") === void 0) officialSideChat.markMissing();
+				if (!hasOfficialSideChatRemote(ctx)) officialSideChat.markMissing();
 				detectOfficialIssue();
 			});
 			return () => {
@@ -2838,10 +2847,11 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region src/client/sidechat/closed-history-menu.tsx
 		/**
-		* DSH 0.4 replacement for the retired add-tab-actions slot.
+		* Overlay replacement for the side-chat add-tab actions slot (absent in
+		* DSH 0.3.0-rc.2).
 		*
-		* The 0.4 right sidebar keeps the same plus control (`data-dockkit-add-tab`)
-		* but always opens the guide tab. This feature intercepts that control in the
+		* The 0.3.0-rc2 right sidebar renders the plus control (`data-dockkit-add-tab`)
+		* and opens the guide tab directly. This feature intercepts that control in the
 		* capture phase and opens an anchored popup with the closed side conversations
 		* of the surrounding right-sidebar Session. With no closed side conversations
 		* the click is left alone, so the shipped guide still opens normally.
@@ -3271,7 +3281,7 @@ window.__ModuleLoader__.load({
 				mount: mountClosedHistory,
 				requires: [
 					"remote",
-					"remote:session",
+					"remote.session",
 					"slots",
 					"locale",
 					"sidebarRight",

@@ -9,19 +9,19 @@ targets:
   - "@deepseek-ai/dsh-client-ui-sidebar-right"
   - "@deepseek-ai/dsh-client-ui-dockkit"
 verified:
-  "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
-  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.4.0-alpha.1"
-  "@deepseek-ai/dsh-client-ui-dockkit": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-client-ui-sidechat": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.3.0-rc.2"
+  "@deepseek-ai/dsh-client-ui-dockkit": "0.3.0-rc.2"
 
 gap:
   - "官方 Side chat 在 0.3.x 已有已用侧聊入口，但用户明确保留了本包的体验优化：在来源会话的右侧栏直接点击加号，就地列出已关闭且未归档的侧聊，一行内完成重开、重命名与归档，不需要切回主会话的 Session panel。"
-  - "DSH 0.4.0-alpha.1 移除了 sidebar.right.tab.add.actions slot 与 renderAddTab；加号改为始终打开 Start 页，旧接入点无法挂载，因此用 0.4 的公共 DOM/服务契约重新实现同一体验，而不是退役。"
+  - "DSH 0.3.0-rc.2 没有公开的 sidebar.right.tab.add.actions slot 或 renderAddTab；加号直接打开 Start 页，因此用公共 DOM/服务契约实现同一体验，而不是退役。"
 
 evidence:
-  - "官方 0.4.0-alpha.1 的 Side chat 在来源会话的 Session panel 中以 Side conversations 活动区（order 220）列出未归档的已用侧聊：点击行可重新打开，行上下文菜单提供重命名和归档。"
-  - "0.4.0-alpha.1 的 dsh-client-ui-sidebar-right 与 dsh-client-ui-dockkit 源码中没有 sidebar.right.tab.add.actions，也没有 renderAddTab；TabPanel 仍渲染 data-dockkit-add-tab 按钮，SidebarRight 的 Session 容器仍带 data-sidebar-right-session。"
+  - "官方 0.3.0-rc.2 的 Side chat 在来源会话的 Session panel 中以 Side conversations 活动区（order 220）列出未归档的已用侧聊：点击行可重新打开，行上下文菜单提供重命名和归档。"
+  - "0.3.0-rc.2 的 dsh-client-ui-sidebar-right 与 dsh-client-ui-dockkit 源码中没有 sidebar.right.tab.add.actions，也没有 renderAddTab；TabPanel 仍渲染 data-dockkit-add-tab 按钮，SidebarRight 的 Session 容器仍带 data-sidebar-right-session。"
   - "新实现通过 shell.overlay 渲染菜单：捕获 document 的加号点击后调用 sidebarRight.openResourceIn；数据来自 sessions.list/workspaces.list 快照与 sidebarRight.openTabs，重命名走官方 remote.session.rename，归档复用官方 contextMenus 的 sidechat.archive/archive 动作。"
-  - "官方 0.4 的 Session panel 功能上等价，但位置与操作路径不同；这是有意的体验增强，不因官方已有等价功能而删除。"
+  - "官方 0.3.0-rc.2 的 Session panel 功能上等价，但位置与操作路径不同；这是有意的体验增强，不因官方已有等价功能而删除。"
 
 code:
   - "src/client/sidechat/closed-history-menu.tsx"
@@ -78,7 +78,7 @@ watch:
 
 probe:
   mode: manual
-  detail: "在 DSH 0.4 Web 的来源会话中准备至少一个已关闭且未归档的侧聊；点击右侧栏加号应弹出列表而不是打开 Start 页，菜单底部固定显示 Start 操作并能打开官方 Start 页；点击行重开、重命名、归档都生效；没有已关闭侧聊时点击加号仍直接打开 Start 页；窗格已有 Start 且只剩一个侧聊时左键直接重开、右键/Shift+左键仍打开管理菜单。若官方加号或 Session panel 已提供同等或更好的就地体验，复核是否继续保留。"
+  detail: "在 DSH 0.3.0-rc.2 Web 的来源会话中准备至少一个已关闭且未归档的侧聊；点击右侧栏加号应弹出列表而不是打开 Start 页，菜单底部固定显示 Start 操作并能打开官方 Start 页；点击行重开、重命名、归档都生效；没有已关闭侧聊时点击加号仍直接打开 Start 页；窗格已有 Start 且只剩一个侧聊时左键直接重开、右键/Shift+左键仍打开管理菜单。若官方加号或 Session panel 已提供同等或更好的就地体验，复核是否继续保留。"
 
 ux:
   value:
@@ -89,12 +89,12 @@ ux:
     - "官方在窗格已有 Start 时仍保留进入已关闭侧聊历史的可见入口；菜单不重复 Start，行内操作、截断提示、滚动与可访问名称达到同等或更好体验。"
     - "或者官方提供稳定的公开加号菜单扩展点，使本实现能改为纯公开扩展并保留上述体验。"
   officialShortfall:
-    - "官方 0.4.0-alpha.1 把已用侧聊放在来源会话的 Session panel 中；用户需要离开右侧栏、切回主面板并展开活动区，不能从加号就地重开、重命名或归档。窗格已有 Start 时官方甚至不显示加号入口。功能存在，但操作距离和步骤明显多于本增强。"
+    - "官方 0.3.0-rc.2 把已用侧聊放在来源会话的 Session panel 中；用户需要离开右侧栏、切回主面板并展开活动区，不能从加号就地重开、重命名或归档。窗格已有 Start 时官方甚至不显示加号入口。功能存在，但操作距离和步骤明显多于本增强。"
 
 officialCoverage: partial
 decision: keep
 keepReason: "官方 Session panel 提供等价的重开、重命名与归档功能，但功能等价不等于体验等价：它不在右侧栏加号内就地完成，操作距离与步骤都更多，并且窗格已有 Start 时没有加号入口。用户明确要求保留本增强的这些体验。"
-recheckWhen: "DSH 0.4 之后的版本提供可替换的公共 add-tab 菜单扩展点，或官方在右侧栏加号内或更近位置提供同等或更好的已关闭侧聊管理时，重新打开真实客户端按 ux.retireBar 逐项实测，而不是只看是否出现同名功能。"
+recheckWhen: "后续 DSH 版本提供可替换的公共 add-tab 菜单扩展点，或官方在右侧栏加号内或更近位置提供同等或更好的已关闭侧聊管理时，重新打开真实客户端按 ux.retireBar 逐项实测，而不是只看是否出现同名功能。"
 
 retireWhen:
   - "官方在右侧栏加号内或更近的位置直接提供同等或更好的已关闭侧聊列表、重开、重命名与归档体验"

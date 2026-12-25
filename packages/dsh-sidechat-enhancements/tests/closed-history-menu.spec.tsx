@@ -1,4 +1,4 @@
-/** DSH 0.4 plus-button trigger, overlay wiring and mount independence for closed history. */
+/** DSH 0.3.0-rc.2 plus-button trigger, overlay wiring and mount independence for closed history. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import type { ClientContext } from '../src/client/context.ts'

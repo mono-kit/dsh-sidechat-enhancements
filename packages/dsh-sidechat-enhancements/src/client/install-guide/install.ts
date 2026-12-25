@@ -3,6 +3,7 @@ import type { ClientContext } from '../context.ts';
 import { en } from '../locales.ts';
 import type { BundleInfo, ChangeResult, TypertRemoteNamespaceMap } from '../../../types';
 import { sideChatNotices } from './notices.ts';
+import { hasOfficialSideChatRemote } from '../official-sidechat-remote.ts';
 import {
   OFFICIAL_MIN_VERSION, OFFICIAL_PACKAGE, OFFICIAL_VERSION, officialSideChat, officialVersionAtLeast,
 } from './state.ts';
@@ -107,8 +108,8 @@ export async function inspectOfficialSideChat(
   t: (key: string) => string = (key) => en[key],
 ): Promise<OfficialSideChatStatus> {
   const read = ctx.get.bind(ctx) as (name: string) => unknown;
-  const active = read('remote:sidechat') !== undefined;
-  const manager = read('remote:pluginManager') as PluginManagerRemote | undefined;
+  const active = hasOfficialSideChatRemote(ctx);
+  const manager = read('remote.pluginManager') as PluginManagerRemote | undefined;
   if (manager === undefined) {
     return { manager: false, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, inSync: false };
   }
@@ -167,11 +168,11 @@ async function installOnce(
   options: { readonly force?: boolean } = {},
 ): Promise<void> {
   const read = ctx.get.bind(ctx) as (name: string) => unknown
-  if (!options.force && read('remote:sidechat') !== undefined) {
+  if (!options.force && hasOfficialSideChatRemote(ctx)) {
     officialSideChat.markAvailable()
     return
   }
-  const manager = read('remote:pluginManager') as PluginManagerRemote | undefined
+  const manager = read('remote.pluginManager') as PluginManagerRemote | undefined
   if (manager === undefined) {
     officialSideChat.markFailed(t('installUnavailable'))
     sideChatNotices.show(t('installUnavailable'), undefined, 'error')

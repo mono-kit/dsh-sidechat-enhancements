@@ -13,7 +13,7 @@
 
 本包是增强层，并非 fork；官方插件仍须在同一个 DSH profile 中安装并启用。
 
-本 bundle 不声明 `engines.dsh`。启动时，Host 和 Client 入口分别探测各个内部功能所需的 API。自动标题、官方 Side chat 安装引导、已关闭侧聊加号菜单和 Web macOS 快捷键迁移各自在独立的 Cordis 注入作用域中运行；某个服务、方法或私有结构不可用时，只跳过该功能本身。右侧栏标签的 DOM 锚点不存在时，宽度样式表自然失效，不影响其他功能。
+本 bundle 的 0.3.1 版本线基于 DSH 0.3.0-rc.2，不声明 `engines.dsh` 或 DSH peer dependency 范围。启动时，Host 和 Client 入口分别探测各个内部功能所需的 API。自动标题、官方 Side chat 安装引导、已关闭侧聊加号菜单和 Web macOS 快捷键迁移各自在独立的 Cordis 注入作用域中运行；某个服务、方法或私有结构不可用时，只跳过该功能本身。右侧栏标签的 DOM 锚点不存在时，宽度样式表自然失效，不影响其他功能。
 
 ## 安装
 
@@ -43,7 +43,7 @@ dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>
 
 以下截图均来自全新的 DSH profile，使用英文界面与示例数据。
 
-0.4.0-alpha.1 的官方 Side chat 已在来源会话的 Session panel 中列出未归档的已用侧聊，可点击重新打开，并通过行上下文菜单重命名或归档。本包原先的右侧栏加号菜单已退休。
+0.3.0-rc.2 的官方 Side chat 会在来源会话的 Session panel 中列出未归档的已用侧聊。本包保留了更快捷的就地入口：点击右侧栏加号，在锚定弹层中打开这些已关闭且未归档的侧聊，无需离开当前右侧栏上下文即可重新打开、行内重命名与归档。
 
 ### 首条消息之后，它有了名字
 
@@ -85,15 +85,15 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 
 ### 加号里的已关闭侧聊菜单
 
-DSH 0.4 移除了旧的 `sidebar.right.tab.add.actions` 插槽，右侧栏加号改为直接打开 Start 页。本增强保留了加号快捷切换：当前来源会话存在已关闭且未归档的侧聊时，点击加号会就地弹出这些侧聊的菜单，而不是打开 Start 页。点击行会在当前会话重新打开该侧聊；行操作可以行内重命名，或通过官方 Side chat 动作归档。已经打开的、已归档的或不存在的侧聊会被忽略，列表按最近更新时间排序，并使用与侧聊行一致的警告/进行中/空闲状态图标。菜单底部固定保留本地化的 **开始**（Start）操作，点击会在捕获到的窗格中打开官方 Start 引导页；如果该窗格已经打开 Start，则菜单不再重复显示这个底部操作，但只要还有已关闭侧聊可列，加号入口本身仍然保持可见。当窗格已经打开 Start 且只剩一个已关闭侧聊时，直接左键点击加号会立即重新打开该侧聊，不再弹出只有一行的菜单；Shift+左键或右键仍会打开管理菜单，用于重命名和归档。
+DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `renderAddTab` 钩子，右侧栏加号直接打开 Start 页。本增强保留了加号快捷切换：当前来源会话存在已关闭且未归档的侧聊时，点击加号会就地弹出这些侧聊的菜单，而不是打开 Start 页。点击行会在当前会话重新打开该侧聊；行操作可以行内重命名，或通过官方 Side chat 动作归档。已经打开的、已归档的或不存在的侧聊会被忽略，列表按最近更新时间排序，并使用与侧聊行一致的警告/进行中/空闲状态图标。菜单底部固定保留本地化的 **开始**（Start）操作，点击会在捕获到的窗格中打开官方 Start 引导页；如果该窗格已经打开 Start，则菜单不再重复显示这个底部操作，但只要还有已关闭侧聊可列，加号入口本身仍然保持可见。当窗格已经打开 Start 且只剩一个已关闭侧聊时，直接左键点击加号会立即重新打开该侧聊，不再弹出只有一行的菜单；Shift+左键或右键仍会打开管理菜单，用于重命名和归档。
 
-没有已关闭侧聊时不会消费这次点击，官方 Start 页仍会正常打开。菜单通过 `shell.overlay` 渲染，使用公开的 `sessions`、`workspaces`、`sidebarRight` 与 `remote.session` 服务形状，不使用已删除的 slot。
+没有已关闭侧聊时不会消费这次点击，官方 Start 页仍会正常打开。菜单通过 `shell.overlay` 渲染，使用公开的 `sessions`、`workspaces`、`sidebarRight` 与 `remote.session` 服务形状，不依赖加号插槽。
 
 ## 依赖与兼容性
 
-- 官方 `@deepseek-ai/dsh-client-ui-sidechat` 插件必须在同一 profile 中安装并启用。本包未将其写入 `dsh.client.inject`，而是在运行时识别 `remote:sidechat` 命名空间；官方插件缺失时，本包仍会加载并提供安装引导。
+- 官方 `@deepseek-ai/dsh-client-ui-sidechat` 插件必须在同一 profile 中安装并启用。本包未将其写入 `dsh.client.inject`，而是在运行时识别 `remote.sidechat` 命名空间；官方插件缺失时，本包仍会加载并提供安装引导。
 - 本 bundle 不声明 `engines.dsh`，也不声明 DSH peer dependency 范围。Host 和 Client 入口把每个内部功能放在各自的注入作用域中，启动时探测该功能的 API 表面。
-- 0.4.0-alpha.1 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不再依赖已删除的 `sidebar.right.tab.add.actions` 插槽，而是通过浮层菜单接到当前加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
+- 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
 - 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 为当前 DSH 构建配对的版本。本包要求的最低版本见 [`official-sidechat.version.json`](official-sidechat.version.json)，安装流程与状态面板均会校验。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
 
@@ -148,7 +148,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 2. 将 `official-sidechat.version.json` 的 `minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
 
-不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。`official-sidechat.version.json` 是本包对官方 Side chat 包自行设定的最低要求；官方包在运行时检测，不列入 `dsh.client.inject`。
+0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。`official-sidechat.version.json` 是本包对官方 Side chat 包自行设定的最低要求；官方包在运行时检测，不列入 `dsh.client.inject`。
 
 ### 多语言
 

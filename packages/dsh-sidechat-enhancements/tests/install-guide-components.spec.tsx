@@ -49,9 +49,9 @@ describe('OfficialSideChatPanel', () => {
       installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
     }] }))
     const ctx = {
-      get: (name: string) => name === 'remote:pluginManager'
+      get: (name: string) => name === 'remote.pluginManager'
         ? { listBundles }
-        : name === 'remote:sidechat' ? {} : undefined,
+        : name === 'remote.sidechat' ? {} : undefined,
       remote: { $on: () => () => {} },
       on: () => () => {},
       logger: { warn: vi.fn() },

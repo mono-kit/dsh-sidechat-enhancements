@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-sidechat-enhancements",
-  "version": "0.4.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Side chat enhancements: automatic session titles after the first user message, official-plugin installation and version checks, wider right-sidebar tabs, and a macOS Web shortcut migration.",
   "license": "MIT",
@@ -64,7 +64,7 @@
     "@monozx/dsh-compat": "workspace:^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
     "@monozx/dsh-typegen": "workspace:^",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
