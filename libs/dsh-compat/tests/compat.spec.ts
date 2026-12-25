@@ -71,9 +71,9 @@ describe('wrapDshContext', () => {
 
   it('checks the sidebar, session-list, workspace and session-rename surfaces used by closed history', () => {
     const openTabs = { getSnapshot: vi.fn(), subscribe: vi.fn() }
-    const sidebarRight = { openResourceIn: vi.fn(), openTabs }
-    const sessions = { list: { getSnapshot: vi.fn() } }
-    const workspaces = { list: { getSnapshot: vi.fn() } }
+    const sidebarRight = { openResourceIn: vi.fn(), openTabIn: vi.fn(), openTabs }
+    const sessions = { list: { getSnapshot: vi.fn(), subscribe: vi.fn() } }
+    const workspaces = { list: { getSnapshot: vi.fn(), subscribe: vi.fn() } }
     const session = { rename: vi.fn() }
     const services: Record<string, unknown> = { sidebarRight, sessions, workspaces, 'remote:session': session }
     const wrapped = wrapDshContext({ get: (name: string) => services[name] })
@@ -85,6 +85,7 @@ describe('wrapDshContext', () => {
     delete (sidebarRight as { openResourceIn?: unknown }).openResourceIn
     delete (openTabs as { subscribe?: unknown }).subscribe
     delete (sessions.list as { getSnapshot?: unknown }).getSnapshot
+    delete (sessions.list as { subscribe?: unknown }).subscribe
     delete (workspaces.list as { getSnapshot?: unknown }).getSnapshot
     delete (session as { rename?: unknown }).rename
     expect(wrapped.get('sidebarRight')).toBeUndefined()

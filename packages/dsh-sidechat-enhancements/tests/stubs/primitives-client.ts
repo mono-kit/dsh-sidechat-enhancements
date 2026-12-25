@@ -96,10 +96,25 @@ export function Menu(props: {
   open?: boolean
   anchor?: ReactNode
   children?: ReactNode
+  footer?: readonly { id: string; label?: ReactNode; icon?: ReactNode }[]
+  onSelect?: (id: string) => void
 }): ReactElement | null {
   if (props.open === false) return null;
-  return createElement('div', { role: 'menu' }, props.anchor, props.children);
+  return createElement(
+    'div',
+    { role: 'menu' },
+    props.anchor,
+    props.children,
+    ...(props.footer ?? []).map(item => createElement(
+      'button', { key: item.id, type: 'button', role: 'menuitem', onClick: () => props.onSelect?.(item.id) }, item.label,
+    )),
+  );
 }
 
 /** Focus helper without a ring in the browser; tests have no DOM focus implementation. */
 export function focusWithoutRing(_element: unknown, _options?: unknown): void {}
+
+/** Tooltip contributes no DOM wrapper; browser styling is outside the Node suite. */
+export function Tooltip(props: { children?: ReactNode }): ReactNode {
+  return props.children ?? null;
+}

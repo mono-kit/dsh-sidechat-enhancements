@@ -26,9 +26,10 @@ function fakeRoot(hasOfficial = true): {
   const sidebarRight: Record<string, unknown> = {
     openTabs: { getSnapshot: () => [], subscribe: () => () => {} },
     openResourceIn: vi.fn(),
+    openTabIn: vi.fn(),
   }
-  const sessions = { list: { getSnapshot: () => ({ projectionsBySession: {}, byId: {} }) } }
-  const workspaces = { list: { getSnapshot: () => ({ archivedSessionIds: [] }) } }
+  const sessions = { list: { getSnapshot: () => ({ projectionsBySession: {}, byId: {} }), subscribe: () => () => {} } }
+  const workspaces = { list: { getSnapshot: () => ({ archivedSessionIds: [] }), subscribe: () => () => {} } }
   const contextMenus = { resolve: vi.fn() }
   const ctx = {
     get: (name: string) => name === 'remote:sidechat'

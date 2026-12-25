@@ -44,12 +44,12 @@ function sessionTitleCheck(value) {
 function snapshotListCheck(label, value) {
     if (value === null || (typeof value !== 'object' && typeof value !== 'function'))
         return 'service is missing';
-    return methodsCheck(`${label}.list`, value.list, ['getSnapshot'])();
+    return methodsCheck(`${label}.list`, value.list, ['getSnapshot', 'subscribe'])();
 }
 function sidebarRightCheck(value) {
     if (value === null || (typeof value !== 'object' && typeof value !== 'function'))
         return 'service is missing';
-    const methods = methodsCheck('sidebarRight', value, ['openResourceIn'])();
+    const methods = methodsCheck('sidebarRight', value, ['openResourceIn', 'openTabIn'])();
     if (methods !== true)
         return methods;
     return methodsCheck('sidebarRight.openTabs', value.openTabs, ['getSnapshot', 'subscribe'])();

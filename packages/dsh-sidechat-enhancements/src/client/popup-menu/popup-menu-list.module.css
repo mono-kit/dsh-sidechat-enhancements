@@ -9,6 +9,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* Use the DSH scrollbar contract, slimmer and inset from the row content. */
+  --dsh-scrollbar-width: 4px;
+  --dsh-scrollbar-track-margin: 4px;
 }
 
 /* Show where more rows continue without masking text at the ends. */

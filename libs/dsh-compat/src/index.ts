@@ -39,12 +39,12 @@ function sessionTitleCheck(value: unknown): boolean | string {
 
 function snapshotListCheck(label: string, value: unknown): boolean | string {
   if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return 'service is missing'
-  return methodsCheck(`${label}.list`, (value as Record<string, unknown>).list, ['getSnapshot'])()
+  return methodsCheck(`${label}.list`, (value as Record<string, unknown>).list, ['getSnapshot', 'subscribe'])()
 }
 
 function sidebarRightCheck(value: unknown): boolean | string {
   if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return 'service is missing'
-  const methods = methodsCheck('sidebarRight', value, ['openResourceIn'])()
+  const methods = methodsCheck('sidebarRight', value, ['openResourceIn', 'openTabIn'])()
   if (methods !== true) return methods
   return methodsCheck('sidebarRight.openTabs', (value as Record<string, unknown>).openTabs, ['getSnapshot', 'subscribe'])()
 }

@@ -62,6 +62,9 @@ export interface Dictionary extends Readonly<Record<string, string>> {
   readonly cancelSideChatRename: string
   readonly renameSideChatFailed: string
   readonly archiveSideChat: string
+  readonly startPageAction: string
+  readonly newTabAction: string
+  readonly openSideChatAction: string
   readonly installPromptDisabled: string
   readonly installPromptOutdated: string
   readonly installPromptPending: string
@@ -130,6 +133,9 @@ export const zh: Dictionary = {
   cancelSideChatRename: '取消重命名',
   renameSideChatFailed: '重命名失败，请重试。',
   archiveSideChat: '归档',
+  startPageAction: '开始',
+  newTabAction: '新标签页',
+  openSideChatAction: '打开侧聊',
   installPromptDisabled: '官方 Side chat 插件已安装但未启用，需要启用',
   installPromptOutdated: '官方 Side chat 插件版本不匹配，需要更新',
   installPromptPending: '官方 Side chat 插件已启用，但尚未激活',
@@ -198,6 +204,9 @@ export const en: Dictionary = {
   cancelSideChatRename: 'Cancel rename',
   renameSideChatFailed: 'Could not rename. Try again.',
   archiveSideChat: 'Archive',
+  startPageAction: 'Start',
+  newTabAction: 'New tab',
+  openSideChatAction: 'Open side conversation',
   installPromptDisabled: 'The official Side chat plugin is installed but disabled; it needs to be enabled',
   installPromptOutdated: 'The official Side chat plugin version does not match; it needs an update',
   installPromptPending: 'The official Side chat plugin is enabled but not active yet',
@@ -266,6 +275,9 @@ export const ja: Dictionary = {
   cancelSideChatRename: '名前の変更をキャンセル',
   renameSideChatFailed: '名前を変更できませんでした。もう一度お試しください。',
   archiveSideChat: 'アーカイブ',
+  startPageAction: '開始',
+  newTabAction: '新しいタブ',
+  openSideChatAction: 'サイド会話を開く',
   installPromptDisabled: '公式 Side chat プラグインはインストールされていますが無効です。有効化してください',
   installPromptOutdated: '公式 Side chat プラグインのバージョンが一致しません。更新してください',
   installPromptPending: '公式 Side chat プラグインは有効ですが、まだアクティブではありません',
@@ -334,6 +346,9 @@ export const es: Dictionary = {
   cancelSideChatRename: 'Cancelar cambio de nombre',
   renameSideChatFailed: 'No se pudo cambiar el nombre. Inténtalo de nuevo.',
   archiveSideChat: 'Archivar',
+  startPageAction: 'Empezar',
+  newTabAction: 'Nueva pestaña',
+  openSideChatAction: 'Abrir conversación lateral',
   installPromptDisabled: 'El plugin oficial de conversaciones laterales está instalado pero desactivado; hay que habilitarlo',
   installPromptOutdated: 'La versión del plugin oficial de conversaciones laterales no coincide; hay que actualizarlo',
   installPromptPending: 'El plugin oficial de conversaciones laterales está habilitado pero aún no está activo',
@@ -402,6 +417,9 @@ export const fr: Dictionary = {
   cancelSideChatRename: 'Annuler le renommage',
   renameSideChatFailed: 'Impossible de renommer. Réessayez.',
   archiveSideChat: 'Archiver',
+  startPageAction: 'Commencer',
+  newTabAction: 'Nouvel onglet',
+  openSideChatAction: 'Ouvrir la conversation latérale',
   installPromptDisabled: 'Le plugin officiel des conversations latérales est installé mais désactivé ; il faut l’activer',
   installPromptOutdated: 'La version du plugin officiel des conversations latérales ne correspond pas ; il faut le mettre à jour',
   installPromptPending: 'Le plugin officiel des conversations latérales est activé mais pas encore actif',
@@ -470,6 +488,9 @@ export const de: Dictionary = {
   cancelSideChatRename: 'Umbenennen abbrechen',
   renameSideChatFailed: 'Umbenennen fehlgeschlagen. Versuche es erneut.',
   archiveSideChat: 'Archivieren',
+  startPageAction: 'Starten',
+  newTabAction: 'Neuer Tab',
+  openSideChatAction: 'Seitengespräch öffnen',
   installPromptDisabled: 'Das offizielle Seitengespräche-Plugin ist installiert, aber deaktiviert; es muss aktiviert werden',
   installPromptOutdated: 'Die Version des offiziellen Seitengespräche-Plugins stimmt nicht überein; es muss aktualisiert werden',
   installPromptPending: 'Das offizielle Seitengespräche-Plugin ist aktiviert, aber noch nicht aktiv',
@@ -538,6 +559,9 @@ export const ru: Dictionary = {
   cancelSideChatRename: 'Отменить переименование',
   renameSideChatFailed: 'Не удалось переименовать. Повторите попытку.',
   archiveSideChat: 'Архивировать',
+  startPageAction: 'Старт',
+  newTabAction: 'Новая вкладка',
+  openSideChatAction: 'Открыть боковой разговор',
   installPromptDisabled: 'Официальный плагин боковых разговоров установлен, но отключён; его нужно включить',
   installPromptOutdated: 'Версия официального плагина боковых разговоров не совпадает; его нужно обновить',
   installPromptPending: 'Официальный плагин боковых разговоров включён, но ещё не активен',
@@ -606,6 +630,9 @@ export const pt: Dictionary = {
   cancelSideChatRename: 'Cancelar renomeação',
   renameSideChatFailed: 'Não foi possível renomear. Tente novamente.',
   archiveSideChat: 'Arquivar',
+  startPageAction: 'Começar',
+  newTabAction: 'Nova guia',
+  openSideChatAction: 'Abrir conversa lateral',
   installPromptDisabled: 'O plugin oficial de conversas laterais está instalado, mas desativado; é preciso ativá-lo',
   installPromptOutdated: 'A versão do plugin oficial de conversas laterais não corresponde; é preciso atualizá-lo',
   installPromptPending: 'O plugin oficial de conversas laterais está ativado, mas ainda não está ativo',

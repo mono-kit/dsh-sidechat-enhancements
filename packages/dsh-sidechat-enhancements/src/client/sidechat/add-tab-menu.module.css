@@ -4,3 +4,38 @@
   width: min(236px, calc(100vw - 24px));
   max-width: min(236px, calc(100vw - 24px));
 }
+
+/* Injected only when the pane already holds Start and the host therefore
+   omits its add control; mirrors dockkit's 28px plus control. */
+.injectedAddTab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1;
+  background: transparent;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  cursor: pointer;
+}
+
+.injectedAddTab > svg {
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .injectedAddTab:hover {
+    color: var(--dsw-alias-label-primary);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.injectedAddTab:focus-visible {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  outline: none;
+}

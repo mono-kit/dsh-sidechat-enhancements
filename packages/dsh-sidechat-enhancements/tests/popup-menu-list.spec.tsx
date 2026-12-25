@@ -67,8 +67,8 @@ describe('PopupMenuList', () => {
     expect(root.root.findAllByType('input')).toHaveLength(0)
     // The caller has not refreshed its rows yet; the submitted title is shown
     // optimistically instead of flashing the old label.
-    expect(root.root.findAll(node => node.props.title === 'New name')).not.toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'Alpha')).toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'New name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Alpha')).toHaveLength(0)
     await act(async () => { root.unmount() })
   })
 
@@ -83,8 +83,8 @@ describe('PopupMenuList', () => {
     expect(save).toHaveBeenCalledExactlyOnceWith('Pending name')
     expect(root.root.findAllByType('input')).toHaveLength(0)
     expect(calls).toEqual([])
-    expect(root.root.findAll(node => node.props.title === 'Pending name')).not.toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'Alpha')).toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Pending name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Alpha')).toHaveLength(0)
     const committedRow = () => root.root.findAll(node => node.props['data-popup-menu-row'] === 'a')[0]
     expect(committedRow().props['data-hover-suppressed']).toBe('')
     await act(async () => { committedRow().props.onPointerMove() })
@@ -92,15 +92,15 @@ describe('PopupMenuList', () => {
     await act(async () => { settle?.(); await Promise.resolve() })
     expect(calls).toEqual([])
     expect(root.root.findAllByType('input')).toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'Pending name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Pending name')).not.toHaveLength(0)
 
     // Once the caller catches up, its real row label takes over.
     const renamed = rows.map(row => row.id === 'a' ? { ...row, label: 'Pending name' } : row)
     await act(async () => { root.update(<PopupMenuList rows={renamed} />) })
     const externallyUpdated = renamed.map(row => row.id === 'a' ? { ...row, label: 'Server normalized' } : row)
     await act(async () => { root.update(<PopupMenuList rows={externallyUpdated} />) })
-    expect(root.root.findAll(node => node.props.title === 'Server normalized')).not.toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'Pending name')).toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Server normalized')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Pending name')).toHaveLength(0)
     await act(async () => { root.unmount() })
   })
 
@@ -116,8 +116,8 @@ describe('PopupMenuList', () => {
       await Promise.resolve()
     })
     expect(save).toHaveBeenCalledExactlyOnceWith('New name')
-    expect(root.root.findAll(node => node.props.title === 'Normalized name')).not.toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'New name')).toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Normalized name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'New name')).toHaveLength(0)
     await act(async () => { root.unmount() })
   })
 
@@ -135,8 +135,8 @@ describe('PopupMenuList', () => {
     expect(root.root.findByType('input').props.value).toBe('Rejected name')
     expect(root.root.findAll(node => node.props.role === 'alert')[0]?.props.children).toBe('Row name invalid')
     await act(async () => { button(root, 'Cancel rename').props.onClick({ stopPropagation: vi.fn() }) })
-    expect(root.root.findAll(node => node.props.title === 'Rejected name')).toHaveLength(0)
-    expect(root.root.findAll(node => node.props.title === 'Alpha')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Rejected name')).toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Alpha')).not.toHaveLength(0)
     await act(async () => { root.unmount() })
   })
 
