@@ -7,7 +7,7 @@
 侧聊增强是 DSH 官方实验插件 **Side chat**（`@deepseek-ai/dsh-client-ui-sidechat`）的伴生增强包。Start 页入口、文字选区操作、快捷键、`/side` 命令，以及 fork、右侧栏标签和对话列表，仍由官方插件提供。
 
 - **[首条消息之后，它有了名字](#首条消息之后它有了名字)**：常用的 title provider 终于可以为其命名。
-- **[官方插件：从安装到配对](#官方插件从安装到配对)**：提供一次提示、一套随状态变化的安装引导与一块版本面板。
+- **[官方插件：安装与版本要求](#官方插件安装与版本要求)**：提供一次提示、一套随状态变化的安装引导与一块版本面板。
 - **[加号里的已关闭侧聊菜单](#加号里的已关闭侧聊菜单)**：右侧栏加号就地列出已关闭且未归档的侧聊，支持重新打开、行内重命名与归档。
 - **[细处见功夫](#细处见功夫)**：标签更宽；macOS Web 端的快捷键也不再被 Chrome 截获。
 
@@ -37,7 +37,7 @@ dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>
 
 也可在 Web 界面中打开 **Plugins → Add plugin**，填入包名、本地路径或公开的 Git 地址。`web` 为 Web profile 的名称；若使用其他 profile，请替换为该 profile 的名称。本地路径应指向包的根目录，即 `package.json` 所在目录。仓库已包含构建好的 `lib/` 目录，因此通过 Git 安装无需额外构建。
 
-本包不会一并安装官方 **Side chat** 插件。重新加载后，本包会检查官方插件的状态。若插件缺失、被停用或版本不符，将显示与状态对应的安装引导。也可在 **Plugins** 中直接安装或启用该插件。请确认 **侧聊增强** 与 **Side chat** 均已启用。
+本包不会一并安装官方 **Side chat** 插件。重新加载后，本包会检查官方插件的状态。若插件缺失、被停用或低于最低要求，将显示与状态对应的安装引导。也可在 **Plugins** 中直接安装或启用该插件。请确认 **侧聊增强** 与 **Side chat** 均已启用。
 
 ## 功能
 
@@ -57,19 +57,19 @@ dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>
 
 *发出首条消息后，选中的侧聊标签标题为 `Watering plan`。title provider 无法看到上方继承的历史。*
 
-### 官方插件：从安装到配对
+### 官方插件：安装与版本要求
 
-本包在 **Plugins** 中的页面包含一块 **官方 Side chat 插件** 面板。面板会列出与当前 DSH 配对的版本、最低支持版本、已安装版本与当前状态，并根据状态给出对应操作：安装对应版本、启用、更新或重新激活。另有 **重新检测** 按钮，无论成功或失败均有反馈。该面板通过 `pluginManager.listBundles()` 读取官方包，在 `plugin-manager/changed` 与 `connection/reset` 之后刷新，不进行定时轮询。
+本包在 **Plugins** 中的页面包含一块 **官方 Side chat 插件** 面板。面板会列出 Catalog 目标版本、最低支持版本、已安装版本与当前状态，并根据状态给出对应操作：安装目标版本、启用、将低于最低要求的版本更新，或重新激活。另有 **重新检测** 按钮，无论成功或失败均有反馈。该面板通过 `pluginManager.listBundles()` 读取官方包，在 `plugin-manager/changed` 与 `connection/reset` 之后刷新，不进行定时轮询。
 
-状态包括未安装、已安装但未启用、版本不匹配、已启用但尚未激活、运行中、已安装版本低于最低要求，以及 catalog 中的目标版本低于最低要求。需要处理时，每个浏览器会话对每类问题仅在页面顶部提醒一次，文案与操作均与当前状态相符；点击即可打开安装引导。安装引导可随时从 Plugins 面板重新打开；需要处理时，右侧栏 Start 页还会出现 **Side chat 安装引导** 卡片。若无法自动安装，引导会提供 **Plugins** 中官方插件的入口及手动步骤。安装进度与失败信息通过本包的统一通知浮层提示。
+状态包括未安装、已安装版本低于最低要求、已安装但未启用、已启用但尚未激活、运行中，以及 Catalog 目标版本低于最低要求。已安装版本只要达到最低要求就受支持，即使与 Catalog 目标版本不同；比目标更新的已安装版本绝不会被降级。需要处理时，每个浏览器会话对每类问题仅在页面顶部提醒一次，文案与操作均与当前状态相符；点击即可打开安装引导。安装引导可随时从 Plugins 面板重新打开；需要处理时，右侧栏 Start 页还会出现 **Side chat 安装引导** 卡片。若无法自动安装，引导会提供 **Plugins** 中官方插件的入口及手动步骤。安装进度与失败信息通过本包的统一通知浮层提示。
 
 ![DSH 窗口：顶部一次性提示需要官方 Side chat 插件](docs/screenshots/sidechat-install-prompt.png)
 
 *官方插件未安装时，窗口顶部会出现一次性提醒。*
 
-![DSH 窗口：官方 Side chat 插件安装引导，显示当前状态、DSH 配对版本与安装操作](docs/screenshots/sidechat-install-guide.png)
+![DSH 窗口：官方 Side chat 插件安装引导，显示当前状态与安装操作](docs/screenshots/sidechat-install-guide.png)
 
-*从 **Open installation guide** 打开的安装引导，包含当前状态、DSH 配对版本，以及此时应执行的操作。*
+*从 **Open installation guide** 打开的安装引导，包含当前状态以及此时应执行的操作。*
 
 ### 细处见功夫
 
@@ -96,7 +96,7 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 - 某个功能因缺少服务而等待、接口形状不受支持或正在使用 fallback 时，本 bundle 会在启动稳定后显示一条可关闭的提示。状态记录来自共享的 `@monozx/dsh-compat` 状态 store；安装反馈、compat 与 DSH 版本检查这些提示统一由 `@monozx/dsh-notices` 的 NoticeCenter 管理，并渲染在同一个浮层栈中；文案由本包自己维护。
 - 本包还会从 Client modules manifest 读取当前 DSH 发布版本；若 Host 没有提供版本标识则不显示版本提示。当前版本超出 [`support.json`](support.json) 中 `dsh.supportedRange` 时，启动稳定后会显示一条可关闭的版本提示。这只是建议性提示，不阻止功能挂载，compat 探测也不会比较 DSH 版本号。
 - 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
-- 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 为当前 DSH 构建配对的版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板均会校验。
+- 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 是仅在需要安装或更新时使用的 Catalog 目标版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板将它作为下限校验，而不是要求精确匹配。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
 
 ## 开发

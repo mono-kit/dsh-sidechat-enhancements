@@ -16,14 +16,16 @@ const disabled: Bundle[] = [{
   installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
 }]
 
-function featureHarness(initial: Bundle[]) {
+function featureHarness(initial: Bundle[], officialRemote = false) {
   const listBundles = vi.fn(async () => ({ ok: true as const, value: initial }))
   let manager: { listBundles: ReturnType<typeof vi.fn> } = { listBundles }
   let changed: (() => void) | undefined
   const slotOptions: Record<string, unknown>[] = []
   const guideDisposals: ReturnType<typeof vi.fn>[] = []
   const ctx = {
-    get: (name: string) => name === 'remote.pluginManager' ? manager : undefined,
+    get: (name: string) => name === 'remote.pluginManager'
+      ? manager
+      : name === 'remote.sidechat' && officialRemote ? {} : undefined,
     remote: { $on: (_event: string, listener: () => void) => { changed = listener; return () => {} } },
     on: () => () => {},
     sidebarRightTabs: { register: () => { const dispose = vi.fn(); guideDisposals.push(dispose); return dispose } },
@@ -100,6 +102,21 @@ describe('install-guide feature', () => {
     h.fireChanged()
     await vi.advanceTimersByTimeAsync(0)
     expect(installNotice()).toBeUndefined()
+  })
+
+  it('does not prompt or register a guide entry for a newer supported official plugin', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('sessionStorage', memoryStorage())
+    const newer: Bundle[] = [{
+      name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.4.0-alpha.1',
+      installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+    }]
+    const h = featureHarness(newer, true)
+    h.start()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(installNotice()).toBeUndefined()
+    expect(officialSideChatHealth.getSnapshot()).toBeNull()
+    expect(h.guideDisposals).toHaveLength(0)
   })
 
   it('can prompt again for a different issue during the same browser session', async () => {

@@ -72,13 +72,48 @@ afterEach(async () => {
 })
 
 describe('OfficialSideChatGuide', () => {
-  it('shows only Done when the official plugin is running and synchronized', async () => {
+  it('shows only Done when the official plugin is running and meets the minimum', async () => {
     const { ctx } = guideFixture(RUNNING)
     const root = await renderGuide(ctx)
     const body = text(root.root)
     expect(body).toContain('installGuideReadyTitle')
     expect(body).toContain('installGuideDone')
     expect(buttons(root).map(button => text(button))).not.toContain('officialActionRefresh')
+    await act(async () => { root.unmount() })
+  })
+
+  it('treats a newer installed plugin as ready even when the catalog target is older', async () => {
+    const newer: Bundle = {
+      name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.4.0-alpha.1',
+      installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+    }
+    const { ctx } = guideFixture(newer)
+    const root = await renderGuide(ctx)
+    const body = text(root.root)
+    expect(body).toContain('installGuideReadyTitle')
+    expect(body).toContain('officialMinimumVersion')
+    expect(body).not.toContain('installGuideUpdateTitle')
+    expect(body).not.toContain('officialActionUpdate')
+    const labels = buttons(root).map(button => text(button))
+    expect(labels).toContain('installGuideDone')
+    expect(labels).not.toContain('officialActionUpdate')
+    expect(labels).not.toContain('officialActionRefresh')
+    await act(async () => { root.unmount() })
+  })
+
+  it('offers enable instead of update for a newer disabled plugin when the target is below the minimum', async () => {
+    const newerDisabled: Bundle = {
+      name: OFFICIAL_PACKAGE, installed: true, enabled: false, version: '0.4.0-alpha.1',
+      installTarget: { spec: OFFICIAL_PACKAGE, version: '0.2.3-alpha.4' },
+    }
+    const { ctx } = guideFixture(newerDisabled, false)
+    const root = await renderGuide(ctx)
+    const body = text(root.root)
+    expect(body).toContain('installGuideEnableTitle')
+    expect(body).not.toContain('officialStatusTargetBelowMinimum')
+    const enable = buttons(root).find(button => text(button) === 'officialActionEnable')
+    expect(enable?.props.disabled).toBe(false)
+    expect(root.root.findByType('details').props.open).toBe(false)
     await act(async () => { root.unmount() })
   })
 

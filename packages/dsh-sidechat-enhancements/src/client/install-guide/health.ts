@@ -1,6 +1,6 @@
 /** Turn an inspected official-plugin status into the issue the guide should raise. */
 import type { OfficialSideChatStatus } from './install.ts';
-import { officialVersionAtLeast } from './state.ts';
+import { officialSideChatMeetsMinimum } from './install.ts';
 
 /** A usable-but-broken official plugin state worth prompting the reader to fix. */
 export type OfficialSideChatIssue = 'missing' | 'outdated' | 'disabled' | 'pending' | 'manager-unavailable';
@@ -15,7 +15,7 @@ export function officialSideChatIssue(status: OfficialSideChatStatus): OfficialS
   // A list failure leaves the state unknown; do not misreport it as not installed.
   if (status.error !== undefined) return null;
   if (!status.installed) return 'missing';
-  if ((status.version !== undefined && !officialVersionAtLeast(status.version)) || !status.inSync) return 'outdated';
+  if (!officialSideChatMeetsMinimum(status)) return 'outdated';
   if (!status.enabled) return 'disabled';
   if (!status.active) return 'pending';
   return null;

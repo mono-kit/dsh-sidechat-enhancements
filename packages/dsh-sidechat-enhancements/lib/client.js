@@ -500,17 +500,16 @@ window.__ModuleLoader__.load({
 			installAlreadyEnabled: "已安装并启用；若未生效请重启 DSH",
 			installActivationTimeout: "安装/启用已完成，但官方插件未激活；请重启 DSH 后重试",
 			officialPanelTitle: "官方 Side chat 插件",
-			officialPanelHint: "检测安装版本是否与当前 DSH 构建匹配，并安装 catalog 对应版本。",
-			officialExpectedVersion: "DSH 对应版本",
+			officialPanelHint: "检测已安装版本是否满足最低要求，并在需要时安装或启用官方插件。",
+			officialExpectedVersion: "Catalog 目标版本",
 			officialInstalledVersion: "已安装版本",
 			officialStatus: "状态",
 			officialStatusNotInstalled: "未安装",
 			officialStatusDisabled: "已安装，未启用",
-			officialStatusMismatch: "版本不匹配",
 			officialStatusPending: "已启用，等待激活",
 			officialStatusRunning: "运行中",
-			officialActionInstall: "安装对应版本",
-			officialActionUpdate: "更新到对应版本",
+			officialActionInstall: "安装 Catalog 目标版本",
+			officialActionUpdate: "更新到 Catalog 目标版本",
 			officialActionEnable: "启用",
 			officialActionActivate: "重新激活",
 			officialActionRefresh: "重新检测",
@@ -526,9 +525,9 @@ window.__ModuleLoader__.load({
 			officialCheckedUnknownError: "未知错误",
 			installGuideOpen: "安装引导",
 			installGuideTitle: "安装官方 Side chat 插件",
-			installGuideIntro: "本增强依赖官方 Side chat 插件。按下面步骤安装、启用或更新到当前 DSH 对应的版本。",
+			installGuideIntro: "本增强依赖官方 Side chat 插件。按下面步骤安装、启用或更新到受支持的版本。",
 			installGuideStepInstall: "安装、启用或更新官方插件",
-			installGuideStepInstallDetail: "按当前状态点击本步骤右侧的按钮：安装对应版本、启用已安装插件，或更新旧版本。",
+			installGuideStepInstallDetail: "按当前状态点击本步骤右侧的按钮：安装 Catalog 目标版本、启用已安装插件，或将低于最低要求的版本更新到目标版本。",
 			installGuideStepActivate: "等待插件激活",
 			installGuideStepActivateDetail: "安装完成后会自动检测官方插件；如仍未激活，请重启 DSH 后再点“重新检测”。",
 			installGuideManual: "自动安装不可用？打开 Plugins，搜索官方 Side chat 插件（@deepseek-ai/dsh-client-ui-sidechat）并手动安装、启用。",
@@ -551,7 +550,7 @@ window.__ModuleLoader__.load({
 			newTabAction: "新标签页",
 			openSideChatAction: "打开侧聊",
 			installPromptDisabled: "官方 Side chat 插件已安装但未启用，需要启用",
-			installPromptOutdated: "官方 Side chat 插件版本不匹配，需要更新",
+			installPromptOutdated: "官方 Side chat 插件版本低于最低要求，需要更新",
 			installPromptPending: "官方 Side chat 插件已启用，但尚未激活",
 			installGuideEnableTitle: "启用官方 Side chat 插件",
 			installGuideUpdateTitle: "更新官方 Side chat 插件",
@@ -569,17 +568,16 @@ window.__ModuleLoader__.load({
 			installAlreadyEnabled: "Installed and enabled; restart DSH if it does not appear",
 			installActivationTimeout: "Installed/enabled, but the official plugin did not activate; restart DSH and retry",
 			officialPanelTitle: "Official Side chat plugin",
-			officialPanelHint: "Check whether the installed version matches this DSH build, and install the paired catalog version.",
-			officialExpectedVersion: "DSH-paired version",
+			officialPanelHint: "Check whether the installed version meets the minimum requirement, and install or enable the official plugin when needed.",
+			officialExpectedVersion: "Catalog target version",
 			officialInstalledVersion: "Installed version",
 			officialStatus: "Status",
 			officialStatusNotInstalled: "Not installed",
 			officialStatusDisabled: "Installed, disabled",
-			officialStatusMismatch: "Version mismatch",
 			officialStatusPending: "Enabled, waiting for activation",
 			officialStatusRunning: "Running",
-			officialActionInstall: "Install paired version",
-			officialActionUpdate: "Update to paired version",
+			officialActionInstall: "Install catalog target",
+			officialActionUpdate: "Update to catalog target",
 			officialActionEnable: "Enable",
 			officialActionActivate: "Reactivate",
 			officialActionRefresh: "Check again",
@@ -595,9 +593,9 @@ window.__ModuleLoader__.load({
 			officialCheckedUnknownError: "unknown error",
 			installGuideOpen: "Installation guide",
 			installGuideTitle: "Install the official Side chat plugin",
-			installGuideIntro: "This enhancement depends on the official Side chat plugin. Follow these steps to install, enable, or update it to the version paired with this DSH build.",
+			installGuideIntro: "This enhancement depends on the official Side chat plugin. Follow these steps to install, enable, or update it to a supported version.",
 			installGuideStepInstall: "Install, enable, or update the official plugin",
-			installGuideStepInstallDetail: "Use the button beside this step to install the paired version, enable an installed copy, or update an older version.",
+			installGuideStepInstallDetail: "Use the button beside this step to install the catalog target, enable an installed copy, or update a version below the minimum requirement.",
 			installGuideStepActivate: "Wait for the plugin to activate",
 			installGuideStepActivateDetail: "The official plugin is detected automatically after installation. If it is still inactive, restart DSH and click “Check again”.",
 			installGuideManual: "Automatic installation unavailable? Open Plugins, find the official Side chat plugin (@deepseek-ai/dsh-client-ui-sidechat), then install and enable it manually.",
@@ -620,7 +618,7 @@ window.__ModuleLoader__.load({
 			newTabAction: "New tab",
 			openSideChatAction: "Open side conversation",
 			installPromptDisabled: "The official Side chat plugin is installed but disabled; it needs to be enabled",
-			installPromptOutdated: "The official Side chat plugin version does not match; it needs an update",
+			installPromptOutdated: "The official Side chat plugin is below the minimum supported version; it needs an update",
 			installPromptPending: "The official Side chat plugin is enabled but not active yet",
 			installGuideEnableTitle: "Enable the official Side chat plugin",
 			installGuideUpdateTitle: "Update the official Side chat plugin",
@@ -641,17 +639,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "インストール済みで有効です。表示されない場合は DSH を再起動してください",
 				installActivationTimeout: "インストール／有効化は完了しましたが、公式プラグインが有効になりませんでした。DSH を再起動して再試行してください",
 				officialPanelTitle: "公式のサイド会話プラグイン",
-				officialPanelHint: "インストール済みのバージョンが現在の DSH ビルドと一致するかを確認し、カタログの対応バージョンをインストールします。",
-				officialExpectedVersion: "DSH の対応バージョン",
+				officialPanelHint: "インストール済みのバージョンが最低要件を満たしているかを確認し、必要に応じて公式プラグインをインストールまたは有効化します。",
+				officialExpectedVersion: "カタログの対象バージョン",
 				officialInstalledVersion: "インストール済みバージョン",
 				officialStatus: "ステータス",
 				officialStatusNotInstalled: "未インストール",
 				officialStatusDisabled: "インストール済み、無効",
-				officialStatusMismatch: "バージョン不一致",
 				officialStatusPending: "有効、有効化を待機中",
 				officialStatusRunning: "実行中",
-				officialActionInstall: "対応バージョンをインストール",
-				officialActionUpdate: "対応バージョンに更新",
+				officialActionInstall: "カタログの対象バージョンをインストール",
+				officialActionUpdate: "カタログの対象バージョンに更新",
 				officialActionEnable: "有効にする",
 				officialActionActivate: "再度有効化",
 				officialActionRefresh: "再確認",
@@ -667,9 +664,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "不明なエラー",
 				installGuideOpen: "インストールガイド",
 				installGuideTitle: "公式 Side chat プラグインをインストール",
-				installGuideIntro: "この拡張を使うには公式 Side chat プラグインが必要です。次の手順でインストール、有効化、またはこの DSH ビルド対応版への更新を行ってください。",
+				installGuideIntro: "この拡張を使うには公式 Side chat プラグインが必要です。次の手順でインストール、有効化、または対応バージョンへの更新を行ってください。",
 				installGuideStepInstall: "公式プラグインをインストール、有効化、または更新",
-				installGuideStepInstallDetail: "この手順の右側にあるボタンで、対応バージョンのインストール、有効化、または更新を行えます。",
+				installGuideStepInstallDetail: "この手順の右側にあるボタンで、カタログの対象バージョンのインストール、有効化、または最低要件を下回るバージョンの更新を行えます。",
 				installGuideStepActivate: "プラグインの有効化を待つ",
 				installGuideStepActivateDetail: "インストール後、公式プラグインは自動的に検出されます。有効にならない場合は DSH を再起動してから「再確認」を押してください。",
 				installGuideManual: "自動インストールを利用できない場合は、Plugins を開いて公式 Side chat プラグイン（@deepseek-ai/dsh-client-ui-sidechat）を検索し、手動でインストールして有効化してください。",
@@ -692,7 +689,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "新しいタブ",
 				openSideChatAction: "サイド会話を開く",
 				installPromptDisabled: "公式 Side chat プラグインはインストールされていますが無効です。有効化してください",
-				installPromptOutdated: "公式 Side chat プラグインのバージョンが一致しません。更新してください",
+				installPromptOutdated: "公式 Side chat プラグインのバージョンが最低要件を下回っています。更新してください",
 				installPromptPending: "公式 Side chat プラグインは有効ですが、まだアクティブではありません",
 				installGuideEnableTitle: "公式 Side chat プラグインを有効化",
 				installGuideUpdateTitle: "公式 Side chat プラグインを更新",
@@ -709,17 +706,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "Instalado y activado; reinicia DSH si no aparece",
 				installActivationTimeout: "Instalado/activado, pero el plugin oficial no se activó; reinicia DSH e inténtalo de nuevo",
 				officialPanelTitle: "Plugin oficial de conversaciones laterales",
-				officialPanelHint: "Comprueba si la versión instalada coincide con esta compilación de DSH e instala la versión correspondiente del catálogo.",
-				officialExpectedVersion: "Versión correspondiente de DSH",
+				officialPanelHint: "Comprueba si la versión instalada cumple el requisito mínimo e instala o activa el plugin oficial cuando sea necesario.",
+				officialExpectedVersion: "Versión de destino del catálogo",
 				officialInstalledVersion: "Versión instalada",
 				officialStatus: "Estado",
 				officialStatusNotInstalled: "No instalado",
 				officialStatusDisabled: "Instalado, desactivado",
-				officialStatusMismatch: "Versión no coincidente",
 				officialStatusPending: "Activado, esperando activación",
 				officialStatusRunning: "En ejecución",
-				officialActionInstall: "Instalar versión correspondiente",
-				officialActionUpdate: "Actualizar a la versión correspondiente",
+				officialActionInstall: "Instalar versión del catálogo",
+				officialActionUpdate: "Actualizar a la versión del catálogo",
 				officialActionEnable: "Activar",
 				officialActionActivate: "Reactivar",
 				officialActionRefresh: "Comprobar de nuevo",
@@ -735,9 +731,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "error desconocido",
 				installGuideOpen: "Guía de instalación",
 				installGuideTitle: "Instalar el plugin oficial de conversaciones laterales",
-				installGuideIntro: "Esta mejora necesita el plugin oficial de conversaciones laterales. Sigue estos pasos para instalarlo, activarlo o actualizarlo a la versión emparejada con esta compilación de DSH.",
+				installGuideIntro: "Esta mejora necesita el plugin oficial de conversaciones laterales. Sigue estos pasos para instalarlo, activarlo o actualizarlo a una versión compatible.",
 				installGuideStepInstall: "Instala, activa o actualiza el plugin oficial",
-				installGuideStepInstallDetail: "Usa el botón junto a este paso para instalar la versión correspondiente, activar una copia instalada o actualizar una versión anterior.",
+				installGuideStepInstallDetail: "Usa el botón junto a este paso para instalar la versión de destino del catálogo, activar una copia instalada o actualizar una versión por debajo del requisito mínimo.",
 				installGuideStepActivate: "Espera a que se active el plugin",
 				installGuideStepActivateDetail: "El plugin oficial se detecta automáticamente tras la instalación. Si sigue inactivo, reinicia DSH y pulsa «Comprobar de nuevo».",
 				installGuideManual: "¿La instalación automática no está disponible? Abre Plugins, busca el plugin oficial de conversaciones laterales (@deepseek-ai/dsh-client-ui-sidechat) e instálalo y actívalo manualmente.",
@@ -760,7 +756,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "Nueva pestaña",
 				openSideChatAction: "Abrir conversación lateral",
 				installPromptDisabled: "El plugin oficial de conversaciones laterales está instalado pero desactivado; hay que habilitarlo",
-				installPromptOutdated: "La versión del plugin oficial de conversaciones laterales no coincide; hay que actualizarlo",
+				installPromptOutdated: "La versión del plugin oficial de conversaciones laterales está por debajo del mínimo admitido; es necesario actualizarlo",
 				installPromptPending: "El plugin oficial de conversaciones laterales está habilitado pero aún no está activo",
 				installGuideEnableTitle: "Habilitar el plugin oficial de conversaciones laterales",
 				installGuideUpdateTitle: "Actualizar el plugin oficial de conversaciones laterales",
@@ -777,17 +773,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "Installé et activé ; redémarrez DSH s’il n’apparaît pas",
 				installActivationTimeout: "Installé/activé, mais le plugin officiel ne s’est pas activé ; redémarrez DSH et réessayez",
 				officialPanelTitle: "Plugin officiel des conversations latérales",
-				officialPanelHint: "Vérifiez si la version installée correspond à cette version de DSH et installez la version associée du catalogue.",
-				officialExpectedVersion: "Version associée à DSH",
+				officialPanelHint: "Vérifiez si la version installée respecte le minimum requis, puis installez ou activez le plugin officiel si nécessaire.",
+				officialExpectedVersion: "Version cible du catalogue",
 				officialInstalledVersion: "Version installée",
 				officialStatus: "État",
 				officialStatusNotInstalled: "Non installé",
 				officialStatusDisabled: "Installé, désactivé",
-				officialStatusMismatch: "Version incompatible",
 				officialStatusPending: "Activé, en attente d’activation",
 				officialStatusRunning: "En cours d’exécution",
-				officialActionInstall: "Installer la version associée",
-				officialActionUpdate: "Mettre à jour vers la version associée",
+				officialActionInstall: "Installer la version cible du catalogue",
+				officialActionUpdate: "Mettre à jour vers la version cible du catalogue",
 				officialActionEnable: "Activer",
 				officialActionActivate: "Réactiver",
 				officialActionRefresh: "Vérifier à nouveau",
@@ -803,9 +798,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "erreur inconnue",
 				installGuideOpen: "Guide d’installation",
 				installGuideTitle: "Installer le plugin officiel des conversations latérales",
-				installGuideIntro: "Cette amélioration nécessite le plugin officiel des conversations latérales. Suivez ces étapes pour l’installer, l’activer ou le mettre à jour vers la version associée à cette version de DSH.",
+				installGuideIntro: "Cette amélioration nécessite le plugin officiel des conversations latérales. Suivez ces étapes pour l’installer, l’activer ou le mettre à jour vers une version prise en charge.",
 				installGuideStepInstall: "Installer, activer ou mettre à jour le plugin officiel",
-				installGuideStepInstallDetail: "Utilisez le bouton à côté de cette étape pour installer la version associée, activer une copie installée ou mettre à jour une version plus ancienne.",
+				installGuideStepInstallDetail: "Utilisez le bouton à côté de cette étape pour installer la version cible du catalogue, activer une copie installée ou mettre à jour une version inférieure au minimum requis.",
 				installGuideStepActivate: "Attendre l’activation du plugin",
 				installGuideStepActivateDetail: "Le plugin officiel est détecté automatiquement après l’installation. S’il reste inactif, redémarrez DSH puis cliquez sur « Vérifier à nouveau ».",
 				installGuideManual: "L’installation automatique n’est pas disponible ? Ouvrez Plugins, recherchez le plugin officiel des conversations latérales (@deepseek-ai/dsh-client-ui-sidechat), puis installez-le et activez-le manuellement.",
@@ -828,7 +823,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "Nouvel onglet",
 				openSideChatAction: "Ouvrir la conversation latérale",
 				installPromptDisabled: "Le plugin officiel des conversations latérales est installé mais désactivé ; il faut l’activer",
-				installPromptOutdated: "La version du plugin officiel des conversations latérales ne correspond pas ; il faut le mettre à jour",
+				installPromptOutdated: "La version du plugin officiel des conversations latérales est inférieure au minimum requis ; il faut le mettre à jour",
 				installPromptPending: "Le plugin officiel des conversations latérales est activé mais pas encore actif",
 				installGuideEnableTitle: "Activer le plugin officiel des conversations latérales",
 				installGuideUpdateTitle: "Mettre à jour le plugin officiel des conversations latérales",
@@ -845,17 +840,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "Installiert und aktiviert; starte DSH neu, falls es nicht erscheint",
 				installActivationTimeout: "Installiert/aktiviert, aber das offizielle Plugin wurde nicht aktiv; starte DSH neu und versuche es erneut",
 				officialPanelTitle: "Offizielles Seitengespräche-Plugin",
-				officialPanelHint: "Prüfe, ob die installierte Version zu diesem DSH-Build passt, und installiere die passende Katalogversion.",
-				officialExpectedVersion: "Passende DSH-Version",
+				officialPanelHint: "Prüfe, ob die installierte Version die Mindestanforderung erfüllt, und installiere oder aktiviere das offizielle Plugin bei Bedarf.",
+				officialExpectedVersion: "Katalogzielversion",
 				officialInstalledVersion: "Installierte Version",
 				officialStatus: "Status",
 				officialStatusNotInstalled: "Nicht installiert",
 				officialStatusDisabled: "Installiert, deaktiviert",
-				officialStatusMismatch: "Versionskonflikt",
 				officialStatusPending: "Aktiviert, wartet auf Aktivierung",
 				officialStatusRunning: "Wird ausgeführt",
-				officialActionInstall: "Passende Version installieren",
-				officialActionUpdate: "Auf passende Version aktualisieren",
+				officialActionInstall: "Katalogzielversion installieren",
+				officialActionUpdate: "Auf Katalogzielversion aktualisieren",
 				officialActionEnable: "Aktivieren",
 				officialActionActivate: "Erneut aktivieren",
 				officialActionRefresh: "Erneut prüfen",
@@ -871,9 +865,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "unbekannter Fehler",
 				installGuideOpen: "Installationsanleitung",
 				installGuideTitle: "Offizielles Seitengespräche-Plugin installieren",
-				installGuideIntro: "Diese Erweiterung benötigt das offizielle Seitengespräche-Plugin. Befolge diese Schritte, um es zu installieren, zu aktivieren oder auf die Version zu aktualisieren, die zu diesem DSH-Build gehört.",
+				installGuideIntro: "Diese Erweiterung benötigt das offizielle Seitengespräche-Plugin. Befolge diese Schritte, um es zu installieren, zu aktivieren oder auf eine unterstützte Version zu aktualisieren.",
 				installGuideStepInstall: "Offizielles Plugin installieren, aktivieren oder aktualisieren",
-				installGuideStepInstallDetail: "Nutze die Schaltfläche neben diesem Schritt, um die passende Version zu installieren, eine installierte Kopie zu aktivieren oder eine ältere Version zu aktualisieren.",
+				installGuideStepInstallDetail: "Nutze die Schaltfläche neben diesem Schritt, um die Katalogzielversion zu installieren, eine installierte Kopie zu aktivieren oder eine Version unter der Mindestanforderung zu aktualisieren.",
 				installGuideStepActivate: "Auf die Aktivierung des Plugins warten",
 				installGuideStepActivateDetail: "Das offizielle Plugin wird nach der Installation automatisch erkannt. Wenn es immer noch inaktiv ist, starte DSH neu und klicke auf „Erneut prüfen“.",
 				installGuideManual: "Automatische Installation nicht verfügbar? Öffne Plugins, suche das offizielle Seitengespräche-Plugin (@deepseek-ai/dsh-client-ui-sidechat) und installiere und aktiviere es manuell.",
@@ -896,7 +890,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "Neuer Tab",
 				openSideChatAction: "Seitengespräch öffnen",
 				installPromptDisabled: "Das offizielle Seitengespräche-Plugin ist installiert, aber deaktiviert; es muss aktiviert werden",
-				installPromptOutdated: "Die Version des offiziellen Seitengespräche-Plugins stimmt nicht überein; es muss aktualisiert werden",
+				installPromptOutdated: "Die Version des offiziellen Seitengespräche-Plugins liegt unter der mindestens unterstützten Version; sie muss aktualisiert werden",
 				installPromptPending: "Das offizielle Seitengespräche-Plugin ist aktiviert, aber noch nicht aktiv",
 				installGuideEnableTitle: "Offizielles Seitengespräche-Plugin aktivieren",
 				installGuideUpdateTitle: "Offizielles Seitengespräche-Plugin aktualisieren",
@@ -913,17 +907,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "Установлен и включён; перезапустите DSH, если он не появился",
 				installActivationTimeout: "Установлен/включён, но официальный плагин не активировался; перезапустите DSH и повторите попытку",
 				officialPanelTitle: "Официальный плагин боковых разговоров",
-				officialPanelHint: "Проверьте, соответствует ли установленная версия этой сборке DSH, и установите соответствующую версию из каталога.",
-				officialExpectedVersion: "Версия, соответствующая DSH",
+				officialPanelHint: "Проверьте, соответствует ли установленная версия минимальным требованиям, и при необходимости установите или включите официальный плагин.",
+				officialExpectedVersion: "Целевая версия из каталога",
 				officialInstalledVersion: "Установленная версия",
 				officialStatus: "Состояние",
 				officialStatusNotInstalled: "Не установлен",
 				officialStatusDisabled: "Установлен, отключён",
-				officialStatusMismatch: "Несовпадение версий",
 				officialStatusPending: "Включён, ожидает активации",
 				officialStatusRunning: "Работает",
-				officialActionInstall: "Установить соответствующую версию",
-				officialActionUpdate: "Обновить до соответствующей версии",
+				officialActionInstall: "Установить версию из каталога",
+				officialActionUpdate: "Обновить до версии из каталога",
 				officialActionEnable: "Включить",
 				officialActionActivate: "Активировать снова",
 				officialActionRefresh: "Проверить снова",
@@ -939,9 +932,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "неизвестная ошибка",
 				installGuideOpen: "Руководство по установке",
 				installGuideTitle: "Установить официальный плагин боковых разговоров",
-				installGuideIntro: "Для этого улучшения нужен официальный плагин боковых разговоров. Выполните следующие шаги, чтобы установить, включить или обновить его до версии, соответствующей этой сборке DSH.",
+				installGuideIntro: "Для этого улучшения нужен официальный плагин боковых разговоров. Выполните следующие шаги, чтобы установить, включить или обновить его до поддерживаемой версии.",
 				installGuideStepInstall: "Установите, включите или обновите официальный плагин",
-				installGuideStepInstallDetail: "Кнопка справа от этого шага устанавливает соответствующую версию, включает установленную копию или обновляет старую версию.",
+				installGuideStepInstallDetail: "Кнопка справа от этого шага устанавливает целевую версию из каталога, включает установленную копию или обновляет версию ниже минимальных требований.",
 				installGuideStepActivate: "Дождитесь активации плагина",
 				installGuideStepActivateDetail: "Официальный плагин обнаруживается автоматически после установки. Если он всё ещё неактивен, перезапустите DSH и нажмите «Проверить снова».",
 				installGuideManual: "Автоматическая установка недоступна? Откройте Plugins, найдите официальный плагин боковых разговоров (@deepseek-ai/dsh-client-ui-sidechat) и установите и включите его вручную.",
@@ -964,7 +957,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "Новая вкладка",
 				openSideChatAction: "Открыть боковой разговор",
 				installPromptDisabled: "Официальный плагин боковых разговоров установлен, но отключён; его нужно включить",
-				installPromptOutdated: "Версия официального плагина боковых разговоров не совпадает; его нужно обновить",
+				installPromptOutdated: "Версия официального плагина боковых разговоров ниже минимально поддерживаемой; его нужно обновить",
 				installPromptPending: "Официальный плагин боковых разговоров включён, но ещё не активен",
 				installGuideEnableTitle: "Включить официальный плагин боковых разговоров",
 				installGuideUpdateTitle: "Обновить официальный плагин боковых разговоров",
@@ -981,17 +974,16 @@ window.__ModuleLoader__.load({
 				installAlreadyEnabled: "Instalado e ativado; reinicie o DSH se não aparecer",
 				installActivationTimeout: "Instalado/ativado, mas o plugin oficial não foi ativado; reinicie o DSH e tente novamente",
 				officialPanelTitle: "Plugin oficial de conversas laterais",
-				officialPanelHint: "Verifique se a versão instalada corresponde a esta compilação do DSH e instale a versão correspondente do catálogo.",
-				officialExpectedVersion: "Versão correspondente do DSH",
+				officialPanelHint: "Verifique se a versão instalada atende ao requisito mínimo e instale ou ative o plugin oficial quando necessário.",
+				officialExpectedVersion: "Versão alvo do catálogo",
 				officialInstalledVersion: "Versão instalada",
 				officialStatus: "Status",
 				officialStatusNotInstalled: "Não instalado",
 				officialStatusDisabled: "Instalado, desativado",
-				officialStatusMismatch: "Versão incompatível",
 				officialStatusPending: "Ativado, aguardando ativação",
 				officialStatusRunning: "Em execução",
-				officialActionInstall: "Instalar versão correspondente",
-				officialActionUpdate: "Atualizar para a versão correspondente",
+				officialActionInstall: "Instalar versão do catálogo",
+				officialActionUpdate: "Atualizar para a versão do catálogo",
 				officialActionEnable: "Ativar",
 				officialActionActivate: "Reativar",
 				officialActionRefresh: "Verificar novamente",
@@ -1007,9 +999,9 @@ window.__ModuleLoader__.load({
 				officialCheckedUnknownError: "erro desconhecido",
 				installGuideOpen: "Guia de instalação",
 				installGuideTitle: "Instalar o plugin oficial de conversas laterais",
-				installGuideIntro: "Esta melhoria precisa do plugin oficial de conversas laterais. Siga estes passos para instalá-lo, ativá-lo ou atualizá-lo para a versão pareada com esta compilação do DSH.",
+				installGuideIntro: "Esta melhoria precisa do plugin oficial de conversas laterais. Siga estes passos para instalá-lo, ativá-lo ou atualizá-lo para uma versão suportada.",
 				installGuideStepInstall: "Instale, ative ou atualize o plugin oficial",
-				installGuideStepInstallDetail: "Use o botão ao lado desta etapa para instalar a versão pareada, ativar uma cópia instalada ou atualizar uma versão antiga.",
+				installGuideStepInstallDetail: "Use o botão ao lado desta etapa para instalar a versão alvo do catálogo, ativar uma cópia instalada ou atualizar uma versão abaixo do requisito mínimo.",
 				installGuideStepActivate: "Aguarde a ativação do plugin",
 				installGuideStepActivateDetail: "O plugin oficial é detectado automaticamente após a instalação. Se continuar inativo, reinicie o DSH e clique em “Verificar novamente”.",
 				installGuideManual: "Instalação automática indisponível? Abra Plugins, procure o plugin oficial de conversas laterais (@deepseek-ai/dsh-client-ui-sidechat) e instale-o e ative-o manualmente.",
@@ -1032,7 +1024,7 @@ window.__ModuleLoader__.load({
 				newTabAction: "Nova guia",
 				openSideChatAction: "Abrir conversa lateral",
 				installPromptDisabled: "O plugin oficial de conversas laterais está instalado, mas desativado; é preciso ativá-lo",
-				installPromptOutdated: "A versão do plugin oficial de conversas laterais não corresponde; é preciso atualizá-lo",
+				installPromptOutdated: "A versão do plugin oficial de conversas laterais está abaixo do mínimo suportado; é preciso atualizá-lo",
 				installPromptPending: "O plugin oficial de conversas laterais está ativado, mas ainda não está ativo",
 				installGuideEnableTitle: "Ativar o plugin oficial de conversas laterais",
 				installGuideUpdateTitle: "Atualizar o plugin oficial de conversas laterais",
@@ -1412,35 +1404,6 @@ window.__ModuleLoader__.load({
 		/** Process-wide official-plugin availability store. */
 		const officialSideChat = new OfficialSideChatStore();
 		//#endregion
-		//#region src/client/install-guide/status-copy.ts
-		/**
-		* Status text for one official-plugin state.
-		* @param status - inspected official-plugin state.
-		* @param t - bundle translator.
-		* @returns localized status copy.
-		*/
-		function officialStatusText(status, t) {
-			if (!status.installed) return t("officialStatusNotInstalled");
-			if (status.version !== void 0 && !officialVersionAtLeast(status.version)) return t("officialStatusBelowMinimum");
-			if (!status.inSync) return t("officialStatusMismatch");
-			if (!status.enabled) return t("officialStatusDisabled");
-			if (!status.active) return t("officialStatusPending");
-			return t("officialStatusRunning");
-		}
-		/**
-		* Action label for the one stateful change the panel can perform.
-		* @param status - inspected official-plugin state.
-		* @param t - bundle translator.
-		* @returns localized action copy.
-		*/
-		function officialActionText(status, t) {
-			if (!status.installed) return t("officialActionInstall");
-			if (!status.inSync) return t("officialActionUpdate");
-			if (!status.enabled) return t("officialActionEnable");
-			if (!status.active) return t("officialActionActivate");
-			return t("officialStatusRunning");
-		}
-		//#endregion
 		//#region src/client/official-sidechat-remote.ts
 		/**
 		* Whether the official Side chat Remote is available on this context.
@@ -1472,12 +1435,22 @@ window.__ModuleLoader__.load({
 			clearActivationTimer();
 		}
 		/**
+		* Whether the installed official plugin satisfies this enhancement's minimum
+		* contract. Newer versions are supported even when the catalog target is older;
+		* matching the catalog is only an installation concern.
+		* @param status - inspected official-plugin state.
+		* @returns true when the installed version is known and at least the minimum.
+		*/
+		function officialSideChatMeetsMinimum(status) {
+			return status.version !== void 0 && officialVersionAtLeast(status.version, status.minimum);
+		}
+		/**
 		* Whether the official plugin is enabled, active, in sync and supported.
 		* @param status - inspected official-plugin state.
 		* @returns true only for a healthy, supported plugin.
 		*/
 		function officialSideChatReady(status) {
-			return status.installed && status.active && status.enabled && status.inSync && status.version !== void 0 && officialVersionAtLeast(status.version) && officialVersionAtLeast(status.expected);
+			return status.installed && status.active && status.enabled && officialSideChatMeetsMinimum(status);
 		}
 		/** Render the human-readable part of a plugin-manager or Remote failure. */
 		function managementErrorText(t, error) {
@@ -1512,8 +1485,7 @@ window.__ModuleLoader__.load({
 				enabled: false,
 				active,
 				expected: OFFICIAL_VERSION,
-				minimum: OFFICIAL_MIN_VERSION,
-				inSync: false
+				minimum: OFFICIAL_MIN_VERSION
 			};
 			try {
 				const listed = await manager.listBundles({ names: [OFFICIAL_PACKAGE] });
@@ -1524,7 +1496,6 @@ window.__ModuleLoader__.load({
 					active,
 					expected: OFFICIAL_VERSION,
 					minimum: OFFICIAL_MIN_VERSION,
-					inSync: false,
 					error: managementErrorText(t, listed.error)
 				};
 				const bundle = listed.value.find((entry) => entry.name === OFFICIAL_PACKAGE);
@@ -1538,8 +1509,7 @@ window.__ModuleLoader__.load({
 					active,
 					...version === void 0 ? {} : { version },
 					expected,
-					minimum: OFFICIAL_MIN_VERSION,
-					inSync: installed && version === expected
+					minimum: OFFICIAL_MIN_VERSION
 				};
 			} catch (error) {
 				return {
@@ -1549,7 +1519,6 @@ window.__ModuleLoader__.load({
 					active,
 					expected: OFFICIAL_VERSION,
 					minimum: OFFICIAL_MIN_VERSION,
-					inSync: false,
 					error: error instanceof Error ? error.message : String(error)
 				};
 			}
@@ -1592,16 +1561,17 @@ window.__ModuleLoader__.load({
 				if (!listed.ok) throw new Error(managementErrorText(t, listed.error));
 				const bundle = listed.value.find((entry) => entry.name === OFFICIAL_PACKAGE);
 				const expected = bundle?.installTarget?.version ?? OFFICIAL_VERSION;
-				if (!officialVersionAtLeast(expected)) {
+				const installed = bundle?.installed === true;
+				const installedSupported = installed && bundle.version !== void 0 && officialVersionAtLeast(bundle.version);
+				if ((!installed || !installedSupported) && !officialVersionAtLeast(expected)) {
 					const message = `${t("installBelowMinimum")} (>= ${OFFICIAL_MIN_VERSION})`;
 					officialSideChat.markFailed(message);
 					showInstallFeedback(message, void 0, "error");
 					return;
 				}
-				const versionMismatch = bundle?.installed === true && bundle.version !== void 0 && bundle.version !== expected;
 				let message;
 				let restart = false;
-				if (bundle?.installed === true && versionMismatch) {
+				if (installed && !installedSupported) {
 					const updated = await manager.updateBundle(OFFICIAL_PACKAGE, expected, void 0);
 					if (!updated.ok) throw new Error(managementErrorText(t, updated.error));
 					if (updated.value.step !== "install") {
@@ -1610,7 +1580,7 @@ window.__ModuleLoader__.load({
 					}
 					restart = assertApplied(updated.value.result, t("installFailed"), t);
 					message = restart ? t("installRestart") : t("installSuccess");
-				} else if (bundle?.installed !== true) {
+				} else if (!installed) {
 					const spec = installSpecOf(bundle, expected);
 					const result = await manager.installBundle(spec, {
 						expected: {
@@ -1645,6 +1615,34 @@ window.__ModuleLoader__.load({
 				showInstallFeedback(t("installFailed"), void 0, "error");
 				ctx.logger?.warn(`side-chat: official plugin installation failed (${message})`);
 			}
+		}
+		//#endregion
+		//#region src/client/install-guide/status-copy.ts
+		/**
+		* Status text for one official-plugin state.
+		* @param status - inspected official-plugin state.
+		* @param t - bundle translator.
+		* @returns localized status copy.
+		*/
+		function officialStatusText(status, t) {
+			if (!status.installed) return t("officialStatusNotInstalled");
+			if (!officialSideChatMeetsMinimum(status)) return t("officialStatusBelowMinimum");
+			if (!status.enabled) return t("officialStatusDisabled");
+			if (!status.active) return t("officialStatusPending");
+			return t("officialStatusRunning");
+		}
+		/**
+		* Action label for the one stateful change the panel can perform.
+		* @param status - inspected official-plugin state.
+		* @param t - bundle translator.
+		* @returns localized action copy.
+		*/
+		function officialActionText(status, t) {
+			if (!status.installed) return t("officialActionInstall");
+			if (!officialSideChatMeetsMinimum(status)) return t("officialActionUpdate");
+			if (!status.enabled) return t("officialActionEnable");
+			if (!status.active) return t("officialActionActivate");
+			return t("officialStatusRunning");
 		}
 		//#endregion
 		//#region src/client/install-guide/use-official-side-chat-status.ts
@@ -1751,6 +1749,7 @@ window.__ModuleLoader__.load({
 			const unavailable = status?.manager === false || status?.error !== void 0 || error !== null;
 			const settled = status !== null && officialSideChatReady(status);
 			const targetSupported = status === null || officialVersionAtLeast(status.expected);
+			const targetBlocked = status !== null && (!status.installed || !officialSideChatMeetsMinimum(status)) && !targetSupported;
 			return {
 				status,
 				error,
@@ -1759,10 +1758,10 @@ window.__ModuleLoader__.load({
 				checkResult,
 				unavailable,
 				settled,
-				targetSupported,
-				actionLabel: busy ? t("installInstalling") : status === null ? t("officialChecking") : unavailable ? t("officialManagerUnavailable") : targetSupported ? officialActionText(status, t) : t("officialStatusTargetBelowMinimum"),
-				canAct: !busy && status !== null && !unavailable && targetSupported && !settled,
-				canCheck: !checking && !busy && status !== null && status.installed && status.enabled && status.inSync,
+				targetBlocked,
+				actionLabel: busy ? t("installInstalling") : status === null ? t("officialChecking") : unavailable ? t("officialManagerUnavailable") : !targetBlocked ? officialActionText(status, t) : t("officialStatusTargetBelowMinimum"),
+				canAct: !busy && status !== null && !unavailable && !targetBlocked && !settled,
+				canCheck: !checking && !busy && status !== null && status.installed && status.enabled && officialSideChatMeetsMinimum(status),
 				refresh,
 				runCheck,
 				runAction
@@ -1944,7 +1943,7 @@ window.__ModuleLoader__.load({
 		*/
 		function guideHeading(status, t) {
 			if (status === null || !status.installed) return t("installGuideTitle");
-			if (status.version !== void 0 && !officialVersionAtLeast(status.version) || !status.inSync) return t("installGuideUpdateTitle");
+			if (!officialSideChatMeetsMinimum(status)) return t("installGuideUpdateTitle");
 			if (!status.enabled) return t("installGuideEnableTitle");
 			if (!status.active) return t("installGuideActivateTitle");
 			return t("installGuideReadyTitle");
@@ -1958,7 +1957,7 @@ window.__ModuleLoader__.load({
 		*/
 		function OfficialSideChatGuide({ ctx, t }) {
 			const open = (0, react.useSyncExternalStore)(officialSideChatGuide.subscribe, officialSideChatGuide.getSnapshot);
-			const { status, error, busy, checking, checkResult, unavailable, settled, targetSupported, actionLabel, canAct, canCheck, runCheck, runAction } = useOfficialSideChatStatus(ctx, t, open);
+			const { status, error, busy, checking, checkResult, unavailable, settled, targetBlocked, actionLabel, canAct, canCheck, runCheck, runAction } = useOfficialSideChatStatus(ctx, t, open);
 			const close = (0, react.useCallback)(() => {
 				officialSideChatGuide.close();
 			}, []);
@@ -1987,9 +1986,9 @@ window.__ModuleLoader__.load({
 								": ",
 								status.version ?? t("officialStatusNotInstalled"),
 								" · ",
-								t("officialExpectedVersion"),
+								t("officialMinimumVersion"),
 								": ",
-								status.expected
+								status.minimum
 							]
 						})]
 					})]
@@ -2127,7 +2126,7 @@ window.__ModuleLoader__.load({
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("details", {
 						className: guide_module_css_default.manual,
-						open: unavailable || !targetSupported,
+						open: unavailable || targetBlocked,
 						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("summary", {
 							className: guide_module_css_default.manualSummary,
 							children: t("installGuideManualToggle")
@@ -2215,7 +2214,7 @@ window.__ModuleLoader__.load({
 			if (!status.manager) return status.active ? null : "manager-unavailable";
 			if (status.error !== void 0) return null;
 			if (!status.installed) return "missing";
-			if (status.version !== void 0 && !officialVersionAtLeast(status.version) || !status.inSync) return "outdated";
+			if (!officialSideChatMeetsMinimum(status)) return "outdated";
 			if (!status.enabled) return "disabled";
 			if (!status.active) return "pending";
 			return null;

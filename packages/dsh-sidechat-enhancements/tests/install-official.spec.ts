@@ -112,12 +112,12 @@ describe('installOfficialSideChat', () => {
     expect(officialSideChat.getSnapshot()).toMatchObject({ status: 'failed', error: 'registry mismatch' })
   })
 
-  it('updates an installed bundle whose version is not the catalog version', async () => {
+  it('updates an installed bundle below the supported minimum', async () => {
     const installBundle = vi.fn()
     const updateBundle = vi.fn(async (_name: string, _version: string) => ({
       ok: true as const,
       value: {
-        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        from: '0.3.0-rc.1', to: OFFICIAL_VERSION, step: 'install' as const,
         result: { application: 'applied' as const },
       },
     }))
@@ -145,7 +145,7 @@ describe('installOfficialSideChat', () => {
     const updateBundle = vi.fn(async () => ({
       ok: true as const,
       value: {
-        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'remove' as const,
+        from: '0.3.0-rc.1', to: OFFICIAL_VERSION, step: 'remove' as const,
         result: { application: 'failed' as const, error: { code: 'bundle-in-use', diagnostic: 'official bundle is still active' } },
       },
     }))
@@ -153,7 +153,7 @@ describe('installOfficialSideChat', () => {
       listBundles: async () => ({
         ok: true as const,
         value: [{
-          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.1',
           installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
         }],
       }),
@@ -171,7 +171,7 @@ describe('installOfficialSideChat', () => {
     const updateBundle = vi.fn(async () => ({
       ok: true as const,
       value: {
-        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        from: '0.3.0-rc.1', to: OFFICIAL_VERSION, step: 'install' as const,
         result: { application: 'failed' as const, error: { code: 'operation-error', diagnostic: 'registry unavailable' } },
         restore: { application: 'applied' as const },
       },
@@ -180,7 +180,7 @@ describe('installOfficialSideChat', () => {
       listBundles: async () => ({
         ok: true as const,
         value: [{
-          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.1',
           installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
         }],
       }),
@@ -197,7 +197,7 @@ describe('installOfficialSideChat', () => {
     const updateBundle = vi.fn(async () => ({
       ok: true as const,
       value: {
-        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        from: '0.3.0-rc.1', to: OFFICIAL_VERSION, step: 'install' as const,
         result: { application: 'restart-required' as const, restartReason: 'no-hmr' },
       },
     }))
@@ -205,7 +205,7 @@ describe('installOfficialSideChat', () => {
       listBundles: async () => ({
         ok: true as const,
         value: [{
-          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.1',
           installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
         }],
       }),
@@ -226,7 +226,7 @@ describe('installOfficialSideChat', () => {
       listBundles: async () => ({
         ok: true as const,
         value: [{
-          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.1',
           installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
         }],
       }),
@@ -256,15 +256,59 @@ describe('installOfficialSideChat', () => {
     }))
     expect(status).toMatchObject({
       manager: true, installed: true, enabled: true, active: false,
-      version: OFFICIAL_VERSION, expected: OFFICIAL_VERSION, inSync: true,
+      version: OFFICIAL_VERSION, expected: OFFICIAL_VERSION,
     })
+  })
+
+  it('does not replace a newer installed version with an older catalog target', async () => {
+    const installBundle = vi.fn()
+    const updateBundle = vi.fn()
+    const setBundleEnabled = vi.fn(async () => ({ ok: true as const, value: { application: 'applied' as const } }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.4.0-alpha.1',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle,
+      updateBundle,
+      setBundleEnabled,
+    }), t, { force: true })
+    expect(updateBundle).not.toHaveBeenCalled()
+    expect(installBundle).not.toHaveBeenCalled()
+    expect(setBundleEnabled).toHaveBeenCalledExactlyOnceWith(OFFICIAL_PACKAGE, true)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+  })
+
+  it('enables a supported installed version even when the catalog target is below the minimum', async () => {
+    const installBundle = vi.fn()
+    const updateBundle = vi.fn()
+    const setBundleEnabled = vi.fn(async () => ({ ok: true as const, value: { application: 'applied' as const } }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: false, version: '0.4.0-alpha.1',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: '0.2.3-alpha.4' },
+        }],
+      }),
+      installBundle,
+      updateBundle,
+      setBundleEnabled,
+    }), t, { force: true })
+    expect(updateBundle).not.toHaveBeenCalled()
+    expect(installBundle).not.toHaveBeenCalled()
+    expect(setBundleEnabled).toHaveBeenCalledExactlyOnceWith(OFFICIAL_PACKAGE, true)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
   })
 
   it('enables an installed but disabled bundle without reinstalling', async () => {
     const installBundle = vi.fn()
     const setBundleEnabled = vi.fn(async () => ({ ok: true as const, value: {} }))
     await installOfficialSideChat(fakeClient({
-      listBundles: async () => ({ ok: true as const, value: [{ name: OFFICIAL_PACKAGE, installed: true, enabled: false }] }),
+      listBundles: async () => ({ ok: true as const, value: [{ name: OFFICIAL_PACKAGE, installed: true, enabled: false, version: OFFICIAL_VERSION }] }),
       installBundle,
       setBundleEnabled,
     }), t)
@@ -291,18 +335,18 @@ describe('installOfficialSideChat', () => {
 describe('official sidechat status copy', () => {
   const healthy: OfficialSideChatStatus = {
     manager: true, installed: true, enabled: true, active: true,
-    version: OFFICIAL_VERSION, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, inSync: true,
+    version: OFFICIAL_VERSION, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION,
   }
 
   it('maps each state to the matching status and action label', () => {
-    expect(officialStatusText({ ...healthy, installed: false, version: undefined, inSync: false }, t)).toBe('officialStatusNotInstalled')
-    expect(officialActionText({ ...healthy, installed: false, version: undefined, inSync: false }, t)).toBe('officialActionInstall')
+    expect(officialStatusText({ ...healthy, installed: false, version: undefined }, t)).toBe('officialStatusNotInstalled')
+    expect(officialActionText({ ...healthy, installed: false, version: undefined }, t)).toBe('officialActionInstall')
 
     expect(officialStatusText({ ...healthy, version: '0.2.3-alpha.4' }, t)).toBe('officialStatusBelowMinimum')
-    expect(officialActionText({ ...healthy, version: '0.2.3-alpha.4', inSync: false }, t)).toBe('officialActionUpdate')
+    expect(officialActionText({ ...healthy, version: '0.2.3-alpha.4' }, t)).toBe('officialActionUpdate')
 
-    expect(officialStatusText({ ...healthy, inSync: false }, t)).toBe('officialStatusMismatch')
-    expect(officialActionText({ ...healthy, inSync: false }, t)).toBe('officialActionUpdate')
+    expect(officialStatusText({ ...healthy, version: '0.4.0-alpha.1' }, t)).toBe('officialStatusRunning')
+    expect(officialActionText({ ...healthy, version: '0.4.0-alpha.1' }, t)).toBe('officialStatusRunning')
 
     expect(officialStatusText({ ...healthy, enabled: false }, t)).toBe('officialStatusDisabled')
     expect(officialActionText({ ...healthy, enabled: false }, t)).toBe('officialActionEnable')
@@ -316,9 +360,12 @@ describe('official sidechat status copy', () => {
 
   it('does not call the plugin ready while a required minimum is not satisfied', () => {
     expect(officialSideChatReady(healthy)).toBe(true)
+    expect(officialSideChatReady({
+      ...healthy, version: '0.4.0-alpha.1', expected: OFFICIAL_MIN_VERSION,
+    })).toBe(true)
     expect(officialSideChatReady({ ...healthy, active: false })).toBe(false)
     expect(officialSideChatReady({ ...healthy, enabled: false })).toBe(false)
-    expect(officialSideChatReady({ ...healthy, inSync: false })).toBe(false)
+    expect(officialSideChatReady({ ...healthy, version: undefined })).toBe(false)
     expect(officialSideChatReady({ ...healthy, version: '0.2.3-alpha.4' })).toBe(false)
     expect(officialSideChatReady({
       ...healthy, version: '0.2.3-alpha.4', expected: '0.2.3-alpha.4',

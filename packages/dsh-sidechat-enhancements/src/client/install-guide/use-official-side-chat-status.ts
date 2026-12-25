@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClientContext } from '../context.ts'
 import {
-  inspectOfficialSideChat, installOfficialSideChat, officialSideChatReady, type OfficialSideChatStatus,
+  inspectOfficialSideChat, installOfficialSideChat, officialSideChatMeetsMinimum,
+  officialSideChatReady, type OfficialSideChatStatus,
 } from './install.ts'
 import { officialActionText } from './status-copy.ts'
 import { officialSideChat, officialVersionAtLeast } from './state.ts'
@@ -27,7 +28,8 @@ export interface OfficialSideChatStatusController {
   readonly checkResult: 'success' | 'error' | null
   readonly unavailable: boolean
   readonly settled: boolean
-  readonly targetSupported: boolean
+  /** Installing or updating is required but the catalog target is below the minimum. */
+  readonly targetBlocked: boolean
   readonly actionLabel: string
   readonly canAct: boolean
   readonly canCheck: boolean
@@ -120,22 +122,24 @@ export function useOfficialSideChatStatus(
   const unavailable = status?.manager === false || status?.error !== undefined || error !== null
   const settled = status !== null && officialSideChatReady(status)
   const targetSupported = status === null || officialVersionAtLeast(status.expected)
+  const needsTarget = status !== null && (!status.installed || !officialSideChatMeetsMinimum(status))
+  const targetBlocked = needsTarget && !targetSupported
   const actionLabel = busy
     ? t('installInstalling')
     : status === null
       ? t('officialChecking')
-      : unavailable
-        ? t('officialManagerUnavailable')
-        : targetSupported
-          ? officialActionText(status, t)
-          : t('officialStatusTargetBelowMinimum')
-  const canAct = !busy && status !== null && !unavailable && targetSupported && !settled
+        : unavailable
+          ? t('officialManagerUnavailable')
+          : !targetBlocked
+            ? officialActionText(status, t)
+            : t('officialStatusTargetBelowMinimum')
+  const canAct = !busy && status !== null && !unavailable && !targetBlocked && !settled
   const canCheck = !checking && !busy
-    && status !== null && status.installed && status.enabled && status.inSync
+    && status !== null && status.installed && status.enabled && officialSideChatMeetsMinimum(status)
 
   return {
     status, error, busy, checking, checkResult,
-    unavailable, settled, targetSupported, actionLabel, canAct, canCheck,
+    unavailable, settled, targetBlocked, actionLabel, canAct, canCheck,
     refresh, runCheck, runAction,
   }
 }
