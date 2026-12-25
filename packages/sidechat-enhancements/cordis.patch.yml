@@ -1,8 +1,0 @@
-# Bundle patch layer for @monozx/dsh-sidechat-enhancements.
-#
-# The row mounts the package's Host half (`lib/index.js`); the Web runtime loads
-# the package's Client half (`lib/client.js`) as a Client bundle. No config is
-# accepted: the bundle only contributes browser UI.
-- insert:
-    - id: monozx-sidechat-enhancements
-      name: '@monozx/dsh-sidechat-enhancements'

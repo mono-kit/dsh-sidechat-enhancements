@@ -1,15 +1,60 @@
 # DSH enhancements
 
 A pnpm workspace of independent [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-plugin bundles. Every directory under `packages/` is its own npm package with its own
-version, build, DSH bundle patch and Host/Client entries. DSH's Plugins page sees and
-manages each plugin directly; the workspace root is private and is not a plugin.
+packages. The root is private and is not a plugin.
+
+## Layout
+
+| Directory | Contents |
+| --- | --- |
+| `packages/` | DSH plugin bundles. Each one has its own version, build, patch, Host/Client entries and can be installed, enabled, disabled and removed on its own. |
+| `libs/` | Publishable generic npm libraries. They are not DSH bundles and do not carry the `enhancement` name. |
+| `tools/` | Standalone npm tools/CLIs, independent of the DSH plugin packages. |
+| `scripts/`, `upstream-ledger/` | Private maintenance scripts, plus the shared ledger documentation and template. Ledger entries live inside each owning package under `upstream-ledger/`. |
 
 ## Packages
 
-- [sidechat-enhancements](packages/sidechat-enhancements/README.md) — automatic side-chat
-  titles, official Side chat installation guidance, tab-width and macOS Web shortcut
-  refinements.
+### Management
+
+- [dsh-enhancements](packages/dsh-enhancements/README.md) — control panel for the
+  repository's DSH plugin bundles. Open its Plugins detail page to see installed state
+  and install, enable, disable or remove each bundle through DSH's own Plugin Manager.
+  Its catalog lists real DSH plugin bundles, currently
+  `@monozx/dsh-sidechat-enhancements`.
+
+### Enhancement plug-ins
+
+- [dsh-sidechat-enhancements](packages/dsh-sidechat-enhancements/README.md) — one DSH
+  plugin bundle with several internal features: automatic side-chat titles, official
+  Side chat installation guidance and version status, wider right-sidebar tabs, and a
+  Web macOS shortcut migration.
+
+The bundle has **no `engines.dsh` declaration**. Inside its one Host/Client entry, each
+feature gets its own Cordis injection scope and capability probe: an incompatible
+Session title structure skips only the automatic titles; unavailable slot/remote APIs
+skip only the installation guide; a missing shortcut service skips only the shortcut
+migration. Users install, enable and remove it once as “Side chat enhancements”.
+
+Do not split internal features into separate DSH packages merely because they can fail
+independently. A feature becomes its own bundle only when users need to install or
+toggle that product capability independently.
+
+### Libraries
+
+- [@monozx/capability-kit](libs/capability-kit/README.md) — framework-agnostic capability
+  checks, guarded execution and missing-method helpers. It knows nothing about DSH.
+- [@monozx/dsh-compat](libs/dsh-compat/README.md) — DSH-shaped runtime compatibility
+  wrappers and a zero-config build helper. The unified plugin build wraps every named
+  `apply` export so feature source keeps using standard DSH APIs; no per-plugin wrapper
+  configuration is needed.
+
+### Tools
+
+- [@monozx/dsh-typegen](tools/dsh-typegen/README.md) — shared developer CLI that reads
+  one package's own `types.config.json` and generates its `types/`. It is developed in
+  TypeScript under `src/`; its executable entry is the separate built `lib/` output.
+  Shared dev-tool versions live in the pnpm `catalog:` at the workspace root, while
+  each plugin keeps its own `types.config.json`.
 
 ## Development
 
@@ -20,28 +65,36 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm install` | Install the workspace dependencies. |
 | `pnpm run typecheck` | Type-check every package. |
 | `pnpm test` | Run every package's tests. |
-| `pnpm run build` | Build every package. |
+| `pnpm run build` | Build the type generator, then every package. |
+| `pnpm run check:types` | Verify each package's generated `types/` matches its config. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
 | `pnpm upstream:status` | Show verified versions, package pins, and the published `@deepseek-ai/dsh` dist-tags. |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | Summarize changed upstream target packages and which ledger entries need review. |
 
-Target one package with pnpm's filter instead of the recursive defaults:
+Target one package with pnpm's filter:
 
 ```sh
 pnpm --filter @monozx/dsh-sidechat-enhancements run build
 ```
 
-Installing a plugin means installing its own package, for example:
+Install the side-chat enhancement plugin:
 
 ```sh
-dsh plugin --profile web add ./packages/sidechat-enhancements
+dsh plugin --profile web add ./packages/dsh-sidechat-enhancements
 ```
+
+Or install the manager bundle and use its Plugins detail page to install the others.
+The manager does not embed or depend on any enhancement bundle, so installing or
+removing it never changes an enhancement's lifecycle.
 
 ## Upstream gap ledger
 
-[upstream-ledger](upstream-ledger/README.md) records every workaround or feature gap that
-exists because the official package currently lacks a capability. Entries are grouped by
-the package directory name; the version check reads each package's own `types.config.json`.
+[upstream-ledger](upstream-ledger/README.md) holds the shared documentation and template.
+Each workspace package can own ledger entries beside its code under
+`<package>/upstream-ledger/`; a record's `code` paths are relative to that package. The
+checker discovers every package-owned ledger and compares each entry's verified versions
+with that package's own pins: its `types.config.json`, or an optional
+`upstream-pins.json` for packages without generated types.
 
 ## License
 

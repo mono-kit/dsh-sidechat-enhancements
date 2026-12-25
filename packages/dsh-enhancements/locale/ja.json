@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Enhancements",
+    "description": "このリポジトリの独立した拡張バンドルを Plugins ページから個別にインストール、削除、有効化、無効化します。"
+  }
+}

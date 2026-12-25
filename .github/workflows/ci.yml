@@ -21,4 +21,4 @@ jobs:
       - run: pnpm run check:upstream
       - run: pnpm test
       - run: pnpm run build
-      - run: git diff --exit-code -- packages/*/lib
+      - run: git diff --exit-code -- ':(glob)packages/*/lib' ':(glob)libs/*/lib' ':(glob)tools/*/lib'

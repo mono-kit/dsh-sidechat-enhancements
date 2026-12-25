@@ -1,0 +1,40 @@
+{
+  "name": "@monozx/dsh-typegen",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Generate a local vendored DSH type tree from one package's types.config.json.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
+    "directory": "tools/dsh-typegen"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": ["dsh", "deepseek-harness", "typescript", "type-generation"],
+  "bin": {
+    "dsh-typegen": "./lib/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.chmodSync('lib/cli.js', 0o755))\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "publishConfig": { "access": "public" },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

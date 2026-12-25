@@ -1,0 +1,56 @@
+{
+  "name": "@monozx/dsh-compat",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Transparent DSH-shaped runtime compatibility wrappers and a zero-config build helper for wrapping plugin contexts.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
+    "directory": "libs/dsh-compat"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "runtime-compat",
+    "wrapper"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./build": {
+      "types": "./lib/build.d.ts",
+      "import": "./lib/build.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@monozx/capability-kit": "workspace:^"
+  }
+}

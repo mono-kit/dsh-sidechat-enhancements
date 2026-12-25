@@ -8,12 +8,12 @@
  * whether an entry should be kept.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { relative, resolve, sep } from 'node:path'
 import YAML from 'yaml'
+import { discoverLedgerEntries } from './upstream-ledger-layout.mjs'
 
 const root = resolve(import.meta.dirname, '..')
-const ledgerDir = join(root, 'upstream-ledger')
 
 const USAGE = `Usage:
   pnpm upstream:diff --from <git-ref> --to <git-ref> --dsh-repo <path> [--json]
@@ -52,28 +52,17 @@ function parseArgs(argv) {
   return options
 }
 
-function filesUnder(path) {
-  if (!existsSync(path)) return []
-  return readdirSync(path, { withFileTypes: true }).flatMap(entry => {
-    const child = join(path, entry.name)
-    return entry.isDirectory() ? filesUnder(child) : [child]
-  })
-}
-
 function readEntries() {
-  return filesUnder(ledgerDir)
-    .filter(path => path.endsWith('.yaml') && !path.split('/').at(-1).startsWith('_'))
-    .map(path => ({
-      name: relative(ledgerDir, path).split(sep).join('/'),
-      entry: YAML.parse(readFileSync(path, 'utf8')),
-    }))
-    .filter(({ entry }) => entry.status === 'active')
-    .map(({ name, entry }) => {
+  return discoverLedgerEntries(root)
+    .map(source => {
+      const entry = YAML.parse(readFileSync(source.absolute, 'utf8'))
+      if (entry.status !== 'active') return undefined
       if (!Array.isArray(entry.targets) || entry.targets.length === 0) {
-        fail(`${name}: active entry has no targets`)
+        fail(`${source.relative}: active entry has no targets`)
       }
-      return { id: entry.id, targets: entry.targets, watch: entry.watch }
+      return { id: entry.id, package: source.key, targets: entry.targets, watch: entry.watch }
     })
+    .filter(entry => entry !== undefined)
 }
 
 function matchesWatchPath(relativePath, watchPath) {
@@ -191,13 +180,14 @@ function main() {
       const matches = entry.watch === undefined ? [] : watchChanges(entry)
       return {
         id: entry.id,
+        package: entry.package,
         targets: entry.targets,
         changedTargets,
         reviewTargets: entry.watch === undefined ? changedTargets : [...new Set(matches.map(match => match.target))],
         matches,
       }
     })
-    .sort((left, right) => left.id.localeCompare(right.id))
+    .sort((left, right) => left.id.localeCompare(right.id) || left.package.localeCompare(right.package))
 
   if (options.json) {
     console.log(JSON.stringify({

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/client",
+    "src/auto-title",
+    "src/types.ts",
+    "tests",
+    "tsdown.client.config.ts",
+    "vitest.config.ts"
+  ]
+}
