@@ -29,6 +29,7 @@
 
 - [@monozx/dsh-runtime-checks](libs/dsh-runtime-checks/README.md) — 面向 DSH 插件的运行期 API 形状检查、安全执行和缺失方法判断工具。
 - [@monozx/dsh-compat](libs/dsh-compat/README.md) — 与 DSH 同形的运行时兼容 wrapper，以及零配置的构建包装辅助函数。统一构建会给每个命名 `apply` 导出套上 Context 包装，功能源码继续使用标准 DSH API，不需要逐插件配置。
+- [@monozx/dsh-notices](libs/dsh-notices/README.md) — 与渲染无关的通知中心，管理临时操作反馈和持久、去重的兼容性警告；通知实例、本地化文案和浮层渲染归各插件自己所有。
 
 ### 工具
 
