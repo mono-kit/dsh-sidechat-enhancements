@@ -1,11 +1,11 @@
 /** Availability and in-flight state of the official side-chat plugin. */
-import officialSideChatConfig from '../../../official-sidechat.version.json';
+import support from '../../../support.json';
 
 /** Official package that provides the side-chat Remote and tab. */
-export const OFFICIAL_PACKAGE = officialSideChatConfig.package;
+export const OFFICIAL_PACKAGE = '@deepseek-ai/dsh-client-ui-sidechat';
 
-/** Lowest official version this bundle supports; update the root JSON file. */
-export const OFFICIAL_MIN_VERSION = officialSideChatConfig.minimumVersion;
+/** Lowest official version this bundle supports; update support.json. */
+export const OFFICIAL_MIN_VERSION = support.requiredPlugins[OFFICIAL_PACKAGE].minimumVersion;
 
 /** Catalog-less fallback: never lower than the supported minimum. */
 export const OFFICIAL_VERSION = OFFICIAL_MIN_VERSION;

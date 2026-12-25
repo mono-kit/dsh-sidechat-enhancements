@@ -1,0 +1,11 @@
+{
+  "dsh": {
+    "baseline": "0.3.0-rc.2",
+    "supportedRange": "^0.3.0-rc.2"
+  },
+  "requiredPlugins": {
+    "@deepseek-ai/dsh-client-ui-sidechat": {
+      "minimumVersion": "0.3.0-rc.2"
+    }
+  }
+}

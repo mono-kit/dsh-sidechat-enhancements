@@ -28,6 +28,10 @@ export default defineDshCompatManifest({
         policy: 'optional',
         requires: ['remote', 'remote.session', 'slots', 'locale', 'sidebarRight', 'sessions', 'workspaces', 'contextMenus'],
       },
+      'notices': {
+        policy: 'optional',
+        requires: ['slots', 'locale'],
+      },
     },
   },
 })

@@ -61,7 +61,7 @@ dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>
 
 本包在 **Plugins** 中的页面包含一块 **官方 Side chat 插件** 面板。面板会列出与当前 DSH 配对的版本、最低支持版本、已安装版本与当前状态，并根据状态给出对应操作：安装对应版本、启用、更新或重新激活。另有 **重新检测** 按钮，无论成功或失败均有反馈。该面板通过 `pluginManager.listBundles()` 读取官方包，在 `plugin-manager/changed` 与 `connection/reset` 之后刷新，不进行定时轮询。
 
-状态包括未安装、已安装但未启用、版本不匹配、已启用但尚未激活、运行中、已安装版本低于最低要求，以及 catalog 中的目标版本低于最低要求。需要处理时，每个浏览器会话对每类问题仅在页面顶部提醒一次，文案与操作均与当前状态相符；点击即可打开安装引导。安装引导可随时从 Plugins 面板重新打开；需要处理时，右侧栏 Start 页还会出现 **Side chat 安装引导** 卡片。若无法自动安装，引导会提供 **Plugins** 中官方插件的入口及手动步骤。安装进度与失败信息通过本包的浮层 toast 提示。
+状态包括未安装、已安装但未启用、版本不匹配、已启用但尚未激活、运行中、已安装版本低于最低要求，以及 catalog 中的目标版本低于最低要求。需要处理时，每个浏览器会话对每类问题仅在页面顶部提醒一次，文案与操作均与当前状态相符；点击即可打开安装引导。安装引导可随时从 Plugins 面板重新打开；需要处理时，右侧栏 Start 页还会出现 **Side chat 安装引导** 卡片。若无法自动安装，引导会提供 **Plugins** 中官方插件的入口及手动步骤。安装进度与失败信息通过本包的统一通知浮层提示。
 
 ![DSH 窗口：顶部一次性提示需要官方 Side chat 插件](docs/screenshots/sidechat-install-prompt.png)
 
@@ -93,8 +93,10 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 
 - 官方 `@deepseek-ai/dsh-client-ui-sidechat` 插件必须在同一 profile 中安装并启用。本包未将其写入 `dsh.client.inject`，而是在运行时识别 `remote.sidechat` 命名空间；官方插件缺失时，本包仍会加载并提供安装引导。
 - 本 bundle 不声明 `engines.dsh`，也不声明 DSH peer dependency 范围。Host 和 Client 入口把每个内部功能放在各自的注入作用域中，启动时探测该功能的 API 表面。
+- 某个功能因缺少服务而等待、接口形状不受支持或正在使用 fallback 时，本 bundle 会在启动稳定后显示一条可关闭的提示。状态记录来自共享的 `@monozx/dsh-compat` 状态 store；安装反馈、compat 与 DSH 版本检查这些提示统一由 `@monozx/dsh-notices` 的 NoticeCenter 管理，并渲染在同一个浮层栈中；文案由本包自己维护。
+- 本包还会从 Client modules manifest 读取当前 DSH 发布版本；若 Host 没有提供版本标识则不显示版本提示。当前版本超出 [`support.json`](support.json) 中 `dsh.supportedRange` 时，启动稳定后会显示一条可关闭的版本提示。这只是建议性提示，不阻止功能挂载，compat 探测也不会比较 DSH 版本号。
 - 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
-- 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 为当前 DSH 构建配对的版本。本包要求的最低版本见 [`official-sidechat.version.json`](official-sidechat.version.json)，安装流程与状态面板均会校验。
+- 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 为当前 DSH 构建配对的版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板均会校验。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
 
 ## 开发
@@ -123,7 +125,8 @@ src/auto-title/           Host 端自动标题：默认标题匹配、provider �
 src/client/               Client 端：入口、本地化、快捷键迁移
 src/client/sidechat/      已关闭侧聊加号菜单、弹层适配与标签宽度样式
 src/client/popup-menu/    行内可编辑的通用弹出菜单行列表
-src/client/install-guide/ 安装提示、引导、Plugins 面板与 toast
+src/client/install-guide/ 安装引导、Plugins 面板与引导入口卡片
+src/client/notices/       NoticeCenter 实例、来源适配与统一浮层宿主
 tests/                    vitest 用例与浏览器 primitives stub
 locale/                   Plugin Manager 元数据，每种语言一份 JSON
 lib/                      构建产物，随仓库提交
@@ -144,11 +147,11 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 ### 适配新的 DSH / Side chat 版本
 
 0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`；官方已有能力但没有达到 `ux.retireBar` 就保留，并填写 `officialCoverage`、`ux.officialShortfall`、`keepReason` 和 `recheckWhen`，不能因为功能等价就退役；只有在按 `ux.retireBar` 实测确认官方体验同等或更好，才删掉实现与 `tests` 中列出的专用测试、把 `tests` 改为 `[]`，并填写 `retiredIn` 与 `retirement`（`upstream-experience-parity` 必须附 `parityEvidence`）。详见[上游缺口台账](../../upstream-ledger/README.md)与[测试策略](../../docs/testing.md)。
-1. 将 `types.config.json` 中的包版本更新至新的 DSH 发布对应的版本（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
-2. 将 `official-sidechat.version.json` 的 `minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
+1. 更新 [`support.json`](support.json) 中的 `dsh.baseline` 与 `dsh.supportedRange` 至新的 DSH 版本线，并将 `types.config.json` 中的包版本更新至同一发布（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
+2. 将 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
 
-0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。`official-sidechat.version.json` 是本包对官方 Side chat 包自行设定的最低要求；官方包在运行时检测，不列入 `dsh.client.inject`。
+0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。[`support.json`](support.json) 保存本包的运行时策略：`requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 是对官方 Side chat 包的最低要求（官方包在运行时检测，不列入 `dsh.client.inject`）；`dsh.baseline` 记录本构建验证时的 DSH 版本，`dsh.supportedRange` 控制建议性的版本提示。
 
 ### 多语言
 
@@ -158,7 +161,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 测试
 
-vitest 测试覆盖 Host 端标题监听、失败重试、provider 结构保护及 fork 边界过滤、Client 端装配、notice store、语言字典与 Plugin Manager 元数据、官方插件的单飞安装/版本/更新逻辑（含更新失败步骤）、已关闭侧聊加号触发/浮层/重命名/归档、快捷键迁移以及标签宽度覆盖。每个 active 上游台账条目都在 `tests` 中列出自己的专用测试。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。`.github/workflows/ci.yml` 会在 push 与 pull request 时运行 typecheck、测试和构建，并确认提交的 `lib/` 与源码一致。
+vitest 测试覆盖 Host 端标题监听、失败重试、provider 结构保护及 fork 边界过滤、Client 端装配、NoticeCenter 与通知来源、语言字典与 Plugin Manager 元数据、官方插件的单飞安装/版本/更新逻辑（含更新失败步骤）、已关闭侧聊加号触发/浮层/重命名/归档、快捷键迁移以及标签宽度覆盖。每个 active 上游台账条目都在 `tests` 中列出自己的专用测试。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。`.github/workflows/ci.yml` 会在 push 与 pull request 时运行 typecheck、测试和构建，并确认提交的 `lib/` 与源码一致。
 
 ## 许可
 

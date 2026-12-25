@@ -139,6 +139,9 @@ importers:
       '@monozx/dsh-compat':
         specifier: workspace:^
         version: link:../../libs/dsh-compat
+      '@monozx/dsh-notices':
+        specifier: workspace:^
+        version: link:../../libs/dsh-notices
       '@monozx/dsh-runtime-checks':
         specifier: workspace:^
         version: link:../../libs/dsh-runtime-checks

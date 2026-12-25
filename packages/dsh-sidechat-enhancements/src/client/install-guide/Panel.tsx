@@ -5,7 +5,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { PropsRuntime } from '../../../types';
 import type { ClientContext } from '../context.ts';
-import { sideChatNotices } from './notices.ts';
+import { showInstallFeedback } from '../notices/center.ts';
 import css from './panel.module.css';
 import { officialSideChatGuide } from './guide-state.ts';
 import { OFFICIAL_MIN_VERSION, OFFICIAL_PACKAGE } from './state.ts';
@@ -42,13 +42,13 @@ export function OfficialSideChatPanel({ view, ctx, t }: OfficialSideChatPanelPro
   const checkStatus = async (): Promise<void> => {
     const result = await runCheck();
     if (result.ok && result.status !== undefined) {
-      sideChatNotices.show(
+      showInstallFeedback(
         `${t('officialCheckedSuccess')}: ${officialStatusText(result.status, t)}`,
         undefined,
         'success',
       );
     } else {
-      sideChatNotices.show(
+      showInstallFeedback(
         `${t('officialCheckedFailed')}: ${result.error ?? t('officialCheckedUnknownError')}`,
         undefined,
         'error',
