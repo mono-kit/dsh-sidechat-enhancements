@@ -1,14 +1,4 @@
-//#region ../../libs/capability-kit/lib/index.js
-/**
-* Generic runtime capability checks and guarded calls.
-*
-* Nothing here knows about a concrete feature, framework or release: a caller
-* describes the API surface it needs as named checks, and decides what to do
-* with the report. Unsupported surfaces become skipped features, not version
-* comparisons.
-*/
-/** The default reason used when a check returns false without details. */
-const CAPABILITY_UNSUPPORTED = "required API is unavailable";
+//#region ../../libs/dsh-runtime-checks/lib/index.js
 /**
 * Convert an unknown thrown value to a concise message.
 * @param error - the thrown value.
@@ -18,34 +8,6 @@ function errorMessage(error) {
 	if (error instanceof Error) return error.message || error.name;
 	const text = String(error);
 	return text.length > 0 ? text : "unknown error";
-}
-/**
-* Run named capability checks without letting a throwing probe escape.
-* @param checks - capability name → check function; true/undefined means supported.
-* @returns a report listing every failed capability in declaration order.
-*/
-function evaluateCapabilities(checks) {
-	const failures = [];
-	for (const [capability, check] of Object.entries(checks)) try {
-		const outcome = check();
-		if (outcome === true || outcome === void 0) continue;
-		failures.push({
-			capability,
-			reason: typeof outcome === "string" && outcome.length > 0 ? outcome : CAPABILITY_UNSUPPORTED
-		});
-	} catch (error) {
-		failures.push({
-			capability,
-			reason: errorMessage(error)
-		});
-	}
-	return failures.length === 0 ? {
-		supported: true,
-		failures: []
-	} : {
-		supported: false,
-		failures
-	};
 }
 /**
 * Return the method names missing from an API object.
@@ -70,34 +32,6 @@ function methodsCheck(label, target, methods) {
 		return missing.length === 0 ? true : `${label} is missing methods: ${missing.join(", ")}`;
 	};
 }
-/**
-* Format capability failures into one log/status line.
-* @param report - an unsupported capability report.
-* @param subject - optional plugin or feature name.
-* @returns a readable summary.
-*/
-function formatCapabilityFailures(report, subject) {
-	if (report.supported) return "";
-	return `${subject === void 0 ? "" : `${subject}: `}${report.failures.map((failure) => `${failure.capability} (${failure.reason})`).join("; ")}`;
-}
-/**
-* Run a synchronous action and turn any throw into a reportable failure.
-* @param action - code to run.
-* @returns the value or the error message.
-*/
-function guardSync(action) {
-	try {
-		return {
-			ok: true,
-			value: action()
-		};
-	} catch (error) {
-		return {
-			ok: false,
-			error: errorMessage(error)
-		};
-	}
-}
 //#endregion
 //#region ../../libs/dsh-compat/lib/index.js
 /**
@@ -113,12 +47,29 @@ function guardSync(action) {
 * Runtime surfaces this wrapper knows how to validate. The check mirrors the
 * methods the current plugins actually call; it never compares DSH versions.
 */
-const checks = /* @__PURE__ */ new Map([
-	["sessionTitle", (value) => methodsCheck("sessionTitle", value, [
+function sessionTitleCheck(value) {
+	const methods = methodsCheck("sessionTitle", value, [
 		"get",
 		"refresh",
 		"rename"
-	])()],
+	])();
+	if (methods !== true) return methods;
+	if (value === null || typeof value !== "object") return "service is missing";
+	if (!("registration" in value)) return "SessionTitleService provider registration is not recognized: the registration field is absent";
+	const registration = value.registration;
+	if (registration === void 0) return true;
+	if (registration === null || typeof registration !== "object") return "SessionTitleService provider registration is not recognized: registration is neither undefined nor an object";
+	const record = registration;
+	if (record.closing === true) return true;
+	if (record.closing !== void 0 && record.closing !== false) return "SessionTitleService provider registration is not recognized: registration.closing has an unexpected type";
+	const provider = record.provider;
+	if (provider === null || typeof provider !== "object") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
+	const candidate = provider;
+	if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.automatic !== "first-prompt" && candidate.automatic !== "all-prompts" || typeof candidate.generate !== "function") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
+	return true;
+}
+const checks = /* @__PURE__ */ new Map([
+	["sessionTitle", sessionTitleCheck],
 	["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
 	["locale", (value) => methodsCheck("locale", value, ["register", "bind"])()],
 	["shortcuts", (value) => methodsCheck("shortcuts", value, ["edit", "describeBinding"])()],
@@ -130,10 +81,12 @@ const checks = /* @__PURE__ */ new Map([
 		"setBundleEnabled",
 		"removeBundle"
 	])()],
-	["remote:sidechat", (value) => value === void 0 || value === null ? "service is missing" : true]
+	["remote:sidechat", (value) => value === void 0 || value === null ? "service is missing" : true],
+	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
 ]);
 const wrappers = /* @__PURE__ */ new WeakMap();
 const wrapped = /* @__PURE__ */ new WeakSet();
+const raws = /* @__PURE__ */ new WeakMap();
 /** Validate one adapted service value. */
 function checkSurface(name, value) {
 	const check = checks.get(name);
@@ -209,7 +162,153 @@ function wrapDshContext(ctx) {
 	});
 	wrapped.add(proxy);
 	wrappers.set(ctx, proxy);
+	raws.set(proxy, ctx);
 	return proxy;
+}
+/**
+* Declare one feature per independently degradable behavior.
+*
+* The object is read by {@link runCompat}; business modules stay unaware of it.
+*/
+function defineCompat(definition) {
+	return definition;
+}
+function rawOf(value) {
+	if (value !== null && (typeof value === "object" || typeof value === "function")) return raws.get(value) ?? value;
+	return value;
+}
+function readService(ctx, name) {
+	const get = ctx.get;
+	if (typeof get === "function") return get.call(ctx, name);
+	return ctx[name];
+}
+function featureRequirements(feature) {
+	return feature.requires ?? [];
+}
+function checkRequirements(ctx, requires) {
+	for (const name of requires) {
+		const value = readService(ctx, name);
+		if (value === void 0 || value === null) return `${name}: service is missing`;
+		const result = checkSurface(name, value);
+		if (result !== true) return `${name}: ${result}`;
+	}
+}
+function logCompat(ctx, message) {
+	try {
+		ctx.logger?.warn?.(message);
+	} catch {}
+}
+function invokeHook(hook, event) {
+	if (hook === void 0) return;
+	try {
+		hook(event);
+	} catch (error) {}
+}
+/**
+* Mount each declared feature in its own Cordis child Fiber, preflight its
+* required DSH API shape, and run per-feature fallback/hooks on failure.
+*
+* The gate keeps a reference to each feature Fiber; this is what allows a
+* later compatibility failure (or plugin disposal) to remove that feature's
+* slots, listeners and timers without any feature-specific cleanup code.
+*
+* @param ctx - DSH plugin Context (wrapped or raw).
+* @param compat - declaration returned by {@link defineCompat}.
+* @returns a disposer for all feature scopes; Cordis also owns them as children.
+*/
+function runCompat(ctx, compat) {
+	const rawCtx = rawOf(ctx);
+	const injectRaw = rawCtx.inject;
+	if (typeof injectRaw !== "function") throw new TypeError("dsh-compat: the context does not expose inject()");
+	const inject = injectRaw.bind(rawCtx);
+	const fibers = [];
+	const entries = Object.entries(compat.features);
+	const reportDisabled = (id, feature, reason, rawChild) => {
+		const event = {
+			feature: id,
+			reason
+		};
+		if (feature.onDisabled !== void 0) invokeHook(feature.onDisabled, event);
+		else logCompat(rawChild, `dsh-compat: ${id} disabled: ${reason}`);
+	};
+	const tryFallback = (id, feature, reason, child, rawChild) => {
+		if (feature.fallback === void 0) return false;
+		try {
+			feature.fallback(child);
+		} catch (error) {
+			reportDisabled(id, feature, `${reason}; fallback failed: ${errorMessage(error)}`, rawChild);
+			return false;
+		}
+		const event = {
+			feature: id,
+			reason: `primary unavailable: ${reason}; fallback active`
+		};
+		if (feature.onWarning !== void 0) invokeHook(feature.onWarning, event);
+		else logCompat(rawChild, `dsh-compat: ${id} using fallback: ${reason}`);
+		return true;
+	};
+	const mountFeatures = () => {
+		for (const [id, feature] of entries) {
+			const requires = featureRequirements(feature);
+			let fiber;
+			const disposeFiber = () => {
+				queueMicrotask(() => {
+					try {
+						fiber?.dispose?.();
+					} catch {}
+				});
+			};
+			fiber = inject(requires, (rawChild) => {
+				const childRaw = rawOf(rawChild);
+				const reason = checkRequirements(childRaw, requires);
+				const child = wrapDshContext(rawChild);
+				if (reason !== void 0) {
+					if (tryFallback(id, feature, reason, child, childRaw)) return void 0;
+					reportDisabled(id, feature, reason, childRaw);
+					return;
+				}
+				try {
+					const result = feature.mount(child);
+					if (result !== null && (typeof result === "object" || typeof result === "function") && "then" in result) Promise.resolve(result).catch((error) => {
+						reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
+						disposeFiber();
+					});
+					return result;
+				} catch (error) {
+					reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
+					disposeFiber();
+					return;
+				}
+			});
+			if (fiber !== void 0) fibers.push(fiber);
+		}
+	};
+	const cores = entries.filter(([, feature]) => feature.policy === "core");
+	if (cores.length === 0) mountFeatures();
+	else {
+		const coreFiber = inject([...new Set(cores.flatMap(([, feature]) => featureRequirements(feature)))], (rawCoreCtx) => {
+			const coreRaw = rawOf(rawCoreCtx);
+			for (const [id, feature] of cores) {
+				const reason = checkRequirements(coreRaw, featureRequirements(feature));
+				if (reason !== void 0) {
+					const event = {
+						feature: id,
+						reason
+					};
+					if (compat.onBlocked !== void 0) invokeHook(compat.onBlocked, event);
+					else logCompat(coreRaw, `dsh-compat: plugin blocked by core feature ${id}: ${reason}`);
+					return;
+				}
+			}
+			mountFeatures();
+		});
+		if (coreFiber !== void 0) fibers.push(coreFiber);
+	}
+	return () => {
+		for (const fiber of fibers.splice(0)) try {
+			fiber.dispose?.();
+		} catch {}
+	};
 }
 const SIDE_CHAT_TITLE_PREFIXES_PATTERN = [
 	"Side conversation",
@@ -348,6 +447,7 @@ function hasOfficialDefaultTitle(ctx, session) {
 }
 /**
 * Register the Host's sidechat auto-title feature.
+* @compat-feature auto-title
 * @param ctx - Host context carrying the Session title service and event bus.
 */
 function applySideChatAutoTitle(ctx) {
@@ -415,32 +515,21 @@ function applySideChatAutoTitle(ctx) {
 	}), "dsh-sidechat-enhancements: side chat auto title");
 }
 //#endregion
+//#region src/compat.host.ts
+const compat = defineCompat({ features: { "auto-title": {
+	policy: "optional",
+	mount: applySideChatAutoTitle,
+	requires: ["sessionTitle"]
+} } });
+//#endregion
 //#region src/index.ts
 /**
-* Mount each Host-side feature independently.
-* @param ctx - Host root; this function itself requires no optional service.
+* Mount each Host-side feature independently through the compatibility gate.
+* @param ctx - Host root.
+* @returns a disposer for the feature scopes.
 */
 function apply$1(ctx) {
-	ctx.inject(["sessionTitle"], (featureCtx) => {
-		const c = featureCtx;
-		const report = evaluateCapabilities({
-			sessionTitle: methodsCheck("sessionTitle", c.sessionTitle, [
-				"get",
-				"refresh",
-				"rename"
-			]),
-			providerShape: () => {
-				const lookup = lookupSessionTitleProvider(c.sessionTitle);
-				return lookup.kind === "unrecognized" ? lookup.reason : true;
-			}
-		});
-		if (!report.supported) {
-			c.logger.warn(`dsh-sidechat-enhancements: auto-title skipped: ${formatCapabilityFailures(report)}`);
-			return;
-		}
-		const mounted = guardSync(() => applySideChatAutoTitle(c));
-		if (!mounted.ok) c.logger.warn(`dsh-sidechat-enhancements: auto-title skipped: mount failed: ${mounted.error}`);
-	});
+	return runCompat(ctx, compat);
 }
 //#endregion
 //#region .cache/dsh-compat-entry/host/index.ts

@@ -1,4 +1,4 @@
-//#region ../../libs/capability-kit/lib/index.js
+//#region ../../libs/dsh-runtime-checks/lib/index.js
 /**
 * Convert an unknown thrown value to a concise message.
 * @param error - the thrown value.
@@ -47,12 +47,29 @@ function methodsCheck(label, target, methods) {
 * Runtime surfaces this wrapper knows how to validate. The check mirrors the
 * methods the current plugins actually call; it never compares DSH versions.
 */
-const checks = /* @__PURE__ */ new Map([
-	["sessionTitle", (value) => methodsCheck("sessionTitle", value, [
+function sessionTitleCheck(value) {
+	const methods = methodsCheck("sessionTitle", value, [
 		"get",
 		"refresh",
 		"rename"
-	])()],
+	])();
+	if (methods !== true) return methods;
+	if (value === null || typeof value !== "object") return "service is missing";
+	if (!("registration" in value)) return "SessionTitleService provider registration is not recognized: the registration field is absent";
+	const registration = value.registration;
+	if (registration === void 0) return true;
+	if (registration === null || typeof registration !== "object") return "SessionTitleService provider registration is not recognized: registration is neither undefined nor an object";
+	const record = registration;
+	if (record.closing === true) return true;
+	if (record.closing !== void 0 && record.closing !== false) return "SessionTitleService provider registration is not recognized: registration.closing has an unexpected type";
+	const provider = record.provider;
+	if (provider === null || typeof provider !== "object") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
+	const candidate = provider;
+	if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.automatic !== "first-prompt" && candidate.automatic !== "all-prompts" || typeof candidate.generate !== "function") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
+	return true;
+}
+const checks = /* @__PURE__ */ new Map([
+	["sessionTitle", sessionTitleCheck],
 	["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
 	["locale", (value) => methodsCheck("locale", value, ["register", "bind"])()],
 	["shortcuts", (value) => methodsCheck("shortcuts", value, ["edit", "describeBinding"])()],
@@ -64,10 +81,12 @@ const checks = /* @__PURE__ */ new Map([
 		"setBundleEnabled",
 		"removeBundle"
 	])()],
-	["remote:sidechat", (value) => value === void 0 || value === null ? "service is missing" : true]
+	["remote:sidechat", (value) => value === void 0 || value === null ? "service is missing" : true],
+	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
 ]);
 const wrappers = /* @__PURE__ */ new WeakMap();
 const wrapped = /* @__PURE__ */ new WeakSet();
+const raws = /* @__PURE__ */ new WeakMap();
 /** Validate one adapted service value. */
 function checkSurface(name, value) {
 	const check = checks.get(name);
@@ -143,6 +162,7 @@ function wrapDshContext(ctx) {
 	});
 	wrapped.add(proxy);
 	wrappers.set(ctx, proxy);
+	raws.set(proxy, ctx);
 	return proxy;
 }
 //#endregion

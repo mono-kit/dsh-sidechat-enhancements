@@ -20,7 +20,14 @@ function fakeRoot(hasOfficial = true): {
   const disposeRemote = vi.fn(() => () => {})
   const onConnectionReset = vi.fn((_event: string, _listener: () => void) => () => {})
   const ctx = {
-    get: (name: string) => name === 'remote:sidechat' ? (hasOfficial ? {} : undefined) : undefined,
+    get: (name: string) => name === 'remote:sidechat'
+      ? (hasOfficial ? {} : undefined)
+      : name === 'remote' ? ctx.remote
+        : name === 'slots' ? ctx.slots
+          : name === 'locale' ? ctx.locale
+            : name === 'sidebarRightTabs' ? ctx.sidebarRightTabs
+              : name === 'shortcuts' ? (ctx as unknown as Record<string, unknown>).shortcuts
+                : undefined,
     remote: { $on: disposeRemote },
     sidebarRightTabs: { register: () => () => {} },
     slots: {
@@ -84,7 +91,7 @@ describe('per-feature degradation', () => {
     const dispose = await apply(ctx)
     expect(slotOptions).toEqual([])
     const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
-    expect(warn.mock.calls.some(call => String(call[0]).includes('install guide skipped'))).toBe(true)
+    expect(warn.mock.calls.some(call => String(call[0]).includes('install-guide disabled'))).toBe(true)
     await dispose()
   })
 
@@ -94,7 +101,7 @@ describe('per-feature degradation', () => {
     const dispose = await apply(ctx)
     expect(slotOptions).toHaveLength(4)
     const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
-    expect(warn.mock.calls.some(call => String(call[0]).includes('shortcut migration skipped'))).toBe(true)
+    expect(warn.mock.calls.some(call => String(call[0]).includes('shortcut disabled'))).toBe(true)
     await dispose()
   })
 })

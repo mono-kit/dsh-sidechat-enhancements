@@ -197,7 +197,7 @@ describe('sidechat title trigger', () => {
     await settle()
     expect(host.refresh).not.toHaveBeenCalled()
     expect(host.warn).toHaveBeenCalledOnce()
-    expect(host.warn.mock.calls[0]?.[0]).toContain('auto-title skipped: providerShape (the registration field is absent)')
+    expect(host.warn.mock.calls[0]?.[0]).toContain('auto-title disabled: sessionTitle: SessionTitleService provider registration is not recognized: the registration field is absent')
     submitText(host)
     await settle()
     expect(host.refresh).not.toHaveBeenCalled()

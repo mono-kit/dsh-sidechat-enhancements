@@ -1,12 +1,12 @@
-# @monozx/capability-kit
+# @monozx/dsh-runtime-checks
 
-Create named runtime capability checks, guarded calls and readable failure
-reports without tying them to a framework or release. The package is a plain
-npm library: it registers no service and knows nothing about DSH, Cordis or any
-concrete plugin.
+Runtime API shape checks, guarded calls and readable failure reports for DSH
+plugins. The package is a plain npm library with no DSH or Cordis runtime
+imports, so it can be bundled into Host and Client artifacts; it is deliberately
+scoped to DSH plugin needs.
 
 ```ts
-import { evaluateCapabilities, formatCapabilityFailures, methodsCheck } from '@monozx/capability-kit'
+import { evaluateCapabilities, formatCapabilityFailures, methodsCheck } from '@monozx/dsh-runtime-checks'
 
 const report = evaluateCapabilities({
   sessionTitle: methodsCheck('sessionTitle', ctx.get('sessionTitle'), ['get', 'refresh']),

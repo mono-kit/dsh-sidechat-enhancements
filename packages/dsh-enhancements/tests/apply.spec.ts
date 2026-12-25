@@ -17,7 +17,11 @@ function fakeRoot(withSlots = true) {
     } : undefined,
     effect: (callback: () => (() => void) | void) => { callback() },
     logger: { warn: vi.fn() },
-    get: () => undefined,
+    get: (name: string) => (ctx as unknown as Record<string, unknown>)[name],
+    inject: (_deps: string[], callback: (child: unknown) => unknown) => {
+      callback(ctx)
+      return { dispose() {} }
+    },
   } as unknown as ClientContext
   return { ctx, locales, slots }
 }

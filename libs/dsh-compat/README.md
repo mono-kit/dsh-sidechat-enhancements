@@ -32,3 +32,62 @@ other named exports are preserved.
 ```ts
 entry: [wrappedEntry('src/index.ts', { target: 'host', root: import.meta.dirname })]
 ```
+
+## Unified feature registration
+
+The plugin composition layer declares each independently degradable feature once
+with `defineCompat` and hands the same object to `runCompat`. Business modules
+stay standard DSH functions and never see a status type or wrapper call:
+
+```ts
+export const compat = defineCompat<Context>({
+  features: {
+    'auto-title': {
+      policy: 'optional',
+      requires: ['sessionTitle'],
+      mount: applySideChatAutoTitle,
+      fallback: showManualTitleHint, // optional
+      onWarning: ({ reason }) => notices.show(reason),
+      onDisabled: ({ reason }) => notices.show(reason),
+    },
+  },
+  onBlocked(event) { /* only when a core feature is unavailable */ },
+})
+```
+
+`runCompat(ctx, compat)` mounts every feature in its own Cordis child Fiber,
+keeps that Fiber for cleanup, preflights the live DSH contract for `requires`,
+and invokes `fallback` or the feature hooks when the contract is unavailable.
+A `core` feature that cannot be satisfied blocks the whole plugin: no business
+feature is mounted. Calling the returned disposer (or disposing the feature's
+Fiber) removes that feature's slots, listeners and timers without any
+feature-specific cleanup code.
+
+Only declared requirements are managed. APIs and services not declared in a
+feature's `requires` (or not covered by a known check) pass through with the
+original DSH behavior; compatibility remains the feature's own responsibility
+until it is declared here. Each feature entry point carries a
+`@compat-feature <id>` JSDoc marker; package tests assert that marked ids and
+`compat.features` keys match, so an entry point cannot be added without a
+registration decision.
+
+The compat object, not the business module, is the only place to declare
+policy, fallback and user-facing reactions. `wrapDshContext` remains the
+transparent same-shape Context layer used under that gate; it never translates
+one API shape into another.
+
+## Single manifest and generated runtime wiring
+
+A plugin can keep one `src/compat.manifest.ts` file using `defineDshCompatManifest`:
+
+```ts
+export default defineDshCompatManifest({
+  host: { features: { 'auto-title': { policy: 'optional', requires: ['sessionTitle'] } } },
+  client: { features: { 'shortcut': { policy: 'optional', requires: ['shortcuts'] } } },
+})
+```
+
+`mount` is not written there. The plugin's build repository generator reads the
+manifest, finds the exported function marked `@compat-feature <id>` and emits
+separate Host/Client compat modules that import only that runtime's feature
+modules. The manifest itself is never imported by either runtime bundle.
