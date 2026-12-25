@@ -37,6 +37,18 @@ function sessionTitleCheck(value: unknown): boolean | string {
   return true
 }
 
+function snapshotListCheck(label: string, value: unknown): boolean | string {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return 'service is missing'
+  return methodsCheck(`${label}.list`, (value as Record<string, unknown>).list, ['getSnapshot'])()
+}
+
+function sidebarRightCheck(value: unknown): boolean | string {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return 'service is missing'
+  const methods = methodsCheck('sidebarRight', value, ['openResourceIn'])()
+  if (methods !== true) return methods
+  return methodsCheck('sidebarRight.openTabs', (value as Record<string, unknown>).openTabs, ['getSnapshot', 'subscribe'])()
+}
+
 const checks = new Map<string, SurfaceCheck>([
   ['sessionTitle', sessionTitleCheck],
   ['slots', value => methodsCheck('slots', value, ['inject', 'register'])()],
@@ -44,7 +56,12 @@ const checks = new Map<string, SurfaceCheck>([
   ['shortcuts', value => methodsCheck('shortcuts', value, ['edit', 'describeBinding'])()],
   ['sidebarRightTabs', value => methodsCheck('sidebarRightTabs', value, ['register'])()],
   ['remote', value => methodsCheck('remote', value, ['$on'])()],
-  ['remote:pluginManager', value => methodsCheck('pluginManager', value, ['listBundles', 'installBundle', 'setBundleEnabled', 'removeBundle'])()],
+  ['remote:session', value => methodsCheck('session', value, ['rename'])()],
+  ['sessions', value => snapshotListCheck('sessions', value)],
+  ['workspaces', value => snapshotListCheck('workspaces', value)],
+  ['sidebarRight', sidebarRightCheck],
+  ['contextMenus', value => methodsCheck('contextMenus', value, ['resolve'])()],
+  ['remote:pluginManager', value => methodsCheck('pluginManager', value, ['listBundles', 'installBundle', 'updateBundle', 'setBundleEnabled', 'removeBundle'])()],
   ['remote:sidechat', value => value === undefined || value === null ? 'service is missing' : true],
   ['pluginNavigation', value => methodsCheck('pluginNavigation', value, ['openBundle'])()],
 ])

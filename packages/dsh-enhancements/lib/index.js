@@ -68,6 +68,16 @@ function sessionTitleCheck(value) {
 	if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.automatic !== "first-prompt" && candidate.automatic !== "all-prompts" || typeof candidate.generate !== "function") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
 	return true;
 }
+function snapshotListCheck(label, value) {
+	if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
+	return methodsCheck(`${label}.list`, value.list, ["getSnapshot"])();
+}
+function sidebarRightCheck(value) {
+	if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
+	const methods = methodsCheck("sidebarRight", value, ["openResourceIn"])();
+	if (methods !== true) return methods;
+	return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
+}
 const checks = /* @__PURE__ */ new Map([
 	["sessionTitle", sessionTitleCheck],
 	["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
@@ -75,9 +85,15 @@ const checks = /* @__PURE__ */ new Map([
 	["shortcuts", (value) => methodsCheck("shortcuts", value, ["edit", "describeBinding"])()],
 	["sidebarRightTabs", (value) => methodsCheck("sidebarRightTabs", value, ["register"])()],
 	["remote", (value) => methodsCheck("remote", value, ["$on"])()],
+	["remote:session", (value) => methodsCheck("session", value, ["rename"])()],
+	["sessions", (value) => snapshotListCheck("sessions", value)],
+	["workspaces", (value) => snapshotListCheck("workspaces", value)],
+	["sidebarRight", sidebarRightCheck],
+	["contextMenus", (value) => methodsCheck("contextMenus", value, ["resolve"])()],
 	["remote:pluginManager", (value) => methodsCheck("pluginManager", value, [
 		"listBundles",
 		"installBundle",
+		"updateBundle",
 		"setBundleEnabled",
 		"removeBundle"
 	])()],

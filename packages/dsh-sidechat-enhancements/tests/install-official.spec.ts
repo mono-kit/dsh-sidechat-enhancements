@@ -112,7 +112,14 @@ describe('installOfficialSideChat', () => {
   })
 
   it('updates an installed bundle whose version is not the catalog version', async () => {
-    const installBundle = vi.fn(async (_spec: string, _options: object) => ({ ok: true as const, value: { application: 'applied' } }))
+    const installBundle = vi.fn()
+    const updateBundle = vi.fn(async (_name: string, _version: string) => ({
+      ok: true as const,
+      value: {
+        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        result: { application: 'applied' as const },
+      },
+    }))
     const setBundleEnabled = vi.fn()
     await installOfficialSideChat(fakeClient({
       listBundles: async () => ({
@@ -123,13 +130,111 @@ describe('installOfficialSideChat', () => {
         }],
       }),
       installBundle,
+      updateBundle,
       setBundleEnabled,
     }), t, { force: true })
-    expect(installBundle).toHaveBeenCalledWith(
-      `${OFFICIAL_PACKAGE}@${OFFICIAL_VERSION}`,
-      { expected: { name: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION }, enabled: true },
-    )
+    expect(updateBundle).toHaveBeenCalledExactlyOnceWith(OFFICIAL_PACKAGE, OFFICIAL_VERSION, undefined)
+    expect(installBundle).not.toHaveBeenCalled()
     expect(setBundleEnabled).not.toHaveBeenCalled()
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+  })
+
+  it('reports a failed update step without claiming the target installed', async () => {
+    const installBundle = vi.fn()
+    const updateBundle = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'remove' as const,
+        result: { application: 'failed' as const, error: { code: 'bundle-in-use', diagnostic: 'official bundle is still active' } },
+      },
+    }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle,
+      updateBundle,
+    }), t, { force: true })
+    expect(updateBundle).toHaveBeenCalledOnce()
+    expect(installBundle).not.toHaveBeenCalled()
+    expect(officialSideChat.getSnapshot()).toMatchObject({
+      status: 'failed', error: 'official bundle is still active',
+    })
+  })
+
+  it('reports a failed update installation instead of marking it installed', async () => {
+    const updateBundle = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        result: { application: 'failed' as const, error: { code: 'operation-error', diagnostic: 'registry unavailable' } },
+        restore: { application: 'applied' as const },
+      },
+    }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle: vi.fn(),
+      updateBundle,
+    }), t, { force: true })
+    expect(officialSideChat.getSnapshot()).toMatchObject({
+      status: 'failed', error: 'registry unavailable',
+    })
+  })
+
+  it('does not arm an activation watch when an update requires restart', async () => {
+    vi.useFakeTimers()
+    const updateBundle = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        from: '0.3.0-rc.5', to: OFFICIAL_VERSION, step: 'install' as const,
+        result: { application: 'restart-required' as const, restartReason: 'no-hmr' },
+      },
+    }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle: vi.fn(),
+      updateBundle,
+    }), t, { force: true })
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(officialSideChat.getSnapshot().status).toBe('installed')
+  })
+
+  it('reports a rejected update RPC as a failure', async () => {
+    const updateBundle = vi.fn(async () => ({
+      ok: false as const,
+      error: { message: 'plugin manager unavailable' },
+    }))
+    await installOfficialSideChat(fakeClient({
+      listBundles: async () => ({
+        ok: true as const,
+        value: [{
+          name: OFFICIAL_PACKAGE, installed: true, enabled: true, version: '0.3.0-rc.5',
+          installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
+        }],
+      }),
+      installBundle: vi.fn(),
+      updateBundle,
+    }), t, { force: true })
+    expect(officialSideChat.getSnapshot()).toMatchObject({
+      status: 'failed', error: 'plugin manager unavailable',
+    })
   })
 
   it('asks the plugin manager only for the official bundle', async () => {

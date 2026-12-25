@@ -55,3 +55,51 @@ export function IconCheckCircleOutlineRegular(_props: { size?: number }): ReactE
 export function IconWarningOutlineRegular(_props: { size?: number }): ReactElement | null {
   return null;
 }
+
+/** Closed-history row glyphs. */
+export function IconArchiveOutlineRegular(_props: { size?: number; 'aria-hidden'?: boolean }): ReactElement | null {
+  return null;
+}
+
+export function IconEditOutlineRegular(_props: { size?: number; 'aria-hidden'?: boolean }): ReactElement | null {
+  return null;
+}
+
+export function IconQueueOutlineRegular(_props: { size?: number }): ReactElement | null {
+  return null;
+}
+
+export function IconCheckOutlineRegular(_props: { size?: number; 'aria-hidden'?: boolean }): ReactElement | null {
+  return null;
+}
+
+export function IconCloseOutlineRegular(_props: { size?: number; 'aria-hidden'?: boolean }): ReactElement | null {
+  return null;
+}
+
+/** Minimal status dot for closed-history menu rows. */
+export function StateDot(props: { state: string }): ReactElement {
+  return createElement('span', { 'data-state-dot': props.state });
+}
+
+/** Minimal menu item surface; keeps onSelect and row content reachable. */
+export function MenuItemButton(props: {
+  children?: ReactNode
+  icon?: ReactNode
+  onSelect?: () => void
+}): ReactElement {
+  return createElement('button', { type: 'button', role: 'menuitem', onClick: props.onSelect }, props.children);
+}
+
+/** Minimal anchored menu surface for component tests; the real primitive is used in the browser. */
+export function Menu(props: {
+  open?: boolean
+  anchor?: ReactNode
+  children?: ReactNode
+}): ReactElement | null {
+  if (props.open === false) return null;
+  return createElement('div', { role: 'menu' }, props.anchor, props.children);
+}
+
+/** Focus helper without a ring in the browser; tests have no DOM focus implementation. */
+export function focusWithoutRing(_element: unknown, _options?: unknown): void {}

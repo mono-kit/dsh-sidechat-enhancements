@@ -20,6 +20,9 @@ evidence:
 code:
   - "src/client/sidechat/tabs.module.css"
 
+tests:
+  - "tests/tab-width.spec.ts"
+
 assumptions:
   - "右侧栏 tab 仍带有 data-sidebar-right-session 和 data-dockkit-tab 属性"
   - "官方 dock tab 的 CSS 结构与 :global 选择器仍适用"

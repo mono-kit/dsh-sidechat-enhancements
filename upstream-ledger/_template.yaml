@@ -22,6 +22,11 @@ evidence:
 code:
   - "src/..."
 
+# active 条目必填：验证这段缺口能力的专用测试，路径相对拥有者包；
+# 退役时和实现一起删除，并把 tests 改为 []。
+tests:
+  - "tests/..."
+
 assumptions:
   - "依赖的私有结构、CSS 选择器或行为；没有可留空数组"
 

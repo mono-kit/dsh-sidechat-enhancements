@@ -196,7 +196,22 @@ async function installOnce(
       && bundle.version !== undefined && bundle.version !== expected
     let message: string
     let restart = false
-    if (bundle?.installed !== true || versionMismatch) {
+    if (bundle?.installed === true && versionMismatch) {
+      // DSH's updateBundle removes the installed version, installs the target
+      // and restores the previous version if installation fails. Calling
+      // installBundle directly is refused with "already-installed" while HMR is
+      // active, so replace the old version through the update API instead.
+      // The generated Remote validates the argument count: pass the optional
+      // options slot explicitly so updateBundle reaches the Host RPC.
+      const updated = await manager.updateBundle(OFFICIAL_PACKAGE, expected, undefined)
+      if (!updated.ok) throw new Error(managementErrorText(t, updated.error))
+      if (updated.value.step !== 'install') {
+        const failure = updated.value.result.error
+        throw new Error(failure === undefined ? t('installFailed') : managementErrorText(t, failure))
+      }
+      restart = assertApplied(updated.value.result, t('installFailed'), t)
+      message = restart ? t('installRestart') : t('installSuccess')
+    } else if (bundle?.installed !== true) {
       const spec = installSpecOf(bundle, expected)
       const result = await manager.installBundle(spec, {
         expected: { name: OFFICIAL_PACKAGE, version: expected },

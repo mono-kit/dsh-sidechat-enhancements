@@ -21,6 +21,14 @@ evidence:
 code:
   - "src/client/install-guide"
 
+tests:
+  - "tests/install-official.spec.ts"
+  - "tests/install-guide.spec.ts"
+  - "tests/install-guide-ui.spec.tsx"
+  - "tests/install-guide-components.spec.tsx"
+  - "tests/health.spec.ts"
+  - "tests/notices.spec.ts"
+
 assumptions:
   - "pluginManager 的 listBundles、installBundle、setBundleEnabled 与 BundleInfo/ChangeResult 形状保持可用"
   - "通过 remote:sidechat 命名空间判断官方插件是否已激活"

@@ -25,6 +25,11 @@ evidence:
 code:
   - "src/auto-title"
 
+tests:
+  - "tests/host.spec.ts"
+  - "tests/title.spec.ts"
+  - "tests/title-refresh.spec.ts"
+
 assumptions:
   - "SessionTitleService.registration 是形如 { provider, closing } 的私有字段"
   - "provider.generate 可写"

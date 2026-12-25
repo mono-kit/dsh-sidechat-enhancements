@@ -44,7 +44,7 @@
     "build": "dsh-typegen --package . && tsdown --config tsdown.config.ts && tsdown --config tsdown.client.config.ts",
     "watch": "tsdown --config tsdown.client.config.ts --watch",
     "typecheck": "dsh-typegen --package . && node scripts/write-css-module-shim.mjs && tsc -p tsconfig.client-check.json && tsc -p tsconfig.host.json",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "gen:types": "dsh-typegen --package .",
     "check:types": "dsh-typegen --package . --check"
   },

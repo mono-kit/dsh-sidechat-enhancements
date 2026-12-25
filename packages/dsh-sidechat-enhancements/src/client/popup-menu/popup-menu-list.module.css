@@ -1,0 +1,207 @@
+.menuContent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.listViewport {
+  max-height: calc(5 * var(--dsh-menu-row-height, 34px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Show where more rows continue without masking text at the ends. */
+.listViewport[data-fade-top]:not([data-fade-bottom]) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+
+.listViewport[data-fade-bottom]:not([data-fade-top]) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+
+.listViewport[data-fade-top][data-fade-bottom] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+
+.row {
+  position: relative;
+}
+
+.rowIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.rowActions {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  padding: 0 2px 0 14px;
+  pointer-events: none;
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  border-radius: var(--dsw-radius-md);
+  transform: translateY(-50%);
+  transition: opacity 100ms ease;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px);
+  mask-image: linear-gradient(to right, transparent, #000 14px);
+}
+
+.row:hover .rowActions,
+.row:focus-within:not(:has([data-dsh-automatic-focus])) .rowActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The base row button is no longer hovered when the pointer moves onto this
+   overlay. Keep the whole row highlighted for that state. */
+.row:has(.rowActions:hover),
+.row:has(.rowActions:focus-within) {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  border-radius: var(--dsw-radius-md);
+}
+
+/* A success confirmed with Enter should look reset even if the pointer is
+   still parked on the row. Pointer movement releases this state. */
+.row[data-hover-suppressed] .rowActions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row[data-hover-suppressed] :global(button[role="menuitem"]:not([data-popup-menu-action]):hover) {
+  background: transparent;
+}
+
+/* focusWithoutRing marks restored focus as automatic. DSH's Menu still
+   paints :focus-visible items, so cancel that background here; otherwise the
+   row stays highlighted after the pointer has left. */
+.row :global(button[role="menuitem"][data-dsh-automatic-focus]:focus-visible:not(:hover)) {
+  background: transparent;
+}
+
+.rowAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  cursor: pointer;
+}
+
+.rowAction > svg {
+  pointer-events: none;
+}
+
+.rowAction:hover,
+.rowAction:focus-visible {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.rowAction:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editRow {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  border-radius: var(--dsw-radius-md);
+}
+
+.editLine {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--dsh-menu-row-height, 34px);
+  padding: 4px 4px 4px 8px;
+}
+
+.renameField {
+  /* Bounds the text at exactly the same flex position as the static label.
+     The visible field frame is a pseudo-element, so its padding and border
+     cannot move the text. */
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+}
+
+.renameField::before {
+  position: absolute;
+  inset: -3px -4px;
+  z-index: 0;
+  content: '';
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  pointer-events: none;
+}
+
+.renameField:focus-within::before {
+  border-color: var(--dsw-alias-border-l4);
+}
+
+.renameField[data-invalid]::before {
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.renameInput {
+  position: relative;
+  cursor: text;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.editActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.renameError {
+  padding: 0 8px 5px 30px;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}

@@ -42,6 +42,7 @@ tools/<package>/upstream-ledger/    # 需要时
 | `gap` | 一个字符串或字符串列表：官方当前缺什么、为什么需要这段代码 |
 | `evidence` | 支撑 gap 的官方行为、符号或源码位置，必须写明版本 |
 | `code` | 对应源码路径，**相对于拥有该台账的包目录**；文件或目录 |
+| `tests` | 验证该缺口能力的**专用测试**路径（文件或目录），相对于拥有者包且必须位于 `tests/` 下。`active` 时必填，路径必须存在并包含 `*.spec.ts(x)` / `*.test.ts(x)`；退役时随实现删除并改为 `tests: []` |
 | `assumptions` | 依赖的私有结构、CSS 选择器或默认行为；可省略 |
 | `watch` | 可选：复核范围规则列表，减少无关版本更新带来的噪音 |
 | `probe` | `{ mode: automatic \| manual, detail: string }`，说明如何验证 |
@@ -84,8 +85,9 @@ watch:
 1. 先确认官方当前 pinned 版本里确实没有等价能力；能用公开扩展点解决就不算 workaround。
 2. 复制 `_template.yaml` 为拥有该实现的包的 `upstream-ledger/<id>.yaml`，例如 `packages/dsh-sidechat-enhancements/upstream-ledger/<id>.yaml`，填写 `targets`、`verified`、`gap`、`evidence`、`code`、`probe`、`retireWhen`。`code` 相对该包根目录。
 3. 在实现文件里加一条 `@upstream-gap <id>` 注释。检查脚本会验证台账和源码能互相找到。
-4. 初始写 `status: active`、`officialCoverage: missing`、`decision: keep`。
-5. 运行 `pnpm run check:upstream`，再运行 typecheck、测试和 build。
+4. 为这项能力补专用测试（正常路径、兼容降级、生命周期清理都应归在对应能力的测试文件中），把路径写进 `tests`。共享工具测试可以保留在公共测试文件里，但 `tests` 只列出退役该能力时应一起删除的专用测试。
+5. 初始写 `status: active`、`officialCoverage: missing`、`decision: keep`。
+6. 运行 `pnpm run check:upstream`，再运行 typecheck、测试和 build。
 
 `probe.mode` 的取值：
 
@@ -111,7 +113,7 @@ watch:
 4. 按 `probe` 逐条复核，更新 `verified`：
    - 官方仍然缺少能力：保持 `decision: keep`，只更新 `verified`；
    - 官方有了部分或完整能力，但决定继续保留：填写 `officialCoverage`、`keepReason`、`recheckWhen`，保持 `decision: keep`；
-   - 决定改用官方：删除实现和测试，在同一个改动里把 `status` 设为 `retired`、填写 `retiredIn`，并把 `decision` 设为 `retire`；记录本身保留。
+   - 决定改用官方：删除实现和 `tests` 列出的专用测试，在同一个改动里把 `status` 设为 `retired`、`tests: []`、填写 `retiredIn`，并把 `decision` 设为 `retire`；记录本身保留。`check:upstream` 会拒绝仍保留 `code` 标记的 active 条目、缺少或找不到测试的 active 条目，以及没有清空 `tests` 的 retired 条目。
 5. 再运行 `pnpm run check:upstream`、`pnpm run typecheck`、`pnpm test` 和 `pnpm run build`。
 
 普通版本升级只需要更新 `verified`，不要求重新做一次 `keep` / `retire` 的决定。`officialCoverage` 变为 `partial` 或 `equivalent`，或 `recheckWhen` 的条件发生时，才需要重新决定。

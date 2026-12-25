@@ -77,6 +77,16 @@ window.__ModuleLoader__.load({
 			if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.automatic !== "first-prompt" && candidate.automatic !== "all-prompts" || typeof candidate.generate !== "function") return "SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape";
 			return true;
 		}
+		function snapshotListCheck(label, value) {
+			if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
+			return methodsCheck(`${label}.list`, value.list, ["getSnapshot"])();
+		}
+		function sidebarRightCheck(value) {
+			if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
+			const methods = methodsCheck("sidebarRight", value, ["openResourceIn"])();
+			if (methods !== true) return methods;
+			return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
+		}
 		const checks = /* @__PURE__ */ new Map([
 			["sessionTitle", sessionTitleCheck],
 			["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
@@ -84,9 +94,15 @@ window.__ModuleLoader__.load({
 			["shortcuts", (value) => methodsCheck("shortcuts", value, ["edit", "describeBinding"])()],
 			["sidebarRightTabs", (value) => methodsCheck("sidebarRightTabs", value, ["register"])()],
 			["remote", (value) => methodsCheck("remote", value, ["$on"])()],
+			["remote:session", (value) => methodsCheck("session", value, ["rename"])()],
+			["sessions", (value) => snapshotListCheck("sessions", value)],
+			["workspaces", (value) => snapshotListCheck("workspaces", value)],
+			["sidebarRight", sidebarRightCheck],
+			["contextMenus", (value) => methodsCheck("contextMenus", value, ["resolve"])()],
 			["remote:pluginManager", (value) => methodsCheck("pluginManager", value, [
 				"listBundles",
 				"installBundle",
+				"updateBundle",
 				"setBundleEnabled",
 				"removeBundle"
 			])()],
@@ -377,6 +393,12 @@ window.__ModuleLoader__.load({
 			installGuideReadyTitle: "Side chat 已就绪",
 			installGuideReadyDescription: "官方 Side chat 插件正在运行。可以关闭此引导并开始使用。",
 			installGuideManualToggle: "无法自动安装？",
+			renameSideChat: "重命名",
+			renameSideChatField: "侧聊名称",
+			saveSideChatRename: "保存名称",
+			cancelSideChatRename: "取消重命名",
+			renameSideChatFailed: "重命名失败，请重试。",
+			archiveSideChat: "归档",
 			installPromptDisabled: "官方 Side chat 插件已安装但未启用，需要启用",
 			installPromptOutdated: "官方 Side chat 插件版本不匹配，需要更新",
 			installPromptPending: "官方 Side chat 插件已启用，但尚未激活",
@@ -437,6 +459,12 @@ window.__ModuleLoader__.load({
 			installGuideReadyTitle: "Side chat is ready",
 			installGuideReadyDescription: "The official Side chat plugin is running. You can close this guide and start using it.",
 			installGuideManualToggle: "Can’t install automatically?",
+			renameSideChat: "Rename",
+			renameSideChatField: "Side conversation name",
+			saveSideChatRename: "Save name",
+			cancelSideChatRename: "Cancel rename",
+			renameSideChatFailed: "Could not rename. Try again.",
+			archiveSideChat: "Archive",
 			installPromptDisabled: "The official Side chat plugin is installed but disabled; it needs to be enabled",
 			installPromptOutdated: "The official Side chat plugin version does not match; it needs an update",
 			installPromptPending: "The official Side chat plugin is enabled but not active yet",
@@ -500,6 +528,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "Side chat の準備ができました",
 				installGuideReadyDescription: "公式 Side chat プラグインは実行中です。このガイドを閉じて使い始められます。",
 				installGuideManualToggle: "自動インストールを使えない場合",
+				renameSideChat: "名前を変更",
+				renameSideChatField: "サイド会話名",
+				saveSideChatRename: "名前を保存",
+				cancelSideChatRename: "名前の変更をキャンセル",
+				renameSideChatFailed: "名前を変更できませんでした。もう一度お試しください。",
+				archiveSideChat: "アーカイブ",
 				installPromptDisabled: "公式 Side chat プラグインはインストールされていますが無効です。有効化してください",
 				installPromptOutdated: "公式 Side chat プラグインのバージョンが一致しません。更新してください",
 				installPromptPending: "公式 Side chat プラグインは有効ですが、まだアクティブではありません",
@@ -559,6 +593,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "Side chat está listo",
 				installGuideReadyDescription: "El plugin oficial de conversaciones laterales está en ejecución. Puedes cerrar esta guía y empezar a usarlo.",
 				installGuideManualToggle: "¿No se puede instalar automáticamente?",
+				renameSideChat: "Cambiar nombre",
+				renameSideChatField: "Nombre de la conversación lateral",
+				saveSideChatRename: "Guardar nombre",
+				cancelSideChatRename: "Cancelar cambio de nombre",
+				renameSideChatFailed: "No se pudo cambiar el nombre. Inténtalo de nuevo.",
+				archiveSideChat: "Archivar",
 				installPromptDisabled: "El plugin oficial de conversaciones laterales está instalado pero desactivado; hay que habilitarlo",
 				installPromptOutdated: "La versión del plugin oficial de conversaciones laterales no coincide; hay que actualizarlo",
 				installPromptPending: "El plugin oficial de conversaciones laterales está habilitado pero aún no está activo",
@@ -618,6 +658,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "Side chat est prêt",
 				installGuideReadyDescription: "Le plugin officiel des conversations latérales fonctionne. Vous pouvez fermer ce guide et commencer à l’utiliser.",
 				installGuideManualToggle: "L’installation automatique ne fonctionne pas ?",
+				renameSideChat: "Renommer",
+				renameSideChatField: "Nom de la conversation latérale",
+				saveSideChatRename: "Enregistrer le nom",
+				cancelSideChatRename: "Annuler le renommage",
+				renameSideChatFailed: "Impossible de renommer. Réessayez.",
+				archiveSideChat: "Archiver",
 				installPromptDisabled: "Le plugin officiel des conversations latérales est installé mais désactivé ; il faut l’activer",
 				installPromptOutdated: "La version du plugin officiel des conversations latérales ne correspond pas ; il faut le mettre à jour",
 				installPromptPending: "Le plugin officiel des conversations latérales est activé mais pas encore actif",
@@ -677,6 +723,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "Side chat ist bereit",
 				installGuideReadyDescription: "Das offizielle Seitengespräche-Plugin läuft. Du kannst diese Anleitung schließen und es verwenden.",
 				installGuideManualToggle: "Automatische Installation nicht möglich?",
+				renameSideChat: "Umbenennen",
+				renameSideChatField: "Name des Seitengesprächs",
+				saveSideChatRename: "Namen speichern",
+				cancelSideChatRename: "Umbenennen abbrechen",
+				renameSideChatFailed: "Umbenennen fehlgeschlagen. Versuche es erneut.",
+				archiveSideChat: "Archivieren",
 				installPromptDisabled: "Das offizielle Seitengespräche-Plugin ist installiert, aber deaktiviert; es muss aktiviert werden",
 				installPromptOutdated: "Die Version des offiziellen Seitengespräche-Plugins stimmt nicht überein; es muss aktualisiert werden",
 				installPromptPending: "Das offizielle Seitengespräche-Plugin ist aktiviert, aber noch nicht aktiv",
@@ -736,6 +788,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "Side chat готов",
 				installGuideReadyDescription: "Официальный плагин боковых разговоров работает. Закройте это руководство и начинайте использовать его.",
 				installGuideManualToggle: "Не удаётся установить автоматически?",
+				renameSideChat: "Переименовать",
+				renameSideChatField: "Название бокового разговора",
+				saveSideChatRename: "Сохранить название",
+				cancelSideChatRename: "Отменить переименование",
+				renameSideChatFailed: "Не удалось переименовать. Повторите попытку.",
+				archiveSideChat: "Архивировать",
 				installPromptDisabled: "Официальный плагин боковых разговоров установлен, но отключён; его нужно включить",
 				installPromptOutdated: "Версия официального плагина боковых разговоров не совпадает; его нужно обновить",
 				installPromptPending: "Официальный плагин боковых разговоров включён, но ещё не активен",
@@ -795,6 +853,12 @@ window.__ModuleLoader__.load({
 				installGuideReadyTitle: "O Side chat está pronto",
 				installGuideReadyDescription: "O plugin oficial de conversas laterais está em execução. Você pode fechar este guia e começar a usá-lo.",
 				installGuideManualToggle: "Não foi possível instalar automaticamente?",
+				renameSideChat: "Renomear",
+				renameSideChatField: "Nome da conversa lateral",
+				saveSideChatRename: "Salvar nome",
+				cancelSideChatRename: "Cancelar renomeação",
+				renameSideChatFailed: "Não foi possível renomear. Tente novamente.",
+				archiveSideChat: "Arquivar",
 				installPromptDisabled: "O plugin oficial de conversas laterais está instalado, mas desativado; é preciso ativá-lo",
 				installPromptOutdated: "A versão do plugin oficial de conversas laterais não corresponde; é preciso atualizá-lo",
 				installPromptPending: "O plugin oficial de conversas laterais está ativado, mas ainda não está ativo",
@@ -1228,7 +1292,16 @@ window.__ModuleLoader__.load({
 				const versionMismatch = bundle?.installed === true && bundle.version !== void 0 && bundle.version !== expected;
 				let message;
 				let restart = false;
-				if (bundle?.installed !== true || versionMismatch) {
+				if (bundle?.installed === true && versionMismatch) {
+					const updated = await manager.updateBundle(OFFICIAL_PACKAGE, expected, void 0);
+					if (!updated.ok) throw new Error(managementErrorText(t, updated.error));
+					if (updated.value.step !== "install") {
+						const failure = updated.value.result.error;
+						throw new Error(failure === void 0 ? t("installFailed") : managementErrorText(t, failure));
+					}
+					restart = assertApplied(updated.value.result, t("installFailed"), t);
+					message = restart ? t("installRestart") : t("installSuccess");
+				} else if (bundle?.installed !== true) {
 					const spec = installSpecOf(bundle, expected);
 					const result = await manager.installBundle(spec, {
 						expected: {
@@ -2110,6 +2183,747 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
+		//#region \0dsh-css-module:src/client/popup-menu/popup-menu-list.module.css.mjs
+		var popup_menu_list_module_css_default = {
+			"editActions": "TuelXa_editActions",
+			"editLine": "TuelXa_editLine",
+			"editRow": "TuelXa_editRow",
+			"label": "TuelXa_label",
+			"listViewport": "TuelXa_listViewport",
+			"menuContent": "TuelXa_menuContent",
+			"renameError": "TuelXa_renameError",
+			"renameField": "TuelXa_renameField",
+			"renameInput": "TuelXa_renameInput",
+			"row": "TuelXa_row",
+			"rowAction": "TuelXa_rowAction",
+			"rowActions": "TuelXa_rowActions",
+			"rowIcon": "TuelXa_rowIcon"
+		};
+		//#endregion
+		//#region src/client/popup-menu/popup-menu-list.tsx
+		/** Generic inline-editable rows for a popup menu. */
+		const ARROW_KEYS = /* @__PURE__ */ new Set([
+			"ArrowDown",
+			"ArrowUp",
+			"Home",
+			"End"
+		]);
+		function primaryMenuButtons(root) {
+			return Array.from(root.querySelectorAll("button[role=\"menuitem\"]:not([data-popup-menu-action]):not(:disabled)"));
+		}
+		function focusableMenuItems(menu) {
+			return Array.from(menu.querySelectorAll("button:not(:disabled), input:not(:disabled)")).filter((item) => item.getAttribute("aria-disabled") !== "true");
+		}
+		function moveMenuFocus(menu, offset) {
+			const items = focusableMenuItems(menu);
+			if (items.length === 0) return;
+			const active = document.activeElement;
+			const index = active instanceof HTMLElement ? items.indexOf(active) : -1;
+			(index < 0 ? items[offset > 0 ? 0 : items.length - 1] : items[(index + offset + items.length) % items.length])?.focus();
+		}
+		function RowIcon({ children }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: popup_menu_list_module_css_default.rowIcon,
+				"aria-hidden": "true",
+				children
+			});
+		}
+		/**
+		* Render an independently controlled list of menu rows. The host menu owns
+		* opening/closing; this module supplies its scrolling window, edge fades,
+		* hover/focus actions, inline editing and keyboard model.
+		* @param props.rows - rows and row actions to render.
+		* @returns popup-menu content, or nothing while there are no rows.
+		*/
+		function PopupMenuList({ rows }) {
+			const [renaming, setRenaming] = (0, react.useState)(null);
+			const [optimisticTitle, setOptimisticTitle] = (0, react.useState)(null);
+			const [scrollEdges, setScrollEdges] = (0, react.useState)({
+				top: false,
+				bottom: false
+			});
+			const [focusRowId, setFocusRowId] = (0, react.useState)(null);
+			const [hoverSuppressedRowId, setHoverSuppressedRowId] = (0, react.useState)(null);
+			const contentRef = (0, react.useRef)(null);
+			const listRef = (0, react.useRef)(null);
+			const inputRef = (0, react.useRef)(null);
+			const renamingRef = (0, react.useRef)(null);
+			const savingRef = (0, react.useRef)(false);
+			const syncScrollEdges = (0, react.useCallback)(() => {
+				const list = listRef.current;
+				if (list === null) return;
+				const top = list.scrollTop > 1;
+				const bottom = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+				setScrollEdges((previous) => previous.top === top && previous.bottom === bottom ? previous : {
+					top,
+					bottom
+				});
+			}, []);
+			(0, react.useEffect)(() => {
+				syncScrollEdges();
+			}, [
+				renaming,
+				rows,
+				syncScrollEdges
+			]);
+			const renamingRowId = renaming?.rowId;
+			(0, react.useEffect)(() => {
+				if (renamingRowId === void 0) return;
+				const input = inputRef.current;
+				if (input === null) return;
+				input.focus({ preventScroll: true });
+				input.select();
+			}, [renamingRowId]);
+			const returnFocusToRow = (0, react.useCallback)((id) => {
+				setFocusRowId(id);
+			}, []);
+			(0, react.useEffect)(() => {
+				if (focusRowId === null) return;
+				const root = contentRef.current;
+				if (root !== null) {
+					const primary = Array.from(root.querySelectorAll("[data-popup-menu-row]")).find((candidate) => candidate.dataset.popupMenuRow === focusRowId)?.querySelector("button[role=\"menuitem\"]:not([data-popup-menu-action])");
+					if (primary !== null && primary !== void 0) (0, _deepseek_ai_dsh_client_ui_primitives_client.focusWithoutRing)(primary, { preventScroll: true });
+				}
+				setFocusRowId(null);
+			}, [focusRowId]);
+			(0, react.useEffect)(() => {
+				const current = renamingRef.current;
+				if (current !== null && !rows.some((row) => row.id === current.rowId)) {
+					renamingRef.current = null;
+					setRenaming(null);
+				}
+			}, [rows]);
+			(0, react.useEffect)(() => {
+				if (optimisticTitle === null) return;
+				const row = rows.find((candidate) => candidate.id === optimisticTitle.rowId);
+				if (row === void 0 || row.label !== optimisticTitle.previousLabel) setOptimisticTitle(null);
+			}, [optimisticTitle, rows]);
+			const cancelRenaming = (0, react.useCallback)((restoreFocus) => {
+				const current = renamingRef.current;
+				if (current === null) return;
+				renamingRef.current = null;
+				setRenaming(null);
+				if (restoreFocus) returnFocusToRow(current.rowId);
+			}, [returnFocusToRow]);
+			const commitRenaming = (0, react.useCallback)((restoreFocus) => {
+				const current = renamingRef.current;
+				if (current === null || savingRef.current) return;
+				const title = current.draft.trim();
+				if (title === "") {
+					inputRef.current?.focus();
+					return;
+				}
+				if (title === current.initial) {
+					cancelRenaming(restoreFocus);
+					return;
+				}
+				setHoverSuppressedRowId(current.rowId);
+				renamingRef.current = null;
+				setRenaming(null);
+				setOptimisticTitle({
+					rowId: current.rowId,
+					title,
+					previousLabel: current.sourceLabel
+				});
+				if (restoreFocus) returnFocusToRow(current.rowId);
+				savingRef.current = true;
+				current.rename.onSave(title).then((accepted) => {
+					savingRef.current = false;
+					if (typeof accepted !== "string" || accepted.length === 0) return;
+					setOptimisticTitle((previous) => previous !== null && previous.rowId === current.rowId && previous.title === title ? {
+						...previous,
+						title: accepted
+					} : previous);
+				}, (reason) => {
+					savingRef.current = false;
+					setOptimisticTitle((previous) => previous !== null && previous.rowId === current.rowId && previous.title === title ? null : previous);
+					if (renamingRef.current !== null) return;
+					const message = reason instanceof Error && reason.message !== "" ? reason.message : current.rename.failureMessage;
+					const failed = {
+						...current,
+						draft: title,
+						error: message
+					};
+					renamingRef.current = failed;
+					setRenaming(failed);
+				});
+			}, [cancelRenaming, returnFocusToRow]);
+			const beginRenaming = (row) => {
+				if (row.rename === void 0 || savingRef.current) return;
+				setHoverSuppressedRowId((current) => current === row.id ? null : current);
+				const displayed = optimisticTitle?.rowId === row.id ? optimisticTitle.title : row.rename.initialValue;
+				const next = {
+					rowId: row.id,
+					rename: row.rename,
+					initial: displayed,
+					draft: displayed,
+					sourceLabel: row.label,
+					error: null
+				};
+				renamingRef.current = next;
+				setRenaming(next);
+			};
+			(0, react.useEffect)(() => {
+				if (typeof window === "undefined") return;
+				const onKeyDown = (event) => {
+					if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+					const root = contentRef.current;
+					if (root === null || !root.isConnected) return;
+					const menu = root.closest("[role=\"menu\"]");
+					if (menu === null || !(event.target instanceof Node) || !menu.contains(event.target)) return;
+					if (renamingRef.current !== null) {
+						if (event.key === "Escape") {
+							event.preventDefault();
+							event.stopImmediatePropagation();
+							cancelRenaming(true);
+							return;
+						}
+						if (event.key === "Enter" && event.target === inputRef.current) {
+							event.preventDefault();
+							event.stopImmediatePropagation();
+							commitRenaming(true);
+							return;
+						}
+						if (event.key === "Tab") {
+							event.preventDefault();
+							event.stopImmediatePropagation();
+							moveMenuFocus(menu, event.shiftKey ? -1 : 1);
+							return;
+						}
+						if (ARROW_KEYS.has(event.key)) {
+							event.stopImmediatePropagation();
+							if (event.target !== inputRef.current) event.preventDefault();
+							return;
+						}
+						return;
+					}
+					if (event.key === "Tab") {
+						event.preventDefault();
+						event.stopImmediatePropagation();
+						moveMenuFocus(menu, event.shiftKey ? -1 : 1);
+						return;
+					}
+					if (!ARROW_KEYS.has(event.key)) return;
+					const primary = primaryMenuButtons(root);
+					if (primary.length === 0) return;
+					const targetElement = event.target instanceof Element ? event.target : null;
+					let index = -1;
+					if (targetElement !== null) {
+						index = primary.indexOf(targetElement);
+						if (index < 0) {
+							const row = targetElement.closest("[data-popup-menu-row]");
+							if (row !== null) {
+								const primaryInRow = row.querySelector("button[role=\"menuitem\"]:not([data-popup-menu-action])");
+								index = primaryInRow === null ? -1 : primary.indexOf(primaryInRow);
+							} else if (!root.contains(targetElement) && menu.contains(targetElement)) index = primary.length;
+						}
+					}
+					let next;
+					if (event.key === "Home") next = primary[0];
+					else if (event.key === "End") next = primary[primary.length - 1];
+					else {
+						const step = event.key === "ArrowDown" ? 1 : -1;
+						next = primary[((index < 0 ? step > 0 ? -1 : primary.length : index) + step + primary.length) % primary.length];
+					}
+					if (next === void 0) return;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					next.focus();
+				};
+				window.addEventListener("keydown", onKeyDown, true);
+				return () => window.removeEventListener("keydown", onKeyDown, true);
+			}, [cancelRenaming, commitRenaming]);
+			if (rows.length === 0) return null;
+			const editor = renaming !== null && rows.some((row) => row.id === renaming.rowId) ? renaming : null;
+			const releaseHoverSuppression = (rowId) => {
+				setHoverSuppressedRowId((current) => current === rowId ? null : current);
+			};
+			const onEditorBlur = (event, rowId) => {
+				const current = renamingRef.current;
+				if (current === null || current.rowId !== rowId) return;
+				const next = event.relatedTarget;
+				const row = event.currentTarget.closest("[data-popup-menu-row]");
+				if (next !== null && row !== null && next instanceof Node && row.contains(next)) return;
+				if (current.draft.trim() === "" || current.draft.trim() === current.initial) {
+					cancelRenaming(false);
+					return;
+				}
+				commitRenaming(false);
+			};
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+				ref: contentRef,
+				className: popup_menu_list_module_css_default.menuContent,
+				"data-popup-menu-content": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+					ref: listRef,
+					className: popup_menu_list_module_css_default.listViewport,
+					"data-fade-top": scrollEdges.top ? "" : void 0,
+					"data-fade-bottom": scrollEdges.bottom ? "" : void 0,
+					onScroll: syncScrollEdges,
+					children: rows.map((row) => {
+						if (editor !== null && editor.rowId === row.id) return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: `${popup_menu_list_module_css_default.row} ${popup_menu_list_module_css_default.editRow}`,
+							"data-popup-menu-row": row.id,
+							"data-hover-suppressed": hoverSuppressedRowId === row.id ? "" : void 0,
+							onPointerEnter: () => {
+								releaseHoverSuppression(row.id);
+							},
+							onPointerMove: () => {
+								releaseHoverSuppression(row.id);
+							},
+							onPointerLeave: () => {
+								releaseHoverSuppression(row.id);
+							},
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: popup_menu_list_module_css_default.editLine,
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)(RowIcon, { children: row.icon }),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: popup_menu_list_module_css_default.renameField,
+										"data-invalid": editor.error !== null || void 0,
+										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+											ref: inputRef,
+											className: popup_menu_list_module_css_default.renameInput,
+											value: editor.draft,
+											"aria-label": editor.rename.fieldLabel,
+											"aria-invalid": editor.error !== null || void 0,
+											onChange: (event) => {
+												const draft = event.currentTarget.value;
+												const next = {
+													...editor,
+													draft,
+													error: null
+												};
+												renamingRef.current = next;
+												setRenaming(next);
+											},
+											onBlur: (event) => {
+												onEditorBlur(event, row.id);
+											}
+										})
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+										className: popup_menu_list_module_css_default.editActions,
+										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+											type: "button",
+											role: "menuitem",
+											className: popup_menu_list_module_css_default.rowAction,
+											"aria-label": editor.rename.saveLabel,
+											title: editor.rename.saveLabel,
+											disabled: editor.draft.trim() === "",
+											onClick: (event) => {
+												event.stopPropagation();
+												commitRenaming(true);
+											},
+											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckOutlineRegular, {
+												size: 14,
+												"aria-hidden": "true"
+											})
+										}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+											type: "button",
+											role: "menuitem",
+											className: popup_menu_list_module_css_default.rowAction,
+											"aria-label": editor.rename.cancelLabel,
+											title: editor.rename.cancelLabel,
+											onClick: (event) => {
+												event.stopPropagation();
+												cancelRenaming(true);
+											},
+											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCloseOutlineRegular, {
+												size: 14,
+												"aria-hidden": "true"
+											})
+										})]
+									})
+								]
+							}), editor.error !== null && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+								className: popup_menu_list_module_css_default.renameError,
+								role: "alert",
+								children: editor.error
+							})]
+						}, row.id);
+						const displayedLabel = optimisticTitle?.rowId === row.id ? optimisticTitle.title : row.label;
+						return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: popup_menu_list_module_css_default.row,
+							"data-popup-menu-row": row.id,
+							"data-hover-suppressed": hoverSuppressedRowId === row.id ? "" : void 0,
+							onPointerEnter: () => {
+								releaseHoverSuppression(row.id);
+							},
+							onPointerMove: () => {
+								releaseHoverSuppression(row.id);
+							},
+							onPointerLeave: () => {
+								releaseHoverSuppression(row.id);
+							},
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.MenuItemButton, {
+								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(RowIcon, { children: row.icon }),
+								onSelect: row.onSelect,
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+									className: popup_menu_list_module_css_default.label,
+									title: displayedLabel,
+									children: displayedLabel
+								})
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								className: popup_menu_list_module_css_default.rowActions,
+								children: [row.rename !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+									type: "button",
+									role: "menuitem",
+									className: popup_menu_list_module_css_default.rowAction,
+									"data-popup-menu-action": "rename",
+									"aria-label": row.rename.label,
+									title: row.rename.label,
+									onClick: (event) => {
+										event.stopPropagation();
+										beginRenaming(row);
+									},
+									children: row.rename.icon
+								}), row.actions.map((action) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+									type: "button",
+									role: "menuitem",
+									className: popup_menu_list_module_css_default.rowAction,
+									"data-popup-menu-action": action.id,
+									"aria-label": action.label,
+									title: action.label,
+									onClick: (event) => {
+										event.stopPropagation();
+										action.onSelect();
+									},
+									children: action.icon
+								}, action.id))]
+							})]
+						}, row.id);
+					})
+				})
+			});
+		}
+		//#endregion
+		//#region src/client/sidechat/menu-actions.ts
+		/** Resolved id for the official sidechat Archive action. */
+		const ARCHIVE_ACTION_ID = "sidechat.archive/archive";
+		/**
+		* Select the official sidechat Archive action. The official action owns its
+		* running-work confirmation, tab closing and undo feedback.
+		* @param ctx - Client root carrying the context-menu service.
+		* @param target - captured sidechat row.
+		* @returns whether the action was available and selected.
+		*/
+		async function archiveSideChatFromMenu(ctx, target) {
+			const menus = ctx.contextMenus;
+			if (menus === void 0) return false;
+			const resolution = menus.resolve(target);
+			try {
+				await resolution.ready;
+				const view = resolution.source.getSnapshot().find((candidate) => candidate.id === ARCHIVE_ACTION_ID && candidate.disabled !== true);
+				if (view === void 0) {
+					resolution.dispose();
+					return false;
+				}
+				resolution.select(view.id);
+				return true;
+			} catch (error) {
+				resolution.dispose();
+				throw error;
+			}
+		}
+		//#endregion
+		//#region src/client/sidechat/rename.ts
+		/**
+		* Rename one side conversation through the official `session/rename` Remote.
+		* @param ctx - Client root carrying the Remote.
+		* @param sessionId - side conversation to rename.
+		* @param title - trimmed title text; the Host normalizes the accepted title.
+		* @returns the accepted title.
+		*/
+		async function renameSideChat(ctx, sessionId, title) {
+			const result = await ctx.remote.session.rename({
+				sessionId,
+				title
+			});
+			if (!result.ok) throw result.error;
+			return result.value.title;
+		}
+		//#endregion
+		//#region \0dsh-css-module:src/client/sidechat/add-tab-menu.module.css.mjs
+		var add_tab_menu_module_css_default = { "menuList": "mseE9a_menuList" };
+		//#endregion
+		//#region src/client/sidechat/add-tab-menu.tsx
+		/**
+		* Closed side-conversation rows for the right-sidebar add-tab menu.
+		*
+		* @upstream-gap sidechat-closed-history-menu — see upstream-ledger/sidechat-closed-history-menu.yaml.
+		*/
+		/** Address prefix used by the official sidechat resource provider. */
+		const SIDECHAT_ADDRESS = "dsh-resource://sidechat/session/";
+		/** Interactions the sidebar rows and tab titles surface as a warning dot. */
+		const WAITING_KINDS = /* @__PURE__ */ new Set([
+			"approval",
+			"plan-review",
+			"question"
+		]);
+		/**
+		* Canonical resource address for one side-conversation child.
+		* @param childId - sidechat Session identity.
+		* @returns its `dsh-resource://` address.
+		*/
+		function sideChatAddress(childId) {
+			return `${SIDECHAT_ADDRESS}${encodeURIComponent(childId)}`;
+		}
+		const NO_SIDECHATS = [];
+		/**
+		* Select the closed, unarchived side conversations of one source Session,
+		* newest first. Shared by the renderer and by the plus-button trigger so both
+		* decide from the same live snapshots.
+		* @param sessionId - source Session that owns the side conversations.
+		* @param sessions - Session list snapshot with projections and summaries.
+		* @param archivedSessionIds - Globally archived Session identities.
+		* @param openTabs - Open sidebar tab inventory.
+		* @returns rows eligible for the add-tab popup, newest first.
+		*/
+		function closedSideChatSummaries(sessionId, sessions, archivedSessionIds, openTabs) {
+			const ids = sessions.projectionsBySession[sessionId]?.values.sideConversations ?? NO_SIDECHATS;
+			const openContents = new Set(openTabs.filter((tab) => tab.sessionId === sessionId && tab.kind === "sidechat").map((tab) => tab.contentId));
+			return ids.flatMap((id) => {
+				const summary = sessions.byId[id];
+				if (summary === void 0) return [];
+				return [{
+					id,
+					title: summary.displayTitle,
+					persistedTitle: summary.title ?? "",
+					updatedAt: summary.updatedAt,
+					running: summary.running
+				}];
+			}).filter((entry) => !archivedSessionIds.includes(entry.id) && !openContents.has(sideChatAddress(entry.id))).sort((left, right) => right.updatedAt - left.updatedAt);
+		}
+		function sideChatMenuTarget(entry) {
+			return {
+				kind: "sidechat",
+				value: {
+					sessionId: entry.id,
+					title: entry.persistedTitle,
+					displayTitle: entry.title
+				}
+			};
+		}
+		/**
+		* Resolve the leading icon state used by a sidechat tab title, for a menu row.
+		* @param status - the Session's live status, when loaded.
+		* @param running - the Session list's running flag, as a fallback.
+		* @returns warning for a pending interaction, ongoing while running, else idle.
+		*/
+		function sideChatIconState(status, running) {
+			if (status?.pendingInteraction !== void 0 && WAITING_KINDS.has(status.pendingInteraction.kind)) return "warning";
+			return status?.running ?? running ? "ongoing" : "idle";
+		}
+		function SideChatGlyph({ state }) {
+			return state === "idle" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconQueueOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, { state });
+		}
+		/**
+		* List closed, unarchived side conversations of the current main conversation
+		* as editable popup-menu rows. The popup chrome and inline editing live in the
+		* reusable popup-menu module; this adapter supplies sidechat data and actions.
+		* @param props - session identity, owner callbacks and the root context.
+		* @returns menu rows, or nothing when every side conversation is open or archived.
+		*/
+		function SideChatAddTabMenu({ ctx, sessionId, dismiss, useSessions, useWorkspaces, useSessionStatus, t }) {
+			const sessions = useSessions((list) => list);
+			const archivedSessionIds = useWorkspaces((state) => state.archivedSessionIds);
+			const statuses = useSessionStatus((snapshot) => snapshot);
+			const sidebar = ctx.sidebarRight;
+			const closed = closedSideChatSummaries(sessionId, sessions, archivedSessionIds, (0, react.useSyncExternalStore)(sidebar.openTabs.subscribe, sidebar.openTabs.getSnapshot));
+			(0, react.useEffect)(() => {
+				if (closed.length === 0) dismiss();
+			}, [closed.length, dismiss]);
+			if (closed.length === 0) return null;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(PopupMenuList, { rows: closed.map((entry) => {
+				const target = sideChatMenuTarget(entry);
+				const iconState = sideChatIconState(statuses.get(entry.id), entry.running);
+				return {
+					id: entry.id,
+					label: entry.title,
+					icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SideChatGlyph, { state: iconState }),
+					onSelect: () => {
+						dismiss();
+						ctx.sidebarRight.openResourceIn(sessionId, sideChatAddress(entry.id), { kind: "sidechat" });
+					},
+					actions: [{
+						id: "archive",
+						label: `${t("archiveSideChat")}: ${entry.title}`,
+						icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconArchiveOutlineRegular, {
+							size: 14,
+							"aria-hidden": "true"
+						}),
+						onSelect: () => {
+							archiveSideChatFromMenu(ctx, target).then((selected) => {
+								if (!selected) ctx.logger?.warn("sidechat-enhancements: sidechat Archive action unavailable");
+							}, (error) => {
+								ctx.logger?.warn(`sidechat-enhancements: sidechat Archive action failed (${String(error)})`);
+							});
+						}
+					}],
+					rename: {
+						icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconEditOutlineRegular, {
+							size: 14,
+							"aria-hidden": "true"
+						}),
+						label: `${t("renameSideChat")}: ${entry.title}`,
+						fieldLabel: t("renameSideChatField"),
+						saveLabel: t("saveSideChatRename"),
+						cancelLabel: t("cancelSideChatRename"),
+						failureMessage: t("renameSideChatFailed"),
+						initialValue: entry.title,
+						onSave: (title) => renameSideChat(ctx, entry.id, title)
+					}
+				};
+			}) });
+		}
+		//#endregion
+		//#region src/client/sidechat/closed-history-menu.tsx
+		/**
+		* DSH 0.4 replacement for the retired add-tab-actions slot.
+		*
+		* The 0.4 right sidebar keeps the same plus control (`data-dockkit-add-tab`)
+		* but always opens the guide tab. This feature intercepts that control in the
+		* capture phase and opens an anchored popup with the closed side conversations
+		* of the surrounding right-sidebar Session. With no closed side conversations
+		* the click is left alone, so the shipped guide still opens normally.
+		*/
+		/** Locale namespace owned by this feature so its copy registers independently. */
+		const CLOSED_HISTORY_NS = "sideChatClosedHistory";
+		/** Tiny observable store shared by the click capture and the overlay entry. */
+		var ClosedHistoryMenuStore = class {
+			snapshot;
+			serial = 0;
+			listeners = /* @__PURE__ */ new Set();
+			getSnapshot = () => this.snapshot;
+			subscribe = (listener) => {
+				this.listeners.add(listener);
+				return () => {
+					this.listeners.delete(listener);
+				};
+			};
+			open(sessionId, paneId, anchor) {
+				this.serial += 1;
+				this.snapshot = {
+					serial: this.serial,
+					sessionId,
+					paneId,
+					anchor
+				};
+				this.emit();
+			}
+			close() {
+				if (this.snapshot === void 0) return;
+				this.snapshot = void 0;
+				this.emit();
+			}
+			emit() {
+				for (const listener of [...this.listeners]) listener();
+			}
+		};
+		/** Process-wide popup state; one sidebar can show one menu at a time. */
+		const closedHistoryMenu = new ClosedHistoryMenuStore();
+		/**
+		* Decide whether an event targets a right-sidebar add control with closed
+		* sidechats. When it does, prevent the shipped guide open and open our popup
+		* instead. Exported separately so it is testable without a browser document.
+		* @param ctx - feature context carrying the sidebar/session services.
+		* @param event - click event captured on the document.
+		* @returns true when the event was consumed by the closed-history menu.
+		*/
+		function interceptClosedHistoryAddClick(ctx, event) {
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+			const target = event.target;
+			if (target === null || typeof target !== "object" || typeof target.closest !== "function") return false;
+			const add = target.closest("[data-dockkit-add-tab]");
+			if (add === null) return false;
+			const sessionId = add.closest("[data-sidebar-right-session]")?.getAttribute("data-sidebar-right-session");
+			if (sessionId === null || sessionId === void 0 || sessionId === "") return false;
+			const paneId = add.getAttribute("data-dockkit-add-tab") ?? "";
+			if (closedHistoryMenu.getSnapshot()?.anchor === add) {
+				event.preventDefault();
+				event.stopPropagation();
+				event.stopImmediatePropagation?.();
+				closedHistoryMenu.close();
+				return true;
+			}
+			const services = ctx;
+			const sessions = services.sessions;
+			const workspaces = services.workspaces;
+			const sidebar = services.sidebarRight;
+			if (sessions === void 0 || workspaces === void 0 || sidebar === void 0) return false;
+			if (closedSideChatSummaries(sessionId, sessions.list.getSnapshot(), workspaces.list.getSnapshot().archivedSessionIds, sidebar.openTabs.getSnapshot()).length === 0) return false;
+			event.preventDefault();
+			event.stopPropagation();
+			event.stopImmediatePropagation?.();
+			closedHistoryMenu.open(sessionId, paneId, add);
+			return true;
+		}
+		/**
+		* Render the anchored closed-history popup when the plus trigger opened it.
+		* `Menu` owns outside-click/Escape dismissal, focus restoration and portal
+		* positioning; the actual row list is the shared inline-editable component.
+		* @param props - overlay runtime hooks and the injected feature context.
+		* @returns the menu while open, otherwise null.
+		*/
+		function ClosedHistoryMenuOverlay(props) {
+			const open = (0, react.useSyncExternalStore)(closedHistoryMenu.subscribe, closedHistoryMenu.getSnapshot);
+			const anchorRef = (0, react.useRef)(null);
+			anchorRef.current = open?.anchor ?? null;
+			const close = (0, react.useCallback)(() => {
+				closedHistoryMenu.close();
+			}, []);
+			if (open === void 0) return null;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Menu, {
+				open: true,
+				anchor: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { "aria-hidden": "true" }),
+				anchorRef,
+				portal: true,
+				align: "end",
+				side: "bottom",
+				autoFocus: true,
+				listClassName: add_tab_menu_module_css_default.menuList,
+				onClose: close,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SideChatAddTabMenu, {
+					...props,
+					ctx: props.ctx,
+					t: props.t,
+					sessionId: open.sessionId,
+					dismiss: close
+				})
+			}, open.serial);
+		}
+		/**
+		* Register the overlay component and the capture-phase plus-button trigger.
+		* @param ctx - client root with sidebarRight, sessions, workspaces and slots.
+		* @param t - closed-history translator.
+		*/
+		function installClosedHistoryMenu(ctx, t) {
+			ctx.effect(() => {
+				if (typeof document === "undefined") return () => {};
+				const onClick = (event) => {
+					try {
+						interceptClosedHistoryAddClick(ctx, event);
+					} catch (error) {
+						ctx.logger?.warn(`sidechat-enhancements: closed-history menu trigger failed (${String(error)})`);
+					}
+				};
+				document.addEventListener("click", onClick, true);
+				return () => {
+					document.removeEventListener("click", onClick, true);
+					closedHistoryMenu.close();
+				};
+			}, "side-chat: closed sidechat plus menu trigger");
+			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
+				name: "shell.overlay",
+				id: "monozx-sidechat-enhancements.closed-history-menu",
+				inject: () => ({
+					ctx,
+					t
+				})
+			}, ClosedHistoryMenuOverlay)), "side-chat: closed sidechat plus menu overlay");
+		}
+		//#endregion
 		//#region src/client/mounts.ts
 		/**
 		* Mount the install guide panel with its own localized copy scope.
@@ -2119,6 +2933,15 @@ window.__ModuleLoader__.load({
 			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(NS, locale, dictionary), `dsh-sidechat-enhancements: ${locale} copy`);
 			const disposeGuide = startInstallGuideFeature(ctx, ctx.locale.bind(NS));
 			ctx.effect(() => disposeGuide, "dsh-sidechat-enhancements: install guide lifecycle");
+		}
+		/**
+		* Mount the right-sidebar plus-button closed-history popup with its own copy
+		* scope, so it works even when the install-guide feature is unavailable.
+		* @compat-feature closed-history
+		*/
+		function mountClosedHistory(ctx) {
+			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(CLOSED_HISTORY_NS, locale, dictionary), `dsh-sidechat-enhancements: closed-history ${locale} copy`);
+			installClosedHistoryMenu(ctx, ctx.locale.bind(CLOSED_HISTORY_NS));
 		}
 		//#endregion
 		//#region src/client/sidechat-shortcut-setting.ts
@@ -2202,6 +3025,20 @@ window.__ModuleLoader__.load({
 				policy: "optional",
 				mount: installSidechatShortcutSetting,
 				requires: ["shortcuts"]
+			},
+			"closed-history": {
+				policy: "optional",
+				mount: mountClosedHistory,
+				requires: [
+					"remote",
+					"remote:session",
+					"slots",
+					"locale",
+					"sidebarRight",
+					"sessions",
+					"workspaces",
+					"contextMenus"
+				]
 			}
 		} });
 		//#endregion
@@ -2232,6 +3069,8 @@ window.__ModuleLoader__.load({
 		"src/client/install-guide/guide.module.css": { text: () => ".e-cn3q_guideDialog.e-cn3q_guideDialog{width:min(500px,100%)}.e-cn3q_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}.e-cn3q_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}.e-cn3q_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}.e-cn3q_guideStatusReady .e-cn3q_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}.e-cn3q_guideStatusText strong{font-size:13px;font-weight:500}.e-cn3q_guideStatusReady .e-cn3q_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}.e-cn3q_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.e-cn3q_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}.e-cn3q_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}.e-cn3q_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}.e-cn3q_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}.e-cn3q_stepBody{flex:1;min-width:0}.e-cn3q_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}.e-cn3q_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}.e-cn3q_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}.e-cn3q_checkSuccess,.e-cn3q_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}.e-cn3q_checkSuccess{color:var(--dsw-alias-state-success-primary)}.e-cn3q_checkError{color:var(--dsw-alias-state-error-primary)}.e-cn3q_readyActions{justify-content:flex-end;margin-top:16px;display:flex}.e-cn3q_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}.e-cn3q_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}.e-cn3q_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}.e-cn3q_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
 		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
 		"src/client/install-guide/toast.module.css": { text: () => "._2dhvXW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out _2dhvXW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}._2dhvXW_sideChatToastText{min-width:0}._2dhvXW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}._2dhvXW_sideChatToastAction:hover{opacity:.8}._2dhvXW_sideChatToastIcon{flex:none;place-items:center;display:grid}._2dhvXW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}._2dhvXW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}._2dhvXW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}._2dhvXW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes _2dhvXW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){._2dhvXW_sideChatToast{animation:none}}" },
+		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md);gap:2px;padding:0 2px 0 14px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px);mask-image:linear-gradient(90deg,#0000,#000 14px)}.TuelXa_row:hover .TuelXa_rowActions,.TuelXa_row:focus-within:not(:has([data-dsh-automatic-focus])) .TuelXa_rowActions{opacity:1;pointer-events:auto}.TuelXa_row:has(.TuelXa_rowActions:hover),.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row[data-hover-suppressed] button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
+		"src/client/sidechat/add-tab-menu.module.css": { text: () => ".mseE9a_menuList{width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}" },
 		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" }
 	} })
 });

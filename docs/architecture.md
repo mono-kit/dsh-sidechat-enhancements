@@ -116,6 +116,8 @@ or aliased calls that it cannot resolve.
 Checks verify the API surface a feature actually uses. Shape-preserving semantic
 changes cannot be detected by a probe; the upstream gap ledger remains the
 maintenance signal for those, together with tests against real DSH releases.
+The [testing strategy](testing.md) maps these boundaries to package-owned
+capability suites, shared-library contracts and ledger-linked tests.
 
 ## Management UI
 

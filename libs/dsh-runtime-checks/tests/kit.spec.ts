@@ -48,6 +48,7 @@ describe('method checks', () => {
   it('produces a readable reason', () => {
     const check = methodsCheck('slots', { register() {} }, ['register', 'inject'])
     expect(check()).toBe('slots is missing methods: inject')
+    expect(methodsCheck('slots', null, ['register', 'inject'])()).toBe('slots is missing methods: register, inject')
   })
 })
 
@@ -65,6 +66,8 @@ describe('guards and formatting', () => {
   it('formats failures and error messages', () => {
     const report = evaluateCapabilities({ slots: () => 'missing register' })
     expect(formatCapabilityFailures(report, 'install guide')).toBe('install guide: slots (missing register)')
+    const multiple = evaluateCapabilities({ first: () => 'one', second: () => false })
+    expect(formatCapabilityFailures(multiple, 'plugin')).toBe('plugin: first (one); second (required API is unavailable)')
     expect(formatCapabilityFailures({ supported: true, failures: [] })).toBe('')
     expect(errorMessage(new Error(''))).toBe('Error')
     expect(errorMessage('')).toBe('unknown error')

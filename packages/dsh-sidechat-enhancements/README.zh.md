@@ -8,11 +8,12 @@
 
 - **[首条消息之后，它有了名字](#首条消息之后它有了名字)**：常用的 title provider 终于可以为其命名。
 - **[官方插件：从安装到配对](#官方插件从安装到配对)**：提供一次提示、一套随状态变化的安装引导与一块版本面板。
+- **[加号里的已关闭侧聊菜单](#加号里的已关闭侧聊菜单)**：右侧栏加号就地列出已关闭且未归档的侧聊，支持重新打开、行内重命名与归档。
 - **[细处见功夫](#细处见功夫)**：标签更宽；macOS Web 端的快捷键也不再被 Chrome 截获。
 
 本包是增强层，并非 fork；官方插件仍须在同一个 DSH profile 中安装并启用。
 
-本 bundle 不声明 `engines.dsh`。启动时，Host 和 Client 入口分别探测各个内部功能所需的 API。自动标题、官方 Side chat 安装引导和 Web macOS 快捷键迁移各自在独立的 Cordis 注入作用域中运行；某个服务、方法或私有结构不可用时，只跳过该功能本身。右侧栏标签的 DOM 锚点不存在时，宽度样式表自然失效，不影响其他功能。
+本 bundle 不声明 `engines.dsh`。启动时，Host 和 Client 入口分别探测各个内部功能所需的 API。自动标题、官方 Side chat 安装引导、已关闭侧聊加号菜单和 Web macOS 快捷键迁移各自在独立的 Cordis 注入作用域中运行；某个服务、方法或私有结构不可用时，只跳过该功能本身。右侧栏标签的 DOM 锚点不存在时，宽度样式表自然失效，不影响其他功能。
 
 ## 安装
 
@@ -82,11 +83,17 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 
 右侧栏标签的最小宽度为 `136px`，除图标和关闭按钮外，可容纳侧聊标题与两位数编号。
 
+### 加号里的已关闭侧聊菜单
+
+DSH 0.4 移除了旧的 `sidebar.right.tab.add.actions` 插槽，右侧栏加号改为直接打开 Start 页。本增强保留了加号快捷切换：当前来源会话存在已关闭且未归档的侧聊时，点击加号会就地弹出这些侧聊的菜单，而不是打开 Start 页。点击行会在当前会话重新打开该侧聊；行操作可以行内重命名，或通过官方 Side chat 动作归档。已经打开的、已归档的或不存在的侧聊会被忽略，列表按最近更新时间排序，并使用与侧聊行一致的警告/进行中/空闲状态图标。
+
+没有已关闭侧聊时不会消费这次点击，官方 Start 页仍会正常打开。菜单通过 `shell.overlay` 渲染，使用公开的 `sessions`、`workspaces`、`sidebarRight` 与 `remote.session` 服务形状，不使用已删除的 slot。
+
 ## 依赖与兼容性
 
 - 官方 `@deepseek-ai/dsh-client-ui-sidechat` 插件必须在同一 profile 中安装并启用。本包未将其写入 `dsh.client.inject`，而是在运行时识别 `remote:sidechat` 命名空间；官方插件缺失时，本包仍会加载并提供安装引导。
 - 本 bundle 不声明 `engines.dsh`，也不声明 DSH peer dependency 范围。Host 和 Client 入口把每个内部功能放在各自的注入作用域中，启动时探测该功能的 API 表面。
-- 0.4.0-alpha.1 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊：点击即可重新打开，行上下文菜单提供重命名与归档。本包原来的右侧栏加号菜单依赖不存在的 `sidebar.right.tab.add.actions` 插槽，已在 0.4.0 退休；详见[上游缺口台账](../../upstream-ledger/dsh-sidechat-enhancements/sidechat-closed-history-menu.yaml)。
+- 0.4.0-alpha.1 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不再依赖已删除的 `sidebar.right.tab.add.actions` 插槽，而是通过浮层菜单接到当前加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
 - 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 为当前 DSH 构建配对的版本。本包要求的最低版本见 [`official-sidechat.version.json`](official-sidechat.version.json)，安装流程与状态面板均会校验。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
 
@@ -100,7 +107,7 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 | `pnpm install` | 安装依赖。 |
 | `pnpm run build` | 生成类型，再构建 `lib/index.js` 与 `lib/client.js`。 |
 | `pnpm run typecheck` | 生成类型、写入 CSS shim，再用 tsc 检查 Client、测试与 Host。 |
-| `pnpm test` | 运行 vitest 测试。 |
+| `pnpm test` | 运行本包的完整能力测试套件（vitest，不允许空套件通过）。 |
 | `pnpm run watch` | 监听改动，仅重建 `lib/client.js`。 |
 | `pnpm run gen:types` | 按 `types.config.json` 重新生成 `types/`。 |
 | `pnpm run check:types` | 重新生成到临时目录，并与 `types/` 比较。 |
@@ -114,7 +121,8 @@ Chrome 会先于页面截获官方默认的 `Option+Command+S`，页面无法收
 src/index.ts              Host 端入口
 src/auto-title/           Host 端自动标题：默认标题匹配、provider 探测、边界过滤刷新与重试
 src/client/               Client 端：入口、本地化、快捷键迁移
-src/client/sidechat/      标签宽度样式
+src/client/sidechat/      已关闭侧聊加号菜单、弹层适配与标签宽度样式
+src/client/popup-menu/    行内可编辑的通用弹出菜单行列表
 src/client/install-guide/ 安装提示、引导、Plugins 面板与 toast
 tests/                    vitest 用例与浏览器 primitives stub
 locale/                   Plugin Manager 元数据，每种语言一份 JSON
@@ -135,7 +143,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 适配新的 DSH / Side chat 版本
 
-0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`，官方已有能力但我们决定保留就填写 `officialCoverage`、`keepReason` 和 `recheckWhen`，决定改用官方就删掉实现并把条目标为 `retired`。详见[上游缺口台账](../../upstream-ledger/README.md)。
+0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`，官方已有能力但我们决定保留就填写 `officialCoverage`、`keepReason` 和 `recheckWhen`，决定改用官方就删掉实现与 `tests` 中列出的专用测试、把 `tests` 改为 `[]` 并把条目标为 `retired`。详见[上游缺口台账](../../upstream-ledger/README.md)与[测试策略](../../docs/testing.md)。
 1. 将 `types.config.json` 中的包版本更新至新的 DSH 发布对应的版本（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
 2. 将 `official-sidechat.version.json` 的 `minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
@@ -150,7 +158,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 测试
 
-vitest 测试覆盖 Host 端标题监听、失败重试、provider 结构保护及 fork 边界过滤、Client 端装配、notice store、语言字典与 Plugin Manager 元数据、官方插件的单飞安装与版本逻辑，以及快捷键迁移。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。`.github/workflows/ci.yml` 会在 push 与 pull request 时运行 typecheck、测试和构建，并确认提交的 `lib/` 与源码一致。
+vitest 测试覆盖 Host 端标题监听、失败重试、provider 结构保护及 fork 边界过滤、Client 端装配、notice store、语言字典与 Plugin Manager 元数据、官方插件的单飞安装/版本/更新逻辑（含更新失败步骤）、已关闭侧聊加号触发/浮层/重命名/归档、快捷键迁移以及标签宽度覆盖。每个 active 上游台账条目都在 `tests` 中列出自己的专用测试。运行 `pnpm test` 即可。`vitest.config.ts` 将浏览器 Primitives 模块指向本地 stub，因此测试可直接在 Node 环境中运行。`.github/workflows/ci.yml` 会在 push 与 pull request 时运行 typecheck、测试和构建，并确认提交的 `lib/` 与源码一致。
 
 ## 许可
 

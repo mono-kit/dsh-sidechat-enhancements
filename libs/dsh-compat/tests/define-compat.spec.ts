@@ -83,6 +83,50 @@ describe('defineCompat and runCompat', () => {
     expect(onDisabled.mock.calls[0]?.[0].reason).toContain('sessionTitle')
   })
 
+  it('turns a fallback throw into a disabled feature without a fallback warning', () => {
+    const { ctx } = fixture({ sessionTitle: { get: vi.fn() } })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    const onWarning = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        hero: {
+          requires: ['sessionTitle'], mount, onDisabled, onWarning,
+          fallback: () => { throw new Error('fallback exploded') },
+        },
+      },
+    }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onWarning).not.toHaveBeenCalled()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({ feature: 'hero' }))
+    expect(onDisabled.mock.calls[0]?.[0].reason).toContain('fallback failed: fallback exploded')
+  })
+
+  it('passes through an unknown requirement when the runtime service is present', () => {
+    const { ctx } = fixture({ customSurface: { value: 42 } })
+    const mount = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: { hero: { requires: ['customSurface'], mount } },
+    }))
+    expect(mount).toHaveBeenCalledOnce()
+    expect(mount.mock.calls[0]?.[0].get('customSurface')).toEqual({ value: 42 })
+  })
+
+  it('ignores a throwing disabled hook and still mounts sibling features', () => {
+    const { ctx } = fixture({
+      sessionTitle: { get: vi.fn() },
+      shortcuts: { edit: vi.fn(), describeBinding: vi.fn() },
+    })
+    const sibling = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        broken: { requires: ['sessionTitle'], mount: vi.fn(), onDisabled: () => { throw new Error('hook exploded') } },
+        sibling: { requires: ['shortcuts'], mount: sibling },
+      },
+    }))
+    expect(sibling).toHaveBeenCalledOnce()
+  })
+
   it('blocks all feature mounts when a core requirement is unavailable', () => {
     const { ctx } = fixture({ sessionTitle: { get: vi.fn() }, shortcuts: { edit: vi.fn(), describeBinding: vi.fn() } })
     const mountCore = vi.fn()
@@ -113,6 +157,25 @@ describe('defineCompat and runCompat', () => {
     expect(onDisabled.mock.calls[0]?.[0].reason).toContain('mount failed')
     // cleanup is scheduled after the inject callback returns its Fiber
     await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fibers[0]?.dispose).toHaveBeenCalled()
+  })
+
+  it('turns an asynchronous mount rejection into a disabled feature and disposes its fiber', async () => {
+    const { ctx, fibers } = fixture({ sessionTitle: validSessionTitle })
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        hero: {
+          requires: ['sessionTitle'],
+          mount: () => Promise.reject(new Error('async boom')),
+          onDisabled,
+        },
+      },
+    }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(onDisabled).toHaveBeenCalledOnce()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({ feature: 'hero' }))
+    expect(onDisabled.mock.calls[0]?.[0].reason).toContain('mount failed: async boom')
     expect(fibers[0]?.dispose).toHaveBeenCalled()
   })
 })

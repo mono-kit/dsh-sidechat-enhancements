@@ -2,33 +2,48 @@ schema: 1
 id: sidechat-closed-history-menu
 title: 在右侧栏加号菜单里列出已关闭的侧聊
 kind: feature-gap
-status: retired
-retiredIn: "0.4.0"
+status: active
 
 targets:
   - "@deepseek-ai/dsh-client-ui-sidechat"
+  - "@deepseek-ai/dsh-client-ui-sidebar-right"
+  - "@deepseek-ai/dsh-client-ui-dockkit"
 verified:
   "@deepseek-ai/dsh-client-ui-sidechat": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-client-ui-sidebar-right": "0.4.0-alpha.1"
+  "@deepseek-ai/dsh-client-ui-dockkit": "0.4.0-alpha.1"
 
 gap:
-  - "官方的右侧栏加号入口直接打开 Start 页，无法从那里找回已关闭且未归档的侧聊。"
+  - "官方 Side chat 在 0.3.x 已有已用侧聊入口，但用户明确保留了本包的体验优化：在来源会话的右侧栏直接点击加号，就地列出已关闭且未归档的侧聊，一行内完成重开、重命名与归档，不需要切回主会话的 Session panel。"
+  - "DSH 0.4.0-alpha.1 移除了 sidebar.right.tab.add.actions slot 与 renderAddTab；加号改为始终打开 Start 页，旧接入点无法挂载，因此用 0.4 的公共 DOM/服务契约重新实现同一体验，而不是退役。"
 
 evidence:
-  - "官方 0.3.0-rc.2 的右侧栏加号入口没有已关闭侧聊列表，也没有对应的重开、重命名或归档入口。"
   - "官方 0.4.0-alpha.1 的 Side chat 在来源会话的 Session panel 中以 Side conversations 活动区（order 220）列出未归档的已用侧聊：点击行可重新打开，行上下文菜单提供重命名和归档。"
-  - "0.4.0-alpha.1 的 dsh-client-ui-sidebar-right 与 dsh-client-ui-dockkit 源码中没有 sidebar.right.tab.add.actions 这个 slot，也没有 renderAddTab；旧的加号菜单注册点不存在。"
+  - "0.4.0-alpha.1 的 dsh-client-ui-sidebar-right 与 dsh-client-ui-dockkit 源码中没有 sidebar.right.tab.add.actions，也没有 renderAddTab；TabPanel 仍渲染 data-dockkit-add-tab 按钮，SidebarRight 的 Session 容器仍带 data-sidebar-right-session。"
+  - "新实现通过 shell.overlay 渲染菜单：捕获 document 的加号点击后调用 sidebarRight.openResourceIn；数据来自 sessions.list/workspaces.list 快照与 sidebarRight.openTabs，重命名走官方 remote.session.rename，归档复用官方 contextMenus 的 sidechat.archive/archive 动作。"
+  - "官方 0.4 的 Session panel 功能上等价，但位置与操作路径不同；这是有意的体验增强，不因官方已有等价功能而删除。"
 
 code:
+  - "src/client/sidechat/closed-history-menu.tsx"
   - "src/client/sidechat/add-tab-menu.tsx"
   - "src/client/sidechat/add-tab-menu.module.css"
   - "src/client/popup-menu"
   - "src/client/sidechat/menu-actions.ts"
   - "src/client/sidechat/rename.ts"
 
+tests:
+  - "tests/closed-history-menu.spec.tsx"
+  - "tests/add-tab-menu.spec.tsx"
+  - "tests/popup-menu-list.spec.tsx"
+  - "tests/sidechat-menu-actions.spec.ts"
+
 assumptions:
-  - "sidebar.right.tab.add.actions slot 与 dock kit 的 renderAddTab 钩子保持可用"
-  - "contextMenus 仍能解析到官方 sidechat.archive/archive 动作"
-  - "sidebarRight.openResourceIn 与 remote.session.rename 保持当前行为"
+  - "SidebarRight 的 Session 容器保留 data-sidebar-right-session，dockkit TabPanel 的加号按钮保留 data-dockkit-add-tab 及 paneId 值"
+  - "sidebarRight.openResourceIn / openTabs 与 sidebarRightTabs、shell.overlay 的当前形状保持可用"
+  - "sessions.list 与 workspaces.list 快照仍提供 sideConversations 投影、Session summary、archivedSessionIds"
+  - "官方 Side chat 的资源地址仍是 dsh-resource://sidechat/session/<encoded childId>，归档动作 id 仍是 sidechat.archive/archive"
+  - "remote.session.rename 仍用于重命名，内联编辑器与行操作依赖 contextMenus 提供的官方归档确认与撤销流程"
+  - "若没有已关闭侧聊，捕获逻辑不消费事件，官方加号仍打开 Start 页"
 
 watch:
   - target: "@deepseek-ai/dsh-client-ui-sidechat"
@@ -36,21 +51,39 @@ watch:
       - "src/client/index.ts"
       - "src/client/section.tsx"
       - "src/client/control.ts"
-      - "src/client/views.tsx"
-      - "src/client/mount.ts"
       - "src/client/resource.ts"
+      - "src/client/mount.ts"
     symbols:
       - "sidechat.archive"
-      - "sidechat.rename"
-      - "sidebar.right.tab.add.actions"
+      - "SIDECHAT_ADDRESS"
+      - "sidechatAddress"
+  - target: "@deepseek-ai/dsh-client-ui-sidebar-right"
+    paths:
+      - "src/client/service.ts"
+      - "src/client/tab-inventory.ts"
+      - "src/client/shell/SidebarRight.tsx"
+      - "src/client/tab-registry.ts"
+    symbols:
+      - "openResourceIn"
+      - "openTabs"
+      - "data-sidebar-right-session"
+  - target: "@deepseek-ai/dsh-client-ui-dockkit"
+    paths:
+      - "src/client/components/TabPanel.tsx"
+      - "src/client/components/DockSurface.tsx"
+    symbols:
+      - "data-dockkit-add-tab"
+      - "onAddTab"
 
 probe:
   mode: manual
-  detail: "关闭一个未归档的侧聊，打开右侧栏加号；如果官方菜单已经能列出它并支持重开、重命名和归档，就进入退役复核。"
+  detail: "在 DSH 0.4 Web 的来源会话中准备至少一个已关闭且未归档的侧聊；点击右侧栏加号应弹出列表而不是打开 Start 页，点击行重开、重命名、归档都生效；没有已关闭侧聊时点击加号仍打开 Start 页。若官方加号或 Session panel 已提供同等或更好的就地体验，复核是否继续保留。"
 
-officialCoverage: equivalent
-decision: retire
+officialCoverage: partial
+decision: keep
+keepReason: "官方 Session panel 提供等价的重开、重命名与归档能力，但用户明确要保留右侧栏加号就地管理的体验优化；官方入口需要切回主会话面板，不满足本增强的 UX 目标。"
+recheckWhen: "DSH 0.4 之后的版本提供可替换的公共 add-tab 菜单扩展点或官方在右侧栏加号提供同等或更好的已关闭侧聊管理时，重新评估实现方式与保留价值。"
 
 retireWhen:
-  - "官方加号菜单能列出已关闭的侧聊，并提供重开、重命名和归档操作"
-  - "或官方 Side chat 提供等价的已关闭侧聊历史入口，本包的菜单只剩重复入口"
+  - "官方在右侧栏加号内或更近的位置直接提供同等或更好的已关闭侧聊列表、重开、重命名与归档体验"
+  - "或官方 Side chat 的加号打开流程提供公开的加号菜单扩展点，允许本实现改为纯公开扩展而无需 DOM 捕获"
