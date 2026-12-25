@@ -1,4 +1,4 @@
-schema: 1
+schema: 2
 id: sidechat-auto-title
 title: 自动为侧聊生成标题
 kind: workaround
@@ -62,8 +62,16 @@ probe:
   mode: manual
   detail: "新建一个主会话已有用户消息的侧聊，发送第一条文字，看标题是否在未启用本包时自动变化。再检查 SessionTitleService 是否新增了 fromSeq/route 等公开参数。"
 
+ux:
+  value:
+    - "侧聊根据自己收到的消息获得合适标题，不混入继承自主会话的首条消息，也不因错误的请求 route 降级；用户无需手动重命名。"
+  retireBar:
+    - "官方能在侧聊收到首条自己的文字消息后自动命名，只使用 inheritedEventCount 之后的消息与本轮 route，并在继承会话、无 provider、首轮失败等路径下保持同样或更好的结果。"
+
 officialCoverage: missing
 decision: keep
+keepReason: "官方当前把 fork 侧聊的默认标题视为用户固定标题并跳过自动命名，公开 refresh 也不能限定消息范围与 route；这正是自动标题不可用的问题。"
+recheckWhen: "官方会话标题服务或 Side chat 为侧聊提供按自身消息范围自动命名、scoped refresh 或默认标题来源时，按 ux.retireBar 复核。"
 
 retireWhen:
   - "官方能在侧聊收到首条自己的文字消息后自动命名，并且只使用 inheritedEventCount 之后的消息和本轮 route"

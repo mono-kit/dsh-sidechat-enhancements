@@ -1,4 +1,4 @@
-schema: 1
+schema: 2
 id: sidechat-tab-min-width
 title: 加宽右侧栏标签以容纳侧聊标题
 kind: feature-gap
@@ -39,8 +39,16 @@ probe:
   mode: manual
   detail: "在全新 profile 关闭本包后，读取或测量官方 tab chip 的 min-width；如果已经能容纳带两位数序号的侧聊标题，就删除此条覆盖。"
 
+ux:
+  value:
+    - "右侧栏标签能完整容纳侧聊图标、标题（包括两位数序号）与关闭按钮，不因过窄的最小宽度过早截断；窄窗格仍可正常布局与滚动。"
+  retireBar:
+    - "官方 dock tab 在当前右侧栏最小宽度内能完整显示带图标、关闭按钮和两位数序号的典型侧聊标题，或在同宽度下提供不差于本增强的可读性，无需本覆盖。"
+
 officialCoverage: missing
 decision: keep
+keepReason: "官方 80px 的 tab chip 最小宽度会让带图标、关闭按钮和序号的侧聊标题被明显截断；当前覆盖仍保护标题可读性。"
+recheckWhen: "官方 dockkit 或 Side chat 调整标签最小宽度或排版规则时，在全新 profile 中用带两位数序号的侧聊标题按 ux.retireBar 实测复核。"
 
 retireWhen:
   - "官方右侧栏 tab 的最小宽度已经能容纳侧聊标题、图标和关闭按钮"

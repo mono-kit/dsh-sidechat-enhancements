@@ -143,7 +143,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 适配新的 DSH / Side chat 版本
 
-0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`，官方已有能力但我们决定保留就填写 `officialCoverage`、`keepReason` 和 `recheckWhen`，决定改用官方就删掉实现与 `tests` 中列出的专用测试、把 `tests` 改为 `[]` 并把条目标为 `retired`。详见[上游缺口台账](../../upstream-ledger/README.md)与[测试策略](../../docs/testing.md)。
+0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`；官方已有能力但没有达到 `ux.retireBar` 就保留，并填写 `officialCoverage`、`ux.officialShortfall`、`keepReason` 和 `recheckWhen`，不能因为功能等价就退役；只有在按 `ux.retireBar` 实测确认官方体验同等或更好，才删掉实现与 `tests` 中列出的专用测试、把 `tests` 改为 `[]`，并填写 `retiredIn` 与 `retirement`（`upstream-experience-parity` 必须附 `parityEvidence`）。详见[上游缺口台账](../../upstream-ledger/README.md)与[测试策略](../../docs/testing.md)。
 1. 将 `types.config.json` 中的包版本更新至新的 DSH 发布对应的版本（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
 2. 将 `official-sidechat.version.json` 的 `minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。

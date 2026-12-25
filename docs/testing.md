@@ -140,6 +140,18 @@ in the same change, set `tests: []`, mark `status: retired` and record
 `retiredIn`. `pnpm upstream:diff` prints the tests attached to entries that
 need review, so a retire review includes the test cleanup.
 
+Ledger entries additionally carry a `ux` contract: `ux.value` names the
+user-visible experience to protect, and `ux.retireBar` names the observable
+bar official behavior must meet before retirement. Functional coverage alone
+is not a retirement reason. When `officialCoverage` is `partial` or
+`equivalent`, the entry must also record `ux.officialShortfall` (where the
+official flow is farther, slower, or loses management affordances),
+`keepReason`, and `recheckWhen`. Retired entries must record `retirement`
+with a `reason` and `summary`; claiming `upstream-experience-parity` also
+requires `parityEvidence` from an actual client comparison. `pnpm run
+check:upstream` enforces these fields, and `pnpm run test:ledger` verifies the
+gate itself against temporary ledger fixtures.
+
 ## CI order
 
 CI runs the complete workspace, not affected selection:
@@ -147,10 +159,11 @@ CI runs the complete workspace, not affected selection:
 1. `pnpm run check:compat`
 2. `pnpm run typecheck`
 3. `pnpm run check:upstream`
-4. `pnpm test` (layout check + all package capability suites)
-5. `pnpm run build`
-6. `pnpm run check:api`
-7. committed `lib/` outputs must match a fresh build
+4. `pnpm run test:ledger` (ledger gate regression tests)
+5. `pnpm test` (layout check + all package capability suites)
+6. `pnpm run build`
+7. `pnpm run check:api`
+8. committed `lib/` outputs must match a fresh build
 
 Keep the ledger check before tests so a missing or stale ledger test link fails
 before test execution; keep the build diff check last so generated artifacts

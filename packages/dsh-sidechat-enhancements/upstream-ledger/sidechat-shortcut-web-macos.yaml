@@ -1,4 +1,4 @@
-schema: 1
+schema: 2
 id: sidechat-shortcut-web-macos
 title: macOS Web 侧聊快捷键迁移
 kind: workaround
@@ -44,8 +44,16 @@ probe:
   mode: automatic
   detail: "迁移只在 catalog 里的绑定仍是未修改的 Option+Command+S 默认值时执行；官方改默认键后它会自然 no-op。复核时在全新的 macOS Web profile 里检查 sidechat.new 的默认绑定是否可用。"
 
+ux:
+  value:
+    - "macOS Web 用户按下一个浏览器不会截获、且接近官方习惯的快捷键即可打开侧聊；迁移只在用户没有自定义快捷键时生效，不覆盖个人设置。"
+  retireBar:
+    - "官方默认的 sidechat.new macOS Web 绑定在全新 profile 中不再被浏览器截获，按下即可打开侧聊；或官方提供可用的等价替代，使用户无需本迁移。"
+
 officialCoverage: missing
 decision: keep
+keepReason: "官方默认的 Option+Command+S 在 macOS Web 上会被 Chrome 先截获，页面收不到 keydown；移除迁移会让用户按官方默认键无法触发侧聊。"
+recheckWhen: "官方修改 sidechat.new 的 web:macos 默认绑定，或 DSH Web 快捷键模型支持可用的单修饰键替代时，在全新的 macOS Web profile 按 ux.retireBar 实测复核。"
 
 retireWhen:
   - "官方 Web macOS 默认快捷键不再被浏览器截获"

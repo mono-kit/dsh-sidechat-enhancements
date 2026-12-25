@@ -2,7 +2,7 @@
 # The file name, the id below, and the source marker
 # "@upstream-gap <id>" must all match. `code` paths are relative to the
 # owning package directory.
-schema: 1
+schema: 2
 id: example-gap-id
 title: 一句话说明这个缺口
 kind: feature-gap # workaround | feature-gap
@@ -40,15 +40,29 @@ probe:
   mode: manual # automatic | manual
   detail: "怎么验证；说明什么结果意味着可以退役"
 
+ux:
+  value:
+    - "要保护的用户体验；不是“官方有没有同名功能”"
+  retireBar:
+    - "官方达到什么可观察的体验标准才允许退役：入口位置、步骤数、保留的操作、入口可见性等"
+  # officialCoverage 不是 missing 时必填：官方当前实现与 retireBar 的具体差距
+  # officialShortfall:
+  #   - "官方当前入口更远/步骤更多/缺少就地管理..."
+
 officialCoverage: missing # missing | partial | equivalent
 decision: keep # keep | retire
 
-# 以下两个字段在 officialCoverage 不是 missing 且 decision 为 keep 时必填：
-# keepReason: "官方已有部分/完整能力，我们仍然保留的原因"
-# recheckWhen: "下次在什么条件下重新评估"
+# active 时必填：
+keepReason: "为什么保留；官方已有能力时必须写明体验差距，不能只写“官方已有”"
+recheckWhen: "下次在什么条件下按 ux.retireBar 重新评估"
 
 retireWhen:
   - "什么可观察条件成立时，这段实现可以删除"
 
 # status 为 retired 时填写：
 # retiredIn: "0.3.x"
+# retirement:
+#   reason: upstream-experience-parity # upstream-experience-parity | scope | replaced-local
+#   summary: "为什么退役"
+#   parityEvidence: # reason 为 upstream-experience-parity 时必填：版本、入口、步骤对比、实测结果
+#     - "DSH 0.x 实测：..."

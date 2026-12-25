@@ -1,4 +1,4 @@
-schema: 1
+schema: 2
 id: official-sidechat-install-guide
 title: 官方 Side chat 插件的安装引导与版本面板
 kind: feature-gap
@@ -51,8 +51,16 @@ probe:
   mode: manual
   detail: "在未安装官方插件的全新 profile 中打开 Web UI；如果原生 Plugins 页面已经按状态说明缺失、停用、版本不匹配或待激活，并提供等价的安装、启用或更新操作，就进入退役复核。"
 
+ux:
+  value:
+    - "当官方 Side chat 缺失、停用、版本不匹配或尚未激活时，用户能在 DSH 界面直接看到针对该插件的状态说明，并按提示完成安装、启用或更新，不必自行查包名或改配置。"
+  retireBar:
+    - "官方 DSH、plugin manager 或 on-demand catalog 在相同上下文按 Side chat 状态显示明确说明，并提供同等或更少步骤的一键安装、启用或更新；不能只是一个没有状态引导的通用插件列表。"
+
 officialCoverage: missing
 decision: keep
+keepReason: "官方当前既没有收录可一键安装的 Side chat，也没有按它的状态给出的安装、启用或更新引导；移除本实现会让用户回到手动识别包名和编辑配置的路径。"
+recheckWhen: "官方 DSH、plugin manager 或 on-demand catalog 为 Side chat 提供按状态区分的安装、启用或更新引导时，按 ux.retireBar 实测复核。"
 
 retireWhen:
   - "官方 DSH 或 plugin manager 为 Side chat 提供按状态区分的安装、启用与更新引导"
