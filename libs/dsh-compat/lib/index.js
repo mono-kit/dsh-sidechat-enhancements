@@ -8,6 +8,7 @@
  * filters optional Remote namespaces that no longer satisfy their contract.
  */
 import { errorMessage, methodsCheck } from '@monozx/dsh-runtime-checks';
+export { createCompatStatusStore } from './status.js';
 /**
  * Runtime surfaces this wrapper knows how to validate. The check mirrors the
  * methods the current plugins actually call; it never compares DSH versions.
@@ -54,6 +55,12 @@ function sidebarRightCheck(value) {
         return methods;
     return methodsCheck('sidebarRight.openTabs', value.openTabs, ['getSnapshot', 'subscribe'])();
 }
+function modulesCheck(value) {
+    if (value === null || typeof value !== 'object')
+        return 'service is missing';
+    const manifest = value.manifest;
+    return manifest !== null && typeof manifest === 'object' ? true : 'manifest is missing';
+}
 const checks = new Map([
     ['sessionTitle', sessionTitleCheck],
     ['slots', value => methodsCheck('slots', value, ['inject', 'register'])()],
@@ -69,6 +76,7 @@ const checks = new Map([
     ['remote:pluginManager', value => methodsCheck('pluginManager', value, ['listBundles', 'installBundle', 'updateBundle', 'setBundleEnabled', 'removeBundle'])()],
     ['remote:sidechat', value => methodsCheck('sidechat', value, ['archiveUnused', 'fork'])()],
     ['pluginNavigation', value => methodsCheck('pluginNavigation', value, ['openBundle'])()],
+    ['modules', modulesCheck],
 ]);
 // DSH 0.3.x names an associated Remote service with a dot (`remote.session`).
 // DSH 0.4.0-alpha.1 migrated to a colon (`remote:session`) with a compatibility
@@ -258,7 +266,7 @@ function invokeHook(hook, event) {
  * @param compat - declaration returned by {@link defineCompat}.
  * @returns a disposer for all feature scopes; Cordis also owns them as children.
  */
-export function runCompat(ctx, compat) {
+export function runCompat(ctx, compat, options = {}) {
     const rawCtx = rawOf(ctx);
     const injectRaw = rawCtx.inject;
     if (typeof injectRaw !== 'function')
@@ -266,7 +274,55 @@ export function runCompat(ctx, compat) {
     const inject = injectRaw.bind(rawCtx);
     const fibers = [];
     const entries = Object.entries(compat.features);
+    const status = options.status;
+    const missingOf = (requires) => requires.filter(name => {
+        try {
+            const value = readService(rawCtx, name);
+            return value === undefined || value === null;
+        }
+        catch {
+            return true;
+        }
+    });
+    if (status !== undefined) {
+        for (const [id, feature] of entries) {
+            const requires = featureRequirements(feature);
+            status.update(id, {
+                phase: 'pending',
+                policy: feature.policy ?? 'optional',
+                requires: [...requires],
+                missing: [...missingOf(requires)],
+                reason: undefined,
+            });
+        }
+    }
+    const sameNames = (left, right) => left.length === right.length && left.every((name, index) => name === right[index]);
+    const refreshMissing = () => {
+        if (status === undefined)
+            return;
+        for (const entry of [...status.getSnapshot()]) {
+            if (entry.phase !== 'pending' && entry.phase !== 'active')
+                continue;
+            const missing = missingOf(entry.requires);
+            const phase = entry.phase === 'active' && missing.length > 0 ? 'pending' : entry.phase;
+            if (phase === entry.phase && sameNames(entry.missing, missing))
+                continue;
+            status.update(entry.feature, { phase, missing: [...missing] });
+        }
+    };
+    let offService;
+    if (status !== undefined && typeof rawCtx.on === 'function') {
+        try {
+            const off = rawCtx.on('internal/service', () => { refreshMissing(); });
+            if (typeof off === 'function')
+                offService = off;
+        }
+        catch {
+            // Service events are optional; the startup snapshot still records missing services.
+        }
+    }
     const reportDisabled = (id, feature, reason, rawChild) => {
+        status?.update(id, { phase: 'disabled', missing: [], reason });
         const event = { feature: id, reason };
         if (feature.onDisabled !== undefined)
             invokeHook(feature.onDisabled, event);
@@ -284,6 +340,7 @@ export function runCompat(ctx, compat) {
             return false;
         }
         const event = { feature: id, reason: `primary unavailable: ${reason}; fallback active` };
+        status?.update(id, { phase: 'fallback', missing: [], reason: event.reason });
         if (feature.onWarning !== undefined)
             invokeHook(feature.onWarning, event);
         else
@@ -320,10 +377,13 @@ export function runCompat(ctx, compat) {
                     // must not become an unhandled rejection. Synchronous returns are
                     // the normal DSH plugin form.
                     if (result !== null && (typeof result === 'object' || typeof result === 'function') && 'then' in result) {
-                        void Promise.resolve(result).catch((error) => {
+                        void Promise.resolve(result).then(() => { status?.update(id, { phase: 'active', missing: [], reason: undefined }); }, (error) => {
                             reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
                             disposeFiber();
                         });
+                    }
+                    else {
+                        status?.update(id, { phase: 'active', missing: [], reason: undefined });
                     }
                     return result;
                 }
@@ -348,6 +408,7 @@ export function runCompat(ctx, compat) {
             for (const [id, feature] of cores) {
                 const reason = checkRequirements(coreRaw, featureRequirements(feature));
                 if (reason !== undefined) {
+                    status?.update(id, { phase: 'disabled', missing: [], reason });
                     const event = { feature: id, reason };
                     if (compat.onBlocked !== undefined)
                         invokeHook(compat.onBlocked, event);
@@ -363,6 +424,12 @@ export function runCompat(ctx, compat) {
             fibers.push(coreFiber);
     }
     return () => {
+        try {
+            offService?.();
+        }
+        catch {
+            // Listener cleanup is best-effort alongside fiber disposal.
+        }
         for (const fiber of fibers.splice(0)) {
             try {
                 void fiber.dispose?.();

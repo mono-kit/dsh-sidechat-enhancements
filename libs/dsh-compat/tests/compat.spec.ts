@@ -90,6 +90,15 @@ describe('wrapDshContext', () => {
     expect(wrapped.get('remote.session')).toBeUndefined()
   })
 
+  it('validates the modules service release carrier used for version notice checks', () => {
+    const modules = { manifest: { release: { version: '0.4.0-alpha.1' } } }
+    const wrapped = wrapDshContext({ get: (name: string) => name === 'modules' ? modules : undefined })
+    expect(wrapped.get('modules')).toBe(modules)
+
+    const malformed = wrapDshContext({ get: (_name: string) => ({ manifest: null }) })
+    expect(malformed.get('modules')).toBeUndefined()
+  })
+
   it('checks the sidechat Remote namespace existence and method shape with both spellings', () => {
     const sidechat = { archiveUnused: vi.fn(), fork: vi.fn() }
     for (const name of ['remote.sidechat', 'remote:sidechat']) {

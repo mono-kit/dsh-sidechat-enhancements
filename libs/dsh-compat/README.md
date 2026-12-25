@@ -82,6 +82,23 @@ policy, fallback and user-facing reactions. `wrapDshContext` remains the
 transparent same-shape Context layer used under that gate; it never translates
 one API shape into another.
 
+## Status store
+
+`createCompatStatusStore()` returns a render-free observable store for the
+per-feature states. Pass it to the gate with
+`runCompat(ctx, compat, { status })`: every feature starts `pending`, becomes
+`active` after a successful mount, and records `disabled` or `fallback` with the
+gate's reason when its contract fails. The store also lists required services
+that are currently missing. It listens to Cordis' `internal/service` event when
+available so a pending entry updates as services register, without changing the
+feature's `ctx.inject` waiting behavior.
+
+The store contains ids, phases, required/missing service names and technical
+reasons only. It does not import React, touch the DOM or own localized copy; a
+plugin passes one instance into the gate and renders its own toast or panel.
+The implementation is instance-based: separate plugin bundles bundle separate
+instances rather than sharing one global singleton.
+
 ## Single manifest and generated runtime wiring
 
 A plugin can keep one `src/compat.manifest.ts` file using `defineDshCompatManifest`:
