@@ -33,7 +33,7 @@ function fakeRoot(hasOfficial = true): {
   const contextMenus = { resolve: vi.fn() }
   const ctx = {
     get: (name: string) => name === 'remote:sidechat'
-      ? (hasOfficial ? {} : undefined)
+      ? (hasOfficial ? { archiveUnused: vi.fn(), fork: vi.fn() } : undefined)
       : name === 'remote' ? ctx.remote
         : name === 'remote:session' ? sidechatRemote
         : name === 'slots' ? ctx.slots

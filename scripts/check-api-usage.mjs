@@ -147,7 +147,7 @@ function collectFromSource(file) {
     }
 
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      if (/^remote:[A-Za-z0-9_-]+$/u.test(node.text)) record(node, node.text, 'remote:*')
+      if (/^remote[.:][A-Za-z0-9_-]+$/u.test(node.text)) record(node, node.text, 'remote:*')
     }
 
     ts.forEachChild(node, visit)
