@@ -11,5 +11,5 @@ export default defineConfig({
   dts: false,
   sourcemap: false,
   outExtensions: () => ({ js: '.js' }),
-  deps: { alwaysBundle: ['@monozx/capability-kit', '@monozx/dsh-compat'] },
+  deps: { alwaysBundle: ['@monozx/dsh-runtime-checks', '@monozx/dsh-compat'] },
 })

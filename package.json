@@ -9,17 +9,21 @@
   },
   "packageManager": "pnpm@11.28.5",
   "scripts": {
-    "build": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run build",
+    "build": "pnpm run gen:compat && pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run build",
     "watch": "pnpm -r --parallel --if-present run watch",
-    "typecheck": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run typecheck",
+    "typecheck": "pnpm run gen:compat && pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "gen:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run gen:types",
     "check:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run check:types",
     "check:upstream": "node scripts/check-upstream-ledger.mjs",
     "upstream:diff": "node scripts/upstream-diff.mjs",
-    "upstream:status": "node scripts/upstream-status.mjs"
+    "upstream:status": "node scripts/upstream-status.mjs",
+    "check:api": "node scripts/check-api-usage.mjs",
+    "gen:compat": "node scripts/generate-compat.mjs",
+    "check:compat": "node scripts/generate-compat.mjs --check"
   },
   "devDependencies": {
-    "yaml": "1.10.3"
+    "yaml": "1.10.3",
+    "typescript": "catalog:"
   }
 }

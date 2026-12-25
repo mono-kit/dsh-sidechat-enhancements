@@ -28,6 +28,7 @@ function isBrokenDefault(binding: NonNullable<ReturnType<ClientContext['shortcut
 
 /**
  * Install the shortcut migration for DSH Web on macOS.
+ * @compat-feature shortcut
  * @param ctx - Client root carrying the shortcut service.
  */
 export function installSidechatShortcutSetting(ctx: ClientContext): void {

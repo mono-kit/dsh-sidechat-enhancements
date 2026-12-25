@@ -1,13 +1,13 @@
 {
-  "name": "@monozx/capability-kit",
+  "name": "@monozx/dsh-runtime-checks",
   "version": "0.1.0",
   "type": "module",
-  "description": "Create named runtime capability checks, guarded calls and readable failure reports without tying them to a framework or release.",
+  "description": "Runtime API shape checks, method checks and guarded calls for DeepSeek Harness plugins.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
-    "directory": "libs/capability-kit"
+    "directory": "libs/dsh-runtime-checks"
   },
   "author": {
     "name": "mono",
@@ -15,9 +15,10 @@
     "url": "https://github.com/mono-kit"
   },
   "keywords": [
-    "capability-probe",
+    "dsh",
+    "deepseek-harness",
     "runtime-checks",
-    "feature-detection"
+    "capability-probe"
   ],
   "exports": {
     ".": {

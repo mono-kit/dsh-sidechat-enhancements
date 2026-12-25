@@ -17,7 +17,7 @@ DSH-facing units are **product plugin bundles**, not internal features.
 ```
 packages/dsh-sidechat-enhancements   one DSH plugin bundle: side-chat features
 packages/dsh-enhancements            optional management UI for real bundles
-libs/capability-kit                  framework-agnostic runtime probe helpers
+libs/dsh-runtime-checks                  runtime API checks for DSH plugins
 libs/dsh-compat                      DSH-shaped context wrapper + build helper
 tools/*                              standalone CLI/tool packages
 ```
@@ -54,10 +54,12 @@ scope:
 - **Right-sidebar tab styling** is a static CSS module. When the DOM anchors are
   absent its selectors are inert; it has no runtime service contract.
 
-`@monozx/capability-kit` supplies `evaluateCapabilities`, `methodsCheck`,
-`formatCapabilityFailures`, `guardSync`/`guardAsync` and related helpers. Nothing
-in that library knows about DSH, Side chat, Session titles, plugin names or
-versions. Product flows such as the official Side chat installer remain private
+`@monozx/dsh-runtime-checks` supplies `evaluateCapabilities`, `methodsCheck`,
+`formatCapabilityFailures`, `guardSync`/`guardAsync` and related helpers for DSH
+plugins. It imports no DSH runtime modules so it can be bundled into Host and
+Client artifacts, but it is scoped to DSH plugin needs rather than presented as
+a general-purpose framework. It knows nothing about Side chat, Session titles,
+plugin names or versions. Product flows such as the official Side chat installer remain private
 to their plugin bundle. Only when a second real consumer needs the same installer
 behavior should a generic component be extracted, parameterized by caller-owned
 package name, version source/requirements, health checks, install/activate
@@ -70,8 +72,7 @@ helper `wrappedEntry()` generates a build-only entry for each plugin half; the
 generated entry imports and re-exports the plugin's original module, then wraps
 the named `apply(ctx, config)` so the plugin receives a transparent,
 DSH-shaped Context wrapper. `inject`, `Config`, other named exports, async apply
-and returned disposers stay intact. Plugin source, tests and feature modules do
-not mention or import the wrapper, and there is no per-plugin wrapper
+and returned disposers stay intact. There is no per-plugin wrapper
 configuration: every DSH plugin built by the unified preset is wrapped.
 
 `wrapDshContext` keeps the standard DSH API shape. `ctx.sessionTitle`,
@@ -82,10 +83,35 @@ services' live method shapes and skips only that callback with a log line when a
 contract is broken; callback contexts are wrapped too. `ctx.get()` returns
 `undefined` for an adapted Remote namespace missing required methods, so
 optional features degrade as if it were absent. The checks compare live runtime
-objects, never DSH version numbers. Feature-level probes remain as a second
-layer for private structures and semantics; the upstream gap ledger remains the
-maintenance signal for shape-preserving semantic changes, together with tests
-against real DSH releases.
+objects, never DSH version numbers. It never translates one API shape into
+another: an unrecognised shape is incompatible.
+
+Each plugin keeps one hand-written `src/compat.manifest.ts` manifest declaring both
+runtime halves (`host`/`client`) with each feature's `policy` and `requires`.
+`scripts/generate-compat.mjs` scans exported functions carrying a
+`@compat-feature <id>` JSDoc marker and emits target-specific
+`src/compat.host.ts` / `src/client/compat.client.ts` files that import only
+that half's feature modules and bind each `mount`. Entries import only their
+generated half and call `runCompat(ctx, compat)`. The generator rejects missing,
+duplicate or mismatched markers and `--check` detects stale outputs; package
+tests compare marker ids and generated feature keys.
+Only declared `requires` are checked/managed: undeclared or unknown API usage
+passes through with the original DSH behavior (features stay responsible for it)
+rather than being fail-closed. Business feature functions remain standard DSH code
+and never import the compat layer. The gate mounts each feature in its own
+Cordis child Fiber, retains the Fiber for cleanup, preflights the live contract
+of `requires`, runs an optional fallback when the primary contract is
+unavailable, invokes the per-feature hooks, and disposes that Fiber on failure.
+An optional feature that cannot be satisfied is skipped; an unavailable `core`
+feature blocks the whole plugin before any business feature mounts.
+
+API usage is additionally scanned with the TypeScript AST by
+`scripts/check-api-usage.mjs` (`pnpm run check:api`), which compares literal
+`ctx.get(...)` / `ctx.get.bind(ctx)(...)`, `ctx.inject([...])`, `requires: [...]`
+and `ctx.<service>` accesses with the checker table. It reports unknown names so
+they can be reviewed or given a checker; the runtime still passes undeclared
+names through with original DSH behavior. The scan is advisory about dynamic
+or aliased calls that it cannot resolve.
 
 Checks verify the API surface a feature actually uses. Shape-preserving semantic
 changes cannot be detected by a probe; the upstream gap ledger remains the

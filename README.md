@@ -41,8 +41,8 @@ toggle that product capability independently.
 
 ### Libraries
 
-- [@monozx/capability-kit](libs/capability-kit/README.md) — framework-agnostic capability
-  checks, guarded execution and missing-method helpers. It knows nothing about DSH.
+- [@monozx/dsh-runtime-checks](libs/dsh-runtime-checks/README.md) — runtime API shape
+  checks, guarded execution and missing-method helpers for DSH plugins.
 - [@monozx/dsh-compat](libs/dsh-compat/README.md) — DSH-shaped runtime compatibility
   wrappers and a zero-config build helper. The unified plugin build wraps every named
   `apply` export so feature source keeps using standard DSH APIs; no per-plugin wrapper
@@ -68,6 +68,9 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm run build` | Build the type generator, then every package. |
 | `pnpm run check:types` | Verify each package's generated `types/` matches its config. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
+| `pnpm run check:api` | Scan plugin sources with the TypeScript AST and report DSH API names without a compat checker. |
+| `pnpm run gen:compat` | Generate the Host/Client compat wiring from each package's single `src/compat.manifest.ts` manifest and `@compat-feature` markers. |
+| `pnpm run check:compat` | Fail when the generated compat wiring is missing or stale. |
 | `pnpm upstream:status` | Show verified versions, package pins, and the published `@deepseek-ai/dsh` dist-tags. |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | Summarize changed upstream target packages and which ledger entries need review. |
 

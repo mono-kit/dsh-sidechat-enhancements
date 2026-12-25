@@ -7,7 +7,7 @@
  * runtime surfaces it knows about before a `ctx.inject(...)` callback runs and
  * filters optional Remote namespaces that no longer satisfy their contract.
  */
-import { errorMessage, methodsCheck } from '@monozx/capability-kit'
+import { errorMessage, methodsCheck } from '@monozx/dsh-runtime-checks'
 
 type SurfaceCheck = (value: unknown) => boolean | string
 
@@ -15,8 +15,30 @@ type SurfaceCheck = (value: unknown) => boolean | string
  * Runtime surfaces this wrapper knows how to validate. The check mirrors the
  * methods the current plugins actually call; it never compares DSH versions.
  */
+function sessionTitleCheck(value: unknown): boolean | string {
+  const methods = methodsCheck('sessionTitle', value, ['get', 'refresh', 'rename'])()
+  if (methods !== true) return methods
+  if (value === null || typeof value !== 'object') return 'service is missing'
+  if (!('registration' in value)) return 'SessionTitleService provider registration is not recognized: the registration field is absent'
+  const registration = (value as { readonly registration?: unknown }).registration
+  if (registration === undefined) return true
+  if (registration === null || typeof registration !== 'object') return 'SessionTitleService provider registration is not recognized: registration is neither undefined nor an object'
+  const record = registration as { readonly closing?: unknown; readonly provider?: unknown }
+  if (record.closing === true) return true
+  if (record.closing !== undefined && record.closing !== false) return 'SessionTitleService provider registration is not recognized: registration.closing has an unexpected type'
+  const provider = record.provider
+  if (provider === null || typeof provider !== 'object') return 'SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape'
+  const candidate = provider as { readonly id?: unknown; readonly automatic?: unknown; readonly generate?: unknown }
+  if (typeof candidate.id !== 'string' || candidate.id.length === 0
+    || (candidate.automatic !== 'first-prompt' && candidate.automatic !== 'all-prompts')
+    || typeof candidate.generate !== 'function') {
+    return 'SessionTitleService provider registration is not recognized: registration.provider has an unexpected shape'
+  }
+  return true
+}
+
 const checks = new Map<string, SurfaceCheck>([
-  ['sessionTitle', value => methodsCheck('sessionTitle', value, ['get', 'refresh', 'rename'])()],
+  ['sessionTitle', sessionTitleCheck],
   ['slots', value => methodsCheck('slots', value, ['inject', 'register'])()],
   ['locale', value => methodsCheck('locale', value, ['register', 'bind'])()],
   ['shortcuts', value => methodsCheck('shortcuts', value, ['edit', 'describeBinding'])()],
@@ -24,10 +46,17 @@ const checks = new Map<string, SurfaceCheck>([
   ['remote', value => methodsCheck('remote', value, ['$on'])()],
   ['remote:pluginManager', value => methodsCheck('pluginManager', value, ['listBundles', 'installBundle', 'setBundleEnabled', 'removeBundle'])()],
   ['remote:sidechat', value => value === undefined || value === null ? 'service is missing' : true],
+  ['pluginNavigation', value => methodsCheck('pluginNavigation', value, ['openBundle'])()],
 ])
+
+/** Names of the runtime service surfaces that have a compatibility checker. */
+export function listDshCompatSurfaces(): readonly string[] {
+  return [...checks.keys()].sort()
+}
 
 const wrappers = new WeakMap<object, object>()
 const wrapped = new WeakSet<object>()
+const raws = new WeakMap<object, object>()
 
 /** Validate one adapted service value. */
 function checkSurface(name: string, value: unknown): true | string {
@@ -120,5 +149,252 @@ export function wrapDshContext<C extends object>(ctx: C): C {
 
   wrapped.add(proxy)
   wrappers.set(ctx, proxy)
+  raws.set(proxy, ctx)
   return proxy
+}
+
+/** Compatibility policy for one independently mountable feature. */
+export type CompatPolicy = 'optional' | 'core'
+
+/** Event passed to a feature or plugin compatibility callback. */
+export interface CompatEvent {
+  /** Feature key, or the core feature that blocked the plugin. */
+  readonly feature: string
+  /** Why the primary mount is unavailable or why a fallback/ warning was used. */
+  readonly reason: string
+}
+
+/** Declaration for one independently mountable feature. */
+export interface CompatFeature<Ctx> {
+  /** Missing optional features are skipped; a missing core feature blocks the plugin. Defaults to optional. */
+  readonly policy?: CompatPolicy
+  /** DSH service names injected into this feature's own Cordis child scope. */
+  readonly requires?: readonly string[]
+  /** Standard DSH feature entry point. It receives a normal DSH-shaped Context. */
+  readonly mount: (ctx: Ctx) => unknown
+  /** Optional simpler implementation used when the primary API contract is unavailable. */
+  readonly fallback?: (ctx: Ctx) => unknown
+  /** Called once when the feature becomes disabled with a reason. */
+  readonly onDisabled?: (event: CompatEvent) => void
+  /** Called when the primary contract is unavailable but a fallback carries the feature. */
+  readonly onWarning?: (event: CompatEvent) => void
+}
+
+/** One plugin-local compatibility declaration. */
+export interface CompatDefinition<Ctx> {
+  readonly features: Readonly<Record<string, CompatFeature<Ctx>>>
+  /** Called when a core feature is unavailable; no business feature is mounted then. */
+  readonly onBlocked?: (event: CompatEvent) => void
+}
+
+/** Structural Fiber face needed for cleanup; Cordis Fibers provide dispose(). */
+interface CompatFiber {
+  dispose?: () => unknown
+}
+
+/** Structural Context face used by the gate; keeps this library free of Cordis runtime imports. */
+interface GateContext extends Record<PropertyKey, unknown> {
+  get?: (name: string) => unknown
+  inject?: (deps: unknown, callback: (ctx: any) => unknown) => CompatFiber | undefined
+  logger?: { warn?: (message: string) => void }
+}
+
+/**
+ * Declare one feature per independently degradable behavior.
+ *
+ * The object is read by {@link runCompat}; business modules stay unaware of it.
+ */
+export function defineCompat<Ctx>(definition: CompatDefinition<Ctx>): CompatDefinition<Ctx> {
+  return definition
+}
+
+/** Static feature metadata kept in the single plugin manifest (`src/compat.manifest.ts`). */
+export interface DshCompatManifestFeature {
+  readonly policy?: CompatPolicy
+  readonly requires?: readonly string[]
+}
+
+/** One runtime half of a plugin compatibility manifest. */
+export interface DshCompatManifestSection {
+  readonly features: Readonly<Record<string, DshCompatManifestFeature>>
+}
+
+/** A plugin's single hand-written manifest; generated per-runtime files bind `mount` from markers. */
+export interface DshCompatManifest {
+  readonly host?: DshCompatManifestSection
+  readonly client?: DshCompatManifestSection
+}
+
+/**
+ * Declare the host/client feature manifest consumed by the compat build
+ * generator. `mount` fields are resolved from `@compat-feature` source markers;
+ * this helper is intentionally data-only.
+ */
+export function defineDshCompatManifest<const M extends DshCompatManifest>(manifest: M): M {
+  return manifest
+}
+
+function rawOf(value: unknown): GateContext {
+  if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
+    return (raws.get(value as object) ?? value) as GateContext
+  }
+  return value as GateContext
+}
+
+function readService(ctx: GateContext, name: string): unknown {
+  const get = ctx.get
+  if (typeof get === 'function') return get.call(ctx, name)
+  return ctx[name]
+}
+
+function featureRequirements(feature: CompatFeature<any>): readonly string[] {
+  return feature.requires ?? []
+}
+
+function checkRequirements(ctx: GateContext, requires: readonly string[]): string | undefined {
+  for (const name of requires) {
+    const value = readService(ctx, name)
+    if (value === undefined || value === null) return `${name}: service is missing`
+    const result = checkSurface(name, value)
+    if (result !== true) return `${name}: ${result}`
+  }
+  return undefined
+}
+
+function logCompat(ctx: GateContext, message: string): void {
+  try {
+    ctx.logger?.warn?.(message)
+  } catch {
+    // Logging is best-effort; compatibility handling must not throw.
+  }
+}
+
+function invokeHook(hook: ((event: CompatEvent) => void) | undefined, event: CompatEvent): void {
+  if (hook === undefined) return
+  try {
+    hook(event)
+  } catch (error) {
+    // A broken presentation callback must not break feature isolation.
+    void error
+  }
+}
+
+/**
+ * Mount each declared feature in its own Cordis child Fiber, preflight its
+ * required DSH API shape, and run per-feature fallback/hooks on failure.
+ *
+ * The gate keeps a reference to each feature Fiber; this is what allows a
+ * later compatibility failure (or plugin disposal) to remove that feature's
+ * slots, listeners and timers without any feature-specific cleanup code.
+ *
+ * @param ctx - DSH plugin Context (wrapped or raw).
+ * @param compat - declaration returned by {@link defineCompat}.
+ * @returns a disposer for all feature scopes; Cordis also owns them as children.
+ */
+export function runCompat<Ctx extends object>(ctx: Ctx, compat: CompatDefinition<Ctx>): () => void {
+  const rawCtx = rawOf(ctx)
+  const injectRaw = rawCtx.inject
+  if (typeof injectRaw !== 'function') throw new TypeError('dsh-compat: the context does not expose inject()')
+  const inject = injectRaw.bind(rawCtx)
+  const fibers: CompatFiber[] = []
+  const entries = Object.entries(compat.features)
+
+  const reportDisabled = (id: string, feature: CompatFeature<Ctx>, reason: string, rawChild: GateContext): void => {
+    const event: CompatEvent = { feature: id, reason }
+    if (feature.onDisabled !== undefined) invokeHook(feature.onDisabled, event)
+    else logCompat(rawChild, `dsh-compat: ${id} disabled: ${reason}`)
+  }
+
+  const tryFallback = (
+    id: string, feature: CompatFeature<Ctx>, reason: string,
+    child: Ctx, rawChild: GateContext,
+  ): boolean => {
+    if (feature.fallback === undefined) return false
+    try {
+      feature.fallback(child)
+    } catch (error) {
+      reportDisabled(id, feature, `${reason}; fallback failed: ${errorMessage(error)}`, rawChild)
+      return false
+    }
+    const event: CompatEvent = { feature: id, reason: `primary unavailable: ${reason}; fallback active` }
+    if (feature.onWarning !== undefined) invokeHook(feature.onWarning, event)
+    else logCompat(rawChild, `dsh-compat: ${id} using fallback: ${reason}`)
+    return true
+  }
+
+  const mountFeatures = (): void => {
+    for (const [id, feature] of entries) {
+      const requires = featureRequirements(feature)
+      let fiber: CompatFiber | undefined
+      const disposeFiber = (): void => {
+        queueMicrotask(() => {
+          try {
+            void fiber?.dispose?.()
+          } catch {
+            // Disposal is best-effort after a failed mount.
+          }
+        })
+      }
+      fiber = inject(requires, (rawChild: unknown) => {
+        const childRaw = rawOf(rawChild)
+        const reason = checkRequirements(childRaw, requires)
+        const child = wrapDshContext(rawChild as object) as Ctx
+        if (reason !== undefined) {
+          if (tryFallback(id, feature, reason, child, childRaw)) return undefined
+          reportDisabled(id, feature, reason, childRaw)
+          return undefined
+        }
+        try {
+          const result = feature.mount(child)
+          // A mount may return a promise; a rejection is a mount failure and
+          // must not become an unhandled rejection. Synchronous returns are
+          // the normal DSH plugin form.
+          if (result !== null && (typeof result === 'object' || typeof result === 'function') && 'then' in result) {
+            void Promise.resolve(result).catch((error: unknown) => {
+              reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw)
+              disposeFiber()
+            })
+          }
+          return result
+        } catch (error) {
+          reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw)
+          disposeFiber()
+          return undefined
+        }
+      })
+      if (fiber !== undefined) fibers.push(fiber)
+    }
+  }
+
+  const cores = entries.filter(([, feature]) => feature.policy === 'core')
+  if (cores.length === 0) {
+    mountFeatures()
+  } else {
+    const coreRequires = [...new Set(cores.flatMap(([, feature]) => featureRequirements(feature)))]
+    const coreFiber = inject(coreRequires, (rawCoreCtx: unknown) => {
+      const coreRaw = rawOf(rawCoreCtx)
+      for (const [id, feature] of cores) {
+        const reason = checkRequirements(coreRaw, featureRequirements(feature))
+        if (reason !== undefined) {
+          const event: CompatEvent = { feature: id, reason }
+          if (compat.onBlocked !== undefined) invokeHook(compat.onBlocked, event)
+          else logCompat(coreRaw, `dsh-compat: plugin blocked by core feature ${id}: ${reason}`)
+          return undefined
+        }
+      }
+      mountFeatures()
+      return undefined
+    })
+    if (coreFiber !== undefined) fibers.push(coreFiber)
+  }
+
+  return () => {
+    for (const fiber of fibers.splice(0)) {
+      try {
+        void fiber.dispose?.()
+      } catch {
+        // Disposal is best-effort during teardown.
+      }
+    }
+  }
 }

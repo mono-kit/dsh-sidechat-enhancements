@@ -3,8 +3,8 @@ import { wrapDshContext } from '../src/index.ts'
 
 function fakeContext(surface: { ok: boolean }) {
   const service = surface.ok
-    ? { get: vi.fn(), refresh: vi.fn(), rename: vi.fn() }
-    : { get: vi.fn() }
+    ? { get: vi.fn(), refresh: vi.fn(), rename: vi.fn(), registration: undefined }
+    : { get: vi.fn(), registration: undefined }
   const manager = { listBundles: vi.fn(), installBundle: vi.fn(), setBundleEnabled: vi.fn(), removeBundle: vi.fn() }
   const lookup = (name: string) => name === 'sessionTitle' ? service : name === 'remote:pluginManager' ? manager : undefined
   const child = { sessionTitle: service, get: lookup, logger: { warn: vi.fn() } }

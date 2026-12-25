@@ -35,6 +35,7 @@ function hasOfficialDefaultTitle(ctx: Context, session: Parameters<Context['sess
 
 /**
  * Register the Host's sidechat auto-title feature.
+ * @compat-feature auto-title
  * @param ctx - Host context carrying the Session title service and event bus.
  */
 export function applySideChatAutoTitle(ctx: Context): void {

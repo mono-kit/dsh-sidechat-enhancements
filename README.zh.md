@@ -27,7 +27,7 @@
 
 ### 库
 
-- [@monozx/capability-kit](libs/capability-kit/README.md) — 与框架无关的能力检查、安全执行和缺失方法判断工具，不知道 DSH 的存在。
+- [@monozx/dsh-runtime-checks](libs/dsh-runtime-checks/README.md) — 面向 DSH 插件的运行期 API 形状检查、安全执行和缺失方法判断工具。
 - [@monozx/dsh-compat](libs/dsh-compat/README.md) — 与 DSH 同形的运行时兼容 wrapper，以及零配置的构建包装辅助函数。统一构建会给每个命名 `apply` 导出套上 Context 包装，功能源码继续使用标准 DSH API，不需要逐插件配置。
 
 ### 工具
@@ -46,6 +46,9 @@
 | `pnpm run build` | 先构建类型生成器，再构建所有包。 |
 | `pnpm run check:types` | 校验各包生成的 `types/` 与其配置一致。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
+| `pnpm run check:api` | 用 TypeScript AST 扫描插件源码，报告还没有 compat checker 的 DSH API 名称。 |
+| `pnpm run gen:compat` | 根据每个包唯一的 `src/compat.manifest.ts` manifest 和 `@compat-feature` 标记，生成 Host/Client 的 compat 接线文件。 |
+| `pnpm run check:compat` | 检查生成的 compat 文件是否缺失或过期。 |
 | `pnpm upstream:status` | 显示 ledger 的复核版本、包版本 pin 以及 npm 上 `@deepseek-ai/dsh` 的 dist-tags。 |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | 比较两个 DSH Git ref，列出改动的 target 包和需要复核的 ledger 条目。 |
 

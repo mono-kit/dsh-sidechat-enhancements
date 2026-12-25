@@ -57,7 +57,7 @@
     }
   },
   "dependencies": {
-    "@monozx/capability-kit": "workspace:^",
+    "@monozx/dsh-runtime-checks": "workspace:^",
     "@monozx/dsh-compat": "workspace:^"
   },
   "devDependencies": {

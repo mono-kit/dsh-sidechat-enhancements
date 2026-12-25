@@ -1,0 +1,118 @@
+import { describe, expect, it, vi } from 'vitest'
+import { defineCompat, runCompat } from '../src/index.ts'
+
+interface Fiber {
+  dispose: ReturnType<typeof vi.fn>
+}
+
+/** Minimal Cordis-like context whose inject resolves immediately with the same raw context. */
+function fixture(services: Record<string, unknown> = {}) {
+  const fibers: Fiber[] = []
+  const mounts: string[] = []
+  const ctx: Record<string, any> = {
+    ...services,
+    get: (name: string) => services[name],
+    inject: (deps: string[], callback: (child: unknown) => unknown) => {
+      const ok = deps.every(name => services[name] !== undefined)
+      if (ok) callback(ctx)
+      const fiber = { dispose: vi.fn() }
+      fibers.push(fiber)
+      return fiber
+    },
+    logger: { warn: vi.fn() },
+  }
+  return { ctx, fibers, mounts }
+}
+
+const validSessionTitle = {
+  get: vi.fn(),
+  refresh: vi.fn(),
+  rename: vi.fn(),
+  registration: undefined,
+}
+
+describe('defineCompat and runCompat', () => {
+  it('keeps one declaration per feature and lets defineCompat return it unchanged', () => {
+    const declaration = defineCompat<Record<string, unknown>>({
+      features: { feature: { requires: ['sessionTitle'], mount: vi.fn() } },
+    })
+    expect(declaration.features.feature.policy).toBeUndefined()
+    expect(declaration.features.feature.requires).toEqual(['sessionTitle'])
+  })
+
+  it('mounts a supported feature once with a wrapped context and disposes its fiber', () => {
+    const { ctx, fibers } = fixture({ sessionTitle: validSessionTitle })
+    const mount = vi.fn()
+    const declaration = defineCompat({
+      features: { hero: { requires: ['sessionTitle'], mount } },
+    })
+    const dispose = runCompat(ctx, declaration)
+    expect(mount).toHaveBeenCalledOnce()
+    expect(mount.mock.calls[0]?.[0]).not.toBe(ctx)
+    expect(fibers).toHaveLength(1)
+    dispose()
+    expect(fibers[0]?.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('uses a registered fallback and reports a warning when the primary API shape changed', () => {
+    const { ctx } = fixture({ sessionTitle: { get: vi.fn() } })
+    const mount = vi.fn()
+    const fallback = vi.fn()
+    const onDisabled = vi.fn()
+    const onWarning = vi.fn()
+    const declaration = defineCompat({
+      features: {
+        hero: { requires: ['sessionTitle'], mount, fallback, onDisabled, onWarning },
+      },
+    })
+    runCompat(ctx, declaration)
+    expect(mount).not.toHaveBeenCalled()
+    expect(fallback).toHaveBeenCalledOnce()
+    expect(onDisabled).not.toHaveBeenCalled()
+    expect(onWarning).toHaveBeenCalledWith(expect.objectContaining({ feature: 'hero' }))
+    expect(onWarning.mock.calls[0]?.[0].reason).toContain('sessionTitle')
+  })
+
+  it('calls onDisabled and skips the mount when no fallback exists', () => {
+    const { ctx } = fixture({ sessionTitle: { get: vi.fn() } })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({ features: { hero: { requires: ['sessionTitle'], mount, onDisabled } } }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({ feature: 'hero' }))
+    expect(onDisabled.mock.calls[0]?.[0].reason).toContain('sessionTitle')
+  })
+
+  it('blocks all feature mounts when a core requirement is unavailable', () => {
+    const { ctx } = fixture({ sessionTitle: { get: vi.fn() }, shortcuts: { edit: vi.fn(), describeBinding: vi.fn() } })
+    const mountCore = vi.fn()
+    const mountOptional = vi.fn()
+    const onBlocked = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        core: { policy: 'core', requires: ['sessionTitle'], mount: mountCore },
+        optional: { requires: ['shortcuts'], mount: mountOptional },
+      },
+      onBlocked,
+    }))
+    expect(mountCore).not.toHaveBeenCalled()
+    expect(mountOptional).not.toHaveBeenCalled()
+    expect(onBlocked).toHaveBeenCalledWith(expect.objectContaining({ feature: 'core' }))
+  })
+
+  it('turns a mount error into a disabled feature and disposes its fiber asynchronously', async () => {
+    const { ctx, fibers } = fixture({ sessionTitle: validSessionTitle })
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        hero: { requires: ['sessionTitle'], mount: () => { throw new Error('boom') }, onDisabled },
+      },
+    }))
+    await Promise.resolve()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({ feature: 'hero' }))
+    expect(onDisabled.mock.calls[0]?.[0].reason).toContain('mount failed')
+    // cleanup is scheduled after the inject callback returns its Fiber
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fibers[0]?.dispose).toHaveBeenCalled()
+  })
+})
