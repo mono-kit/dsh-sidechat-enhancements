@@ -24,8 +24,6 @@ export interface OfficialSideChatStatus {
   readonly expected: string
   /** The minimum declared by the root version file. */
   readonly minimum: string
-  /** Installed version equals the catalog's paired version. */
-  readonly inSync: boolean
   readonly error?: string
 }
 
@@ -61,14 +59,23 @@ export function resetOfficialSideChatInstallState(): void {
 }
 
 /**
+ * Whether the installed official plugin satisfies this enhancement's minimum
+ * contract. Newer versions are supported even when the catalog target is older;
+ * matching the catalog is only an installation concern.
+ * @param status - inspected official-plugin state.
+ * @returns true when the installed version is known and at least the minimum.
+ */
+export function officialSideChatMeetsMinimum(status: OfficialSideChatStatus): boolean {
+  return status.version !== undefined && officialVersionAtLeast(status.version, status.minimum)
+}
+
+/**
  * Whether the official plugin is enabled, active, in sync and supported.
  * @param status - inspected official-plugin state.
  * @returns true only for a healthy, supported plugin.
  */
 export function officialSideChatReady(status: OfficialSideChatStatus): boolean {
-  return status.installed && status.active && status.enabled && status.inSync
-    && status.version !== undefined
-    && officialVersionAtLeast(status.version) && officialVersionAtLeast(status.expected)
+  return status.installed && status.active && status.enabled && officialSideChatMeetsMinimum(status)
 }
 
 /** Render the human-readable part of a plugin-manager or Remote failure. */
@@ -111,12 +118,12 @@ export async function inspectOfficialSideChat(
   const active = hasOfficialSideChatRemote(ctx);
   const manager = read('remote.pluginManager') as PluginManagerRemote | undefined;
   if (manager === undefined) {
-    return { manager: false, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, inSync: false };
+    return { manager: false, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION };
   }
   try {
     const listed = await manager.listBundles({ names: [OFFICIAL_PACKAGE] });
     if (!listed.ok) {
-      return { manager: true, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, inSync: false, error: managementErrorText(t, listed.error) };
+      return { manager: true, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, error: managementErrorText(t, listed.error) };
     }
     const bundle = listed.value.find(entry => entry.name === OFFICIAL_PACKAGE);
     const expected = bundle?.installTarget?.version ?? OFFICIAL_VERSION;
@@ -130,11 +137,10 @@ export async function inspectOfficialSideChat(
       ...(version === undefined ? {} : { version }),
       expected,
       minimum: OFFICIAL_MIN_VERSION,
-      inSync: installed && version === expected,
     };
   } catch (error) {
     return {
-      manager: true, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION, inSync: false,
+      manager: true, installed: false, enabled: false, active, expected: OFFICIAL_VERSION, minimum: OFFICIAL_MIN_VERSION,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -187,21 +193,24 @@ async function installOnce(
     if (!listed.ok) throw new Error(managementErrorText(t, listed.error))
     const bundle = listed.value.find(entry => entry.name === OFFICIAL_PACKAGE)
     const expected = bundle?.installTarget?.version ?? OFFICIAL_VERSION
-    if (!officialVersionAtLeast(expected)) {
+    const installed = bundle?.installed === true
+    const installedSupported = installed && bundle.version !== undefined
+      && officialVersionAtLeast(bundle.version)
+    const needsTarget = !installed || !installedSupported
+    if (needsTarget && !officialVersionAtLeast(expected)) {
       const message = `${t('installBelowMinimum')} (>= ${OFFICIAL_MIN_VERSION})`
       officialSideChat.markFailed(message)
       showInstallFeedback(message, undefined, 'error')
       return
     }
-    const versionMismatch = bundle?.installed === true
-      && bundle.version !== undefined && bundle.version !== expected
     let message: string
     let restart = false
-    if (bundle?.installed === true && versionMismatch) {
+    if (installed && !installedSupported) {
       // DSH's updateBundle removes the installed version, installs the target
       // and restores the previous version if installation fails. Calling
       // installBundle directly is refused with "already-installed" while HMR is
-      // active, so replace the old version through the update API instead.
+      // active, so replace an unsupported old version through the update API.
+      // Never replace a newer version that already meets the minimum.
       // The generated Remote validates the argument count: pass the optional
       // options slot explicitly so updateBundle reaches the Host RPC.
       const updated = await manager.updateBundle(OFFICIAL_PACKAGE, expected, undefined)
@@ -212,7 +221,7 @@ async function installOnce(
       }
       restart = assertApplied(updated.value.result, t('installFailed'), t)
       message = restart ? t('installRestart') : t('installSuccess')
-    } else if (bundle?.installed !== true) {
+    } else if (!installed) {
       const spec = installSpecOf(bundle, expected)
       const result = await manager.installBundle(spec, {
         expected: { name: OFFICIAL_PACKAGE, version: expected },
@@ -222,8 +231,8 @@ async function installOnce(
       restart = assertApplied(result.value, t('installFailed'), t)
       message = restart ? t('installRestart') : t('installSuccess')
     } else {
-      // Installed and in sync: distinguish disabled from an enabled bundle
-      // whose Remote failed to activate.
+      // The installed version already meets the minimum: distinguish disabled
+      // from an enabled bundle whose Remote failed to activate.
       const enabled = await manager.setBundleEnabled(OFFICIAL_PACKAGE, true)
       if (!enabled.ok) throw new Error(managementErrorText(t, enabled.error))
       restart = assertApplied(enabled.value, t('installFailed'), t)

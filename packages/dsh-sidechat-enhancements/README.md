@@ -80,11 +80,12 @@ The title snapshot has no separate "official default" marker, though, so a title
 ### Official plugin installation and version panel
 
 The bundle's page in **Plugins** includes an **Official Side chat plugin** panel.
-It displays the DSH-paired version, the minimum supported version, the installed version, and the current status, and presents the applicable action: install the paired version, enable, update, or reactivate.
+It displays the catalog target version, the minimum supported version, the installed version, and the current status, and presents the applicable action: install the catalog target, enable, update a version below the minimum, or reactivate.
 **Check again** reports success or failure.
 The panel reads the official package through `pluginManager.listBundles()`, refreshes on `plugin-manager/changed` and after `connection/reset`, and does not poll.
 
-Statuses include not installed, installed but disabled, version mismatch, enabled and waiting for activation, running, installed version below the minimum, and catalog target below the minimum.
+Statuses include not installed, installed version below the minimum, installed but disabled, enabled and waiting for activation, running, and catalog target below the minimum.
+An installed version at or above the minimum is supported even when it differs from the catalog target; a newer version is never downgraded to match the catalog.
 When action is required, a one-time notice appears at the top of the page once per browser session for each kind of issue, with text and an action appropriate to the current state; clicking it opens the installation guide.
 The guide can be reopened at any time from the Plugins panel and, while action is required, is also available from the **Side chat setup guide** card on the right-sidebar Start page.
 If automatic installation is unavailable, the guide provides a link to the official plugin in **Plugins** and manual steps.
@@ -94,9 +95,9 @@ Installation progress and failures are reported through the bundle's unified not
 
 *The one-time notice displayed when the official plugin is not installed.*
 
-![The installation guide showing the current state, DSH-paired version, and install action](docs/screenshots/sidechat-install-guide.png)
+![The installation guide showing the current state and install action](docs/screenshots/sidechat-install-guide.png)
 
-*The installation guide opened from **Open installation guide**, showing the current state, DSH-paired version, and applicable action.*
+*The installation guide opened from **Open installation guide**, showing the current state and applicable action.*
 
 ### Shortcut and tab-width refinements
 
@@ -127,8 +128,8 @@ When there are no closed side conversations the click is not consumed and the sh
 - The bundle also reads the running DSH release from the Client modules manifest. When the Host does not advertise a release, no version warning is shown. When the release falls outside `dsh.supportedRange` in [`support.json`](support.json), a dismissible warning appears after startup settles. This is advisory: it never blocks a feature mount, and the compat probes never compare DSH version numbers.
 - In DSH 0.3.0-rc.2 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it does not rely on an add-tab slot and instead attaches to the add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
-  Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, `installTarget.version` is what the current DSH build is paired with.
-  The bundle's minimum is `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` in [`support.json`](support.json); the installer and the status panel enforce it.
+  Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, and `installTarget.version` is the catalog target used only when an install or update is required.
+  The bundle's minimum is `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` in [`support.json`](support.json); the installer and the status panel enforce it as a lower bound, not as an exact match.
 - [`types.config.json`](types.config.json) pins the official packages and versions used to generate this package's `types/`.
   Each plugin package owns its own config so future packages can follow different DSH version lines. The shared generator lives in [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md). This is a build-time type source only; it does not determine which copy of the official plugin the profile loads.
 

@@ -5,9 +5,9 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { ClientContext } from '../context.ts';
 import { officialStatusText } from './status-copy.ts';
-import type { OfficialSideChatStatus } from './install.ts';
+import { officialSideChatMeetsMinimum, type OfficialSideChatStatus } from './install.ts';
 import { officialSideChatGuide } from './guide-state.ts';
-import { OFFICIAL_PACKAGE, officialVersionAtLeast } from './state.ts';
+import { OFFICIAL_PACKAGE } from './state.ts';
 import { useOfficialSideChatStatus } from './use-official-side-chat-status.ts';
 import css from './guide.module.css';
 
@@ -37,7 +37,7 @@ function pluginNavigationOf(ctx: ClientContext): PluginNavigation | undefined {
  */
 function guideHeading(status: OfficialSideChatStatus | null, t: (key: string) => string): string {
   if (status === null || !status.installed) return t('installGuideTitle');
-  if ((status.version !== undefined && !officialVersionAtLeast(status.version)) || !status.inSync) return t('installGuideUpdateTitle');
+  if (!officialSideChatMeetsMinimum(status)) return t('installGuideUpdateTitle');
   if (!status.enabled) return t('installGuideEnableTitle');
   if (!status.active) return t('installGuideActivateTitle');
   return t('installGuideReadyTitle');
@@ -53,7 +53,7 @@ function guideHeading(status: OfficialSideChatStatus | null, t: (key: string) =>
 export function OfficialSideChatGuide({ ctx, t }: OfficialSideChatGuideProps): ReactElement | null {
   const open = useSyncExternalStore(officialSideChatGuide.subscribe, officialSideChatGuide.getSnapshot);
   const {
-    status, error, busy, checking, checkResult, unavailable, settled, targetSupported,
+    status, error, busy, checking, checkResult, unavailable, settled, targetBlocked,
     actionLabel, canAct, canCheck, runCheck, runAction,
   } = useOfficialSideChatStatus(ctx, t, open);
 
@@ -81,7 +81,7 @@ export function OfficialSideChatGuide({ ctx, t }: OfficialSideChatGuideProps): R
             <span className={css.guideVersion}>
               {t('officialInstalledVersion')}: {status.version ?? t('officialStatusNotInstalled')}
               {' · '}
-              {t('officialExpectedVersion')}: {status.expected}
+              {t('officialMinimumVersion')}: {status.minimum}
             </span>
           </div>
         </div>
@@ -153,7 +153,7 @@ export function OfficialSideChatGuide({ ctx, t }: OfficialSideChatGuideProps): R
           </div>
         </li>
       </ol>
-      <details className={css.manual} open={unavailable || !targetSupported}>
+      <details className={css.manual} open={unavailable || targetBlocked}>
         <summary className={css.manualSummary}>{t('installGuideManualToggle')}</summary>
         <div className={css.manualBody}>
           <p className={css.manualText}>{t('installGuideManual')}</p>
