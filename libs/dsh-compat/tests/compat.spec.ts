@@ -69,6 +69,41 @@ describe('wrapDshContext', () => {
     expect(wrapped.get('remote:sidechat')).toBeUndefined()
   })
 
+  it('accepts dot-form associated Remote names used by DSH 0.3.x', () => {
+    const manager = {
+      listBundles: vi.fn(), installBundle: vi.fn(), updateBundle: vi.fn(),
+      setBundleEnabled: vi.fn(), removeBundle: vi.fn(),
+    }
+    const session = { rename: vi.fn() }
+    const sidechat = { archiveUnused: vi.fn(), fork: vi.fn() }
+    const services: Record<string, unknown> = {
+      'remote.pluginManager': manager,
+      'remote.session': session,
+      'remote.sidechat': sidechat,
+    }
+    const wrapped = wrapDshContext({ get: (name: string) => services[name] })
+    expect(wrapped.get('remote.pluginManager')).toBe(manager)
+    expect(wrapped.get('remote.session')).toBe(session)
+    expect(wrapped.get('remote.sidechat')).toBe(sidechat)
+
+    delete (session as { rename?: unknown }).rename
+    expect(wrapped.get('remote.session')).toBeUndefined()
+  })
+
+  it('checks the sidechat Remote namespace existence and method shape with both spellings', () => {
+    const sidechat = { archiveUnused: vi.fn(), fork: vi.fn() }
+    for (const name of ['remote.sidechat', 'remote:sidechat']) {
+      const wrapped = wrapDshContext({ get: (service: string) => service === name ? sidechat : undefined })
+      expect(wrapped.get(name)).toBe(sidechat)
+    }
+
+    const wrapped = wrapDshContext({ get: (service: string) => service === 'remote.sidechat' ? sidechat : undefined })
+    delete (sidechat as { archiveUnused?: unknown }).archiveUnused
+    expect(wrapped.get('remote.sidechat')).toBeUndefined()
+    const colonWrapped = wrapDshContext({ get: (service: string) => service === 'remote:sidechat' ? sidechat : undefined })
+    expect(colonWrapped.get('remote:sidechat')).toBeUndefined()
+  })
+
   it('checks the sidebar, session-list, workspace and session-rename surfaces used by closed history', () => {
     const openTabs = { getSnapshot: vi.fn(), subscribe: vi.fn() }
     const sidebarRight = { openResourceIn: vi.fn(), openTabIn: vi.fn(), openTabs }

@@ -62,9 +62,17 @@ const checks = new Map<string, SurfaceCheck>([
   ['sidebarRight', sidebarRightCheck],
   ['contextMenus', value => methodsCheck('contextMenus', value, ['resolve'])()],
   ['remote:pluginManager', value => methodsCheck('pluginManager', value, ['listBundles', 'installBundle', 'updateBundle', 'setBundleEnabled', 'removeBundle'])()],
-  ['remote:sidechat', value => value === undefined || value === null ? 'service is missing' : true],
+  ['remote:sidechat', value => methodsCheck('sidechat', value, ['archiveUnused', 'fork'])()],
   ['pluginNavigation', value => methodsCheck('pluginNavigation', value, ['openBundle'])()],
 ])
+
+// DSH 0.3.x names an associated Remote service with a dot (`remote.session`).
+// DSH 0.4.0-alpha.1 migrated to a colon (`remote:session`) with a compatibility
+// path that still accepts the dot form. Accept both spellings in the wrapper so
+// the shared library serves both plugin lines.
+for (const [name, check] of [...checks]) {
+  if (name.startsWith('remote:')) checks.set(name.replace(':', '.'), check)
+}
 
 /** Names of the runtime service surfaces that have a compatibility checker. */
 export function listDshCompatSurfaces(): readonly string[] {

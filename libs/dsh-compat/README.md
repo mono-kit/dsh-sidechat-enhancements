@@ -19,7 +19,13 @@ ctx.slots.register(...)
 required method/structure is unavailable. It never compares DSH version
 numbers; it checks the live runtime shape. Known surfaces currently include
 `sessionTitle`, `slots`, `locale`, `shortcuts`, `sidebarRightTabs`, the
-`remote` event bus and the `remote:pluginManager` namespace.
+`remote` event bus and the `remote:pluginManager` namespace. An associated
+Remote service is accepted with its DSH 0.3.x dot spelling
+(`remote.session`, `remote.pluginManager`, `remote.sidechat`) and its DSH
+0.4.0 colon spelling (`remote:session`, `remote:pluginManager`, `remote:sidechat`).
+The official Side chat namespace check requires `archiveUnused` and `fork` to be
+present as functions; a missing namespace or malformed namespace is filtered to
+`undefined` by the wrapper.
 
 ## Build helper
 

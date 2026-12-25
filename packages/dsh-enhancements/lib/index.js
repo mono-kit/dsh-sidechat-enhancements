@@ -97,9 +97,10 @@ const checks = /* @__PURE__ */ new Map([
 		"setBundleEnabled",
 		"removeBundle"
 	])()],
-	["remote:sidechat", (value) => value === void 0 || value === null ? "service is missing" : true],
+	["remote:sidechat", (value) => methodsCheck("sidechat", value, ["archiveUnused", "fork"])()],
 	["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
 ]);
+for (const [name, check] of [...checks]) if (name.startsWith("remote:")) checks.set(name.replace(":", "."), check);
 const wrappers = /* @__PURE__ */ new WeakMap();
 const wrapped = /* @__PURE__ */ new WeakSet();
 const raws = /* @__PURE__ */ new WeakMap();
