@@ -2,7 +2,7 @@
 import type { ClientContext } from '../context.ts';
 import { en } from '../locales.ts';
 import type { BundleInfo, ChangeResult, TypertRemoteNamespaceMap } from '../../../types';
-import { sideChatNotices } from './notices.ts';
+import { dismissInstallFeedback, showInstallFeedback } from '../notices/center.ts';
 import { hasOfficialSideChatRemote } from '../official-sidechat-remote.ts';
 import {
   OFFICIAL_MIN_VERSION, OFFICIAL_PACKAGE, OFFICIAL_VERSION, officialSideChat, officialVersionAtLeast,
@@ -175,10 +175,10 @@ async function installOnce(
   const manager = read('remote.pluginManager') as PluginManagerRemote | undefined
   if (manager === undefined) {
     officialSideChat.markFailed(t('installUnavailable'))
-    sideChatNotices.show(t('installUnavailable'), undefined, 'error')
+    showInstallFeedback(t('installUnavailable'), undefined, 'error')
     return
   }
-  sideChatNotices.dismiss()
+  dismissInstallFeedback()
   clearActivationTimer()
   const attempt = ++installAttempt
   officialSideChat.beginInstall()
@@ -190,7 +190,7 @@ async function installOnce(
     if (!officialVersionAtLeast(expected)) {
       const message = `${t('installBelowMinimum')} (>= ${OFFICIAL_MIN_VERSION})`
       officialSideChat.markFailed(message)
-      sideChatNotices.show(message, undefined, 'error')
+      showInstallFeedback(message, undefined, 'error')
       return
     }
     const versionMismatch = bundle?.installed === true
@@ -232,7 +232,7 @@ async function installOnce(
         : restart ? t('installRestart') : t('installSuccess')
     }
     officialSideChat.markInstalled()
-    sideChatNotices.show(message, undefined, restart ? 'neutral' : 'success')
+    showInstallFeedback(message, undefined, restart ? 'neutral' : 'success')
     // A restart-required change is saved but cannot activate in this process.
     // Do not watch for activation (or later report that it timed out): the
     // notice already tells the user to restart DSH.
@@ -242,13 +242,13 @@ async function installOnce(
       if (attempt !== installAttempt) return
       if (officialSideChat.getSnapshot().status !== 'installed') return
       officialSideChat.markFailed(t('installActivationTimeout'))
-      sideChatNotices.show(t('installActivationTimeout'), undefined, 'error')
+      showInstallFeedback(t('installActivationTimeout'), undefined, 'error')
     }, ACTIVATION_WAIT_MS)
     return
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     officialSideChat.markFailed(message)
-    sideChatNotices.show(t('installFailed'), undefined, 'error')
+      showInstallFeedback(t('installFailed'), undefined, 'error')
     ctx.logger?.warn(`side-chat: official plugin installation failed (${message})`)
   }
 }

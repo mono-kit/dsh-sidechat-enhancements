@@ -1,28 +1,59 @@
-/** The shared notice store keeps one current toast and notifies subscribers. */
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sideChatNotices } from '../src/client/install-guide/notices.ts'
+/** Install-guide feedback maps onto the shared notice center. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  INSTALL_FEEDBACK_ID,
+  NOTICE_PRIORITY,
+  dismissInstallFeedback,
+  noticeCenter,
+  showInstallFeedback,
+} from '../src/client/notices/center.ts'
 
-afterEach(() => { sideChatNotices.dismiss() })
+beforeEach(() => {
+  vi.useFakeTimers()
+  noticeCenter.clear()
+})
 
-describe('sideChatNotices', () => {
-  it('replaces the current notice with an increasing serial and notifies', () => {
+afterEach(() => {
+  noticeCenter.clear()
+  vi.useRealTimers()
+})
+
+describe('install feedback notices', () => {
+  it('uses the shared center, replaces the same toast and expires after its action-aware lifetime', () => {
     const listener = vi.fn()
-    const unsubscribe = sideChatNotices.subscribe(listener)
-    sideChatNotices.show('first')
-    const first = sideChatNotices.getSnapshot()
-    expect(first).toMatchObject({ text: 'first', tone: 'neutral' })
-    expect(first?.action).toBeUndefined()
+    const unsubscribe = noticeCenter.subscribe(listener)
+
+    showInstallFeedback('first')
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: INSTALL_FEEDBACK_ID,
+      policy: 'toast',
+      message: 'first',
+      tone: 'neutral',
+      priority: NOTICE_PRIORITY.installFeedback,
+      dismissible: false,
+    })])
 
     const action = { label: 'Retry', onClick: vi.fn() }
-    sideChatNotices.show('second', action, 'error')
-    const second = sideChatNotices.getSnapshot()
-    expect(second).toMatchObject({ text: 'second', tone: 'error', action })
-    expect(second!.serial).toBeGreaterThan(first!.serial)
+    showInstallFeedback('second', action, 'error')
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: INSTALL_FEEDBACK_ID,
+      message: 'second',
+      tone: 'error',
+      action,
+    })])
     expect(listener).toHaveBeenCalledTimes(2)
 
+    vi.advanceTimersByTime(8999)
+    expect(noticeCenter.getSnapshot()).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(noticeCenter.getSnapshot()).toEqual([])
     unsubscribe()
-    sideChatNotices.dismiss()
-    expect(sideChatNotices.getSnapshot()).toBeNull()
-    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('dismisses only the install feedback toast', () => {
+    noticeCenter.upsert({ id: 'other', message: 'other' })
+    showInstallFeedback('feedback')
+    dismissInstallFeedback()
+    expect(noticeCenter.getSnapshot().map(notice => notice.id)).toEqual(['other'])
   })
 })

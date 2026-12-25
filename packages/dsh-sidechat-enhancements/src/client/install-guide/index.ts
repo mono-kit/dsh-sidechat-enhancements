@@ -14,8 +14,7 @@ import { PLUGIN_ID } from '../../types.ts';
 import { OfficialSideChatPanel } from './Panel.tsx';
 import { OfficialSideChatGuide } from './Guide.tsx';
 import { InstallGuideEntry } from './GuideEntry.tsx';
-import { SideChatToast } from './Toast.tsx';
-import { sideChatNotices } from './notices.ts';
+import { dismissInstallFeedback, showInstallFeedback } from '../notices/center.ts';
 import { officialSideChat } from './state.ts';
 import { cancelOfficialSideChatActivationWatch, inspectOfficialSideChat } from './install.ts';
 import {
@@ -23,9 +22,6 @@ import {
 } from './health.ts';
 import { officialSideChatGuide } from './guide-state.ts';
 import { hasOfficialSideChatRemote } from '../official-sidechat-remote.ts';
-
-/** Stable overlay id for the install and official-plugin feedback toast. */
-const TOAST_ID = 'monozx-sidechat-enhancements.toast';
 
 /** Stable overlay id for the guided official-plugin installer. */
 const GUIDE_ID = 'monozx-sidechat-enhancements.install-guide';
@@ -53,10 +49,10 @@ function showInstallPrompt(t: (key: string) => string, issue: OfficialSideChatIs
   } catch {
     // Storage can be unavailable in a locked-down webview; show the banner anyway.
   }
-  sideChatNotices.show(t(officialSideChatIssueMessageKey(issue)), {
+  showInstallFeedback(t(officialSideChatIssueMessageKey(issue)), {
     label: t('installAction'),
     onClick: () => {
-      sideChatNotices.dismiss();
+      dismissInstallFeedback();
       officialSideChatGuide.open();
     },
   });
@@ -87,11 +83,6 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
     key: PLUGIN_ID,
     inject: () => ({ ctx, t }),
   }, OfficialSideChatPanel)), 'side-chat: official plugin status panel');
-
-  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-    name: 'shell.overlay',
-    id: TOAST_ID,
-  }, SideChatToast)), 'side-chat: feedback toast');
 
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',

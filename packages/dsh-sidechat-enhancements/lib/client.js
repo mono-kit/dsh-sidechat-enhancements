@@ -42,6 +42,78 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
+		//#region ../../libs/dsh-compat/lib/status.js
+		/**
+		* Render-free status records for compatible feature mounts.
+		*
+		* The store is a plain observable data container: it has no React, DOM, locale
+		* or DSH runtime dependency. A plugin owns one instance, passes it to
+		* {@link runCompat}, and renders the snapshot with its own UI.
+		*/
+		function sameStrings(left, right) {
+			if (left === right) return true;
+			if (left === void 0 || right === void 0 || left.length !== right.length) return false;
+			for (let index = 0; index < left.length; index += 1) if (left[index] !== right[index]) return false;
+			return true;
+		}
+		function sameStatus(left, right) {
+			return left !== void 0 && left.phase === right.phase && left.policy === right.policy && left.reason === right.reason && sameStrings(left.requires, right.requires) && sameStrings(left.missing, right.missing);
+		}
+		/**
+		* Create one plugin-owned compatibility status store.
+		*
+		* The store is intentionally instance-based. Bundling it into separate plugin
+		* artifacts creates separate instances, not a cross-plugin singleton.
+		* @returns an empty observable store.
+		*/
+		function createCompatStatusStore() {
+			let snapshot = [];
+			const listeners = /* @__PURE__ */ new Set();
+			const notify = () => {
+				for (const listener of [...listeners]) try {
+					listener();
+				} catch {}
+			};
+			return {
+				getSnapshot: () => snapshot,
+				subscribe(listener) {
+					listeners.add(listener);
+					return () => {
+						listeners.delete(listener);
+					};
+				},
+				update(feature, update) {
+					const index = snapshot.findIndex((entry) => entry.feature === feature);
+					const previous = index === -1 ? void 0 : snapshot[index];
+					const merged = {
+						...previous ?? {},
+						...update,
+						feature,
+						phase: update.phase ?? previous?.phase ?? "pending",
+						policy: update.policy ?? previous?.policy ?? "optional",
+						requires: update.requires ?? previous?.requires ?? [],
+						missing: update.missing ?? previous?.missing ?? []
+					};
+					const next = {
+						feature,
+						phase: merged.phase,
+						policy: merged.policy,
+						requires: [...merged.requires],
+						missing: [...merged.missing],
+						...merged.reason === void 0 ? {} : { reason: merged.reason }
+					};
+					if (sameStatus(previous, next)) return;
+					snapshot = index === -1 ? [...snapshot, next] : snapshot.map((entry, at) => at === index ? next : entry);
+					notify();
+				},
+				reset() {
+					if (snapshot.length === 0) return;
+					snapshot = [];
+					notify();
+				}
+			};
+		}
+		//#endregion
 		//#region ../../libs/dsh-compat/lib/index.js
 		/**
 		* Transparent DSH API compatibility wrappers.
@@ -87,6 +159,11 @@ window.__ModuleLoader__.load({
 			if (methods !== true) return methods;
 			return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
 		}
+		function modulesCheck(value) {
+			if (value === null || typeof value !== "object") return "service is missing";
+			const manifest = value.manifest;
+			return manifest !== null && typeof manifest === "object" ? true : "manifest is missing";
+		}
 		const checks = /* @__PURE__ */ new Map([
 			["sessionTitle", sessionTitleCheck],
 			["slots", (value) => methodsCheck("slots", value, ["inject", "register"])()],
@@ -107,7 +184,8 @@ window.__ModuleLoader__.load({
 				"removeBundle"
 			])()],
 			["remote:sidechat", (value) => methodsCheck("sidechat", value, ["archiveUnused", "fork"])()],
-			["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()]
+			["pluginNavigation", (value) => methodsCheck("pluginNavigation", value, ["openBundle"])()],
+			["modules", modulesCheck]
 		]);
 		for (const [name, check] of [...checks]) if (name.startsWith("remote:")) checks.set(name.replace(":", "."), check);
 		const wrappers = /* @__PURE__ */ new WeakMap();
@@ -242,14 +320,59 @@ window.__ModuleLoader__.load({
 		* @param compat - declaration returned by {@link defineCompat}.
 		* @returns a disposer for all feature scopes; Cordis also owns them as children.
 		*/
-		function runCompat(ctx, compat) {
+		function runCompat(ctx, compat, options = {}) {
 			const rawCtx = rawOf(ctx);
 			const injectRaw = rawCtx.inject;
 			if (typeof injectRaw !== "function") throw new TypeError("dsh-compat: the context does not expose inject()");
 			const inject = injectRaw.bind(rawCtx);
 			const fibers = [];
 			const entries = Object.entries(compat.features);
+			const status = options.status;
+			const missingOf = (requires) => requires.filter((name) => {
+				try {
+					const value = readService(rawCtx, name);
+					return value === void 0 || value === null;
+				} catch {
+					return true;
+				}
+			});
+			if (status !== void 0) for (const [id, feature] of entries) {
+				const requires = featureRequirements(feature);
+				status.update(id, {
+					phase: "pending",
+					policy: feature.policy ?? "optional",
+					requires: [...requires],
+					missing: [...missingOf(requires)],
+					reason: void 0
+				});
+			}
+			const sameNames = (left, right) => left.length === right.length && left.every((name, index) => name === right[index]);
+			const refreshMissing = () => {
+				if (status === void 0) return;
+				for (const entry of [...status.getSnapshot()]) {
+					if (entry.phase !== "pending" && entry.phase !== "active") continue;
+					const missing = missingOf(entry.requires);
+					const phase = entry.phase === "active" && missing.length > 0 ? "pending" : entry.phase;
+					if (phase === entry.phase && sameNames(entry.missing, missing)) continue;
+					status.update(entry.feature, {
+						phase,
+						missing: [...missing]
+					});
+				}
+			};
+			let offService;
+			if (status !== void 0 && typeof rawCtx.on === "function") try {
+				const off = rawCtx.on("internal/service", () => {
+					refreshMissing();
+				});
+				if (typeof off === "function") offService = off;
+			} catch {}
 			const reportDisabled = (id, feature, reason, rawChild) => {
+				status?.update(id, {
+					phase: "disabled",
+					missing: [],
+					reason
+				});
 				const event = {
 					feature: id,
 					reason
@@ -269,6 +392,11 @@ window.__ModuleLoader__.load({
 					feature: id,
 					reason: `primary unavailable: ${reason}; fallback active`
 				};
+				status?.update(id, {
+					phase: "fallback",
+					missing: [],
+					reason: event.reason
+				});
 				if (feature.onWarning !== void 0) invokeHook(feature.onWarning, event);
 				else logCompat(rawChild, `dsh-compat: ${id} using fallback: ${reason}`);
 				return true;
@@ -295,9 +423,20 @@ window.__ModuleLoader__.load({
 						}
 						try {
 							const result = feature.mount(child);
-							if (result !== null && (typeof result === "object" || typeof result === "function") && "then" in result) Promise.resolve(result).catch((error) => {
+							if (result !== null && (typeof result === "object" || typeof result === "function") && "then" in result) Promise.resolve(result).then(() => {
+								status?.update(id, {
+									phase: "active",
+									missing: [],
+									reason: void 0
+								});
+							}, (error) => {
 								reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
 								disposeFiber();
+							});
+							else status?.update(id, {
+								phase: "active",
+								missing: [],
+								reason: void 0
 							});
 							return result;
 						} catch (error) {
@@ -317,6 +456,11 @@ window.__ModuleLoader__.load({
 					for (const [id, feature] of cores) {
 						const reason = checkRequirements(coreRaw, featureRequirements(feature));
 						if (reason !== void 0) {
+							status?.update(id, {
+								phase: "disabled",
+								missing: [],
+								reason
+							});
 							const event = {
 								feature: id,
 								reason
@@ -331,6 +475,9 @@ window.__ModuleLoader__.load({
 				if (coreFiber !== void 0) fibers.push(coreFiber);
 			}
 			return () => {
+				try {
+					offService?.();
+				} catch {}
 				for (const fiber of fibers.splice(0)) try {
 					fiber.dispose?.();
 				} catch {}
@@ -896,51 +1043,175 @@ window.__ModuleLoader__.load({
 		//#region src/types.ts
 		/** Stable identity of this bundle: Client module id and Plugins-page bundle config key. */
 		const PLUGIN_ID = "@monozx/dsh-sidechat-enhancements";
-		//#endregion
-		//#region src/client/install-guide/notices.ts
-		/** Tiny observable store for install and official-plugin feedback. */
-		var SideChatNoticeStore = class {
-			current = null;
-			serial = 0;
-			listeners = /* @__PURE__ */ new Set();
-			/** Current notice. */
-			getSnapshot = () => this.current;
-			/**
-			* Subscribe to notice changes.
-			* @param listener - change callback.
-			* @returns unsubscribe.
-			*/
-			subscribe = (listener) => {
-				this.listeners.add(listener);
-				return () => {
-					this.listeners.delete(listener);
-				};
+		function sameNotice(left, right) {
+			return left !== void 0 && left.policy === right.policy && left.message === right.message && left.tone === right.tone && left.priority === right.priority && left.dismissible === right.dismissible && left.title === right.title && left.action?.label === right.action?.label && left.action?.onClick === right.action?.onClick;
+		}
+		function sameSnapshot(left, right) {
+			if (left.length !== right.length) return false;
+			return left.every((notice, index) => notice.id === right[index]?.id && sameNotice(notice, right[index]));
+		}
+		function toPublic(stored) {
+			return {
+				id: stored.id,
+				policy: stored.policy,
+				message: stored.message,
+				tone: stored.tone,
+				priority: stored.priority,
+				dismissible: stored.dismissible,
+				...stored.title === void 0 ? {} : { title: stored.title },
+				...stored.action === void 0 ? {} : { action: stored.action }
 			};
-			/**
-			* Show a failure notice.
-			* @param text - localized message.
-			* @param action - optional inline action.
-			* @param tone - optional visual tone.
-			* @returns nothing.
-			*/
-			show(text, action, tone = "neutral") {
-				this.current = {
-					serial: ++this.serial,
-					text,
-					...action === void 0 ? {} : { action },
-					tone
+		}
+		/**
+		* Create one independent notice center.
+		* @returns an empty observable notice manager.
+		*/
+		function createNoticeCenter() {
+			const notices = /* @__PURE__ */ new Map();
+			const timers = /* @__PURE__ */ new Map();
+			const dismissed = /* @__PURE__ */ new Set();
+			const listeners = /* @__PURE__ */ new Set();
+			let snapshot = [];
+			let nextOrder = 0;
+			let nextToastId = 0;
+			const notifyListeners = () => {
+				for (const listener of [...listeners]) try {
+					listener();
+				} catch {}
+			};
+			const refresh = () => {
+				const next = [...notices.values()].filter((notice) => !dismissed.has(notice.id)).sort((left, right) => right.priority - left.priority || left.order - right.order).map(toPublic);
+				if (sameSnapshot(snapshot, next)) return;
+				snapshot = next;
+				notifyListeners();
+			};
+			const clearTimer = (id) => {
+				const timer = timers.get(id);
+				if (timer === void 0) return;
+				clearTimeout(timer);
+				timers.delete(id);
+			};
+			const notify = (input) => {
+				const id = input.id ?? `notice:${++nextToastId}`;
+				const previous = notices.get(id);
+				clearTimer(id);
+				const stored = {
+					id,
+					policy: "toast",
+					order: previous?.order ?? nextOrder++,
+					message: input.message,
+					tone: input.tone ?? "neutral",
+					priority: input.priority ?? 0,
+					dismissible: input.dismissible ?? false,
+					...input.title === void 0 ? {} : { title: input.title },
+					...input.action === void 0 ? {} : { action: input.action }
 				};
-				for (const listener of [...this.listeners]) listener();
-			}
-			/** Dismiss the current notice. */
-			dismiss() {
-				if (this.current === null) return;
-				this.current = null;
-				for (const listener of [...this.listeners]) listener();
-			}
+				notices.set(id, stored);
+				dismissed.delete(id);
+				const ttlMs = input.ttlMs ?? (input.action === void 0 ? 4200 : 9e3);
+				if (ttlMs > 0) {
+					const timer = setTimeout(() => {
+						timers.delete(id);
+						if (notices.get(id)?.policy !== "toast") return;
+						notices.delete(id);
+						refresh();
+					}, ttlMs);
+					timers.set(id, timer);
+				}
+				refresh();
+				return id;
+			};
+			const upsert = (input) => {
+				const previous = notices.get(input.id);
+				if (previous?.policy === "toast") clearTimer(input.id);
+				const stored = {
+					id: input.id,
+					policy: "sticky",
+					order: previous?.order ?? nextOrder++,
+					message: input.message,
+					tone: input.tone ?? "neutral",
+					priority: input.priority ?? 0,
+					dismissible: input.dismissible ?? true,
+					...input.title === void 0 ? {} : { title: input.title },
+					...input.action === void 0 ? {} : { action: input.action }
+				};
+				notices.set(input.id, stored);
+				refresh();
+			};
+			const remove = (id) => {
+				clearTimer(id);
+				const removedNotice = notices.delete(id);
+				const removedDismissal = dismissed.delete(id);
+				if (removedNotice || removedDismissal) refresh();
+			};
+			const dismiss = (id) => {
+				const current = notices.get(id);
+				if (current === void 0) return;
+				clearTimer(id);
+				if (current.policy === "toast") {
+					notices.delete(id);
+					refresh();
+					return;
+				}
+				if (dismissed.has(id)) return;
+				dismissed.add(id);
+				refresh();
+			};
+			const clear = () => {
+				for (const timer of timers.values()) clearTimeout(timer);
+				timers.clear();
+				notices.clear();
+				dismissed.clear();
+				refresh();
+			};
+			return {
+				getSnapshot: () => snapshot,
+				subscribe(listener) {
+					listeners.add(listener);
+					return () => {
+						listeners.delete(listener);
+					};
+				},
+				notify,
+				upsert,
+				remove,
+				dismiss,
+				clear
+			};
+		}
+		//#endregion
+		//#region src/client/notices/center.ts
+		/** The bundle-owned notice center and the install-guide feedback adapter. */
+		/** One notice center per plugin bundle; separate artifacts get separate instances. */
+		const noticeCenter = createNoticeCenter();
+		/** Stable id of the install/status feedback toast. */
+		const INSTALL_FEEDBACK_ID = "sidechat.install-feedback";
+		/** Priority order: immediate feedback, then release and compatibility warnings. */
+		const NOTICE_PRIORITY = {
+			installFeedback: 100,
+			version: 60,
+			compat: 50
 		};
-		/** Process-wide notice store for this bundle. */
-		const sideChatNotices = new SideChatNoticeStore();
+		/**
+		* Replace the install/status feedback toast. The center applies the existing
+		* action-aware lifetimes (4200 ms normally, 9000 ms with an action).
+		* @param message - localized notice text.
+		* @param action - optional inline action.
+		* @param tone - visual tone.
+		*/
+		function showInstallFeedback(message, action, tone = "neutral") {
+			noticeCenter.notify({
+				id: INSTALL_FEEDBACK_ID,
+				message,
+				tone,
+				priority: NOTICE_PRIORITY.installFeedback,
+				...action === void 0 ? {} : { action }
+			});
+		}
+		/** Dismiss only the install/status feedback toast. */
+		function dismissInstallFeedback() {
+			noticeCenter.dismiss(INSTALL_FEEDBACK_ID);
+		}
 		//#endregion
 		//#region \0dsh-css-module:src/client/install-guide/panel.module.css.mjs
 		var panel_module_css_default = {
@@ -1002,16 +1273,19 @@ window.__ModuleLoader__.load({
 		/** Process-wide install-guide store for this bundle. */
 		const officialSideChatGuide = new OfficialSideChatGuideStore();
 		//#endregion
-		//#region official-sidechat.version.json
-		var _package = "@deepseek-ai/dsh-client-ui-sidechat";
-		var minimumVersion = "0.3.0-rc.2";
+		//#region support.json
+		var dsh = {
+			"baseline": "0.3.0-rc.2",
+			"supportedRange": "^0.3.0-rc.2"
+		};
+		var requiredPlugins = { "@deepseek-ai/dsh-client-ui-sidechat": { "minimumVersion": "0.3.0-rc.2" } };
 		//#endregion
 		//#region src/client/install-guide/state.ts
 		/** Availability and in-flight state of the official side-chat plugin. */
 		/** Official package that provides the side-chat Remote and tab. */
-		const OFFICIAL_PACKAGE = _package;
-		/** Lowest official version this bundle supports; update the root JSON file. */
-		const OFFICIAL_MIN_VERSION = minimumVersion;
+		const OFFICIAL_PACKAGE = "@deepseek-ai/dsh-client-ui-sidechat";
+		/** Lowest official version this bundle supports; update support.json. */
+		const OFFICIAL_MIN_VERSION = requiredPlugins[OFFICIAL_PACKAGE].minimumVersion;
 		/** Catalog-less fallback: never lower than the supported minimum. */
 		const OFFICIAL_VERSION = OFFICIAL_MIN_VERSION;
 		/** Parse the strict `major.minor.patch[-prerelease][+build]` versions the catalog uses. */
@@ -1217,9 +1491,9 @@ window.__ModuleLoader__.load({
 		}
 		/** Build a registry spec pinned to the catalog version; preseve local/git specs. */
 		function installSpecOf(bundle, version) {
-			const raw = bundle?.installTarget?.spec ?? OFFICIAL_PACKAGE;
-			if (raw === OFFICIAL_PACKAGE) return `${OFFICIAL_PACKAGE}@${version}`;
-			if (raw.startsWith(`${OFFICIAL_PACKAGE}@`)) return raw;
+			const raw = bundle?.installTarget?.spec ?? "@deepseek-ai/dsh-client-ui-sidechat";
+			if (raw === "@deepseek-ai/dsh-client-ui-sidechat") return `${OFFICIAL_PACKAGE}@${version}`;
+			if (raw.startsWith(`@deepseek-ai/dsh-client-ui-sidechat@`)) return raw;
 			return raw;
 		}
 		/**
@@ -1306,10 +1580,10 @@ window.__ModuleLoader__.load({
 			const manager = read("remote.pluginManager");
 			if (manager === void 0) {
 				officialSideChat.markFailed(t("installUnavailable"));
-				sideChatNotices.show(t("installUnavailable"), void 0, "error");
+				showInstallFeedback(t("installUnavailable"), void 0, "error");
 				return;
 			}
-			sideChatNotices.dismiss();
+			dismissInstallFeedback();
 			clearActivationTimer();
 			const attempt = ++installAttempt;
 			officialSideChat.beginInstall();
@@ -1321,7 +1595,7 @@ window.__ModuleLoader__.load({
 				if (!officialVersionAtLeast(expected)) {
 					const message = `${t("installBelowMinimum")} (>= ${OFFICIAL_MIN_VERSION})`;
 					officialSideChat.markFailed(message);
-					sideChatNotices.show(message, void 0, "error");
+					showInstallFeedback(message, void 0, "error");
 					return;
 				}
 				const versionMismatch = bundle?.installed === true && bundle.version !== void 0 && bundle.version !== expected;
@@ -1355,20 +1629,20 @@ window.__ModuleLoader__.load({
 					message = bundle.enabled ? t("installAlreadyEnabled") : restart ? t("installRestart") : t("installSuccess");
 				}
 				officialSideChat.markInstalled();
-				sideChatNotices.show(message, void 0, restart ? "neutral" : "success");
+				showInstallFeedback(message, void 0, restart ? "neutral" : "success");
 				if (restart) return;
 				activationTimer = globalThis.setTimeout(() => {
 					activationTimer = void 0;
 					if (attempt !== installAttempt) return;
 					if (officialSideChat.getSnapshot().status !== "installed") return;
 					officialSideChat.markFailed(t("installActivationTimeout"));
-					sideChatNotices.show(t("installActivationTimeout"), void 0, "error");
+					showInstallFeedback(t("installActivationTimeout"), void 0, "error");
 				}, ACTIVATION_WAIT_MS);
 				return;
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				officialSideChat.markFailed(message);
-				sideChatNotices.show(t("installFailed"), void 0, "error");
+				showInstallFeedback(t("installFailed"), void 0, "error");
 				ctx.logger?.warn(`side-chat: official plugin installation failed (${message})`);
 			}
 		}
@@ -1506,8 +1780,8 @@ window.__ModuleLoader__.load({
 			if (view === "summary") return null;
 			const checkStatus = async () => {
 				const result = await runCheck();
-				if (result.ok && result.status !== void 0) sideChatNotices.show(`${t("officialCheckedSuccess")}: ${officialStatusText(result.status, t)}`, void 0, "success");
-				else sideChatNotices.show(`${t("officialCheckedFailed")}: ${result.error ?? t("officialCheckedUnknownError")}`, void 0, "error");
+				if (result.ok && result.status !== void 0) showInstallFeedback(`${t("officialCheckedSuccess")}: ${officialStatusText(result.status, t)}`, void 0, "success");
+				else showInstallFeedback(`${t("officialCheckedFailed")}: ${result.error ?? t("officialCheckedUnknownError")}`, void 0, "error");
 			};
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
 				className: panel_module_css_default.officialPanel,
@@ -1931,68 +2205,6 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
-		//#region \0dsh-css-module:src/client/install-guide/toast.module.css.mjs
-		var toast_module_css_default = {
-			"side-chat-toast-in": "_2dhvXW_side-chat-toast-in",
-			"sideChatToast": "_2dhvXW_sideChatToast",
-			"sideChatToastAction": "_2dhvXW_sideChatToastAction",
-			"sideChatToastError": "_2dhvXW_sideChatToastError",
-			"sideChatToastIcon": "_2dhvXW_sideChatToastIcon",
-			"sideChatToastIconError": "_2dhvXW_sideChatToastIconError",
-			"sideChatToastIconSuccess": "_2dhvXW_sideChatToastIconSuccess",
-			"sideChatToastSuccess": "_2dhvXW_sideChatToastSuccess",
-			"sideChatToastText": "_2dhvXW_sideChatToastText"
-		};
-		//#endregion
-		//#region src/client/install-guide/Toast.tsx
-		/** Toast for official-plugin installation and status feedback. */
-		/**
-		* Render the latest notice and dismiss it after a short timeout.
-		* @returns the toast, or null when there is no notice.
-		*/
-		function SideChatToast() {
-			const notice = (0, react.useSyncExternalStore)(sideChatNotices.subscribe, sideChatNotices.getSnapshot);
-			(0, react.useEffect)(() => {
-				if (notice === null) return;
-				const timer = window.setTimeout(() => {
-					sideChatNotices.dismiss();
-				}, notice.action === void 0 ? 4200 : 9e3);
-				return () => {
-					window.clearTimeout(timer);
-				};
-			}, [notice]);
-			if (notice === null) return null;
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-				className: `${toast_module_css_default.sideChatToast} ${notice.tone === "success" ? toast_module_css_default.sideChatToastSuccess : notice.tone === "error" ? toast_module_css_default.sideChatToastError : ""}`,
-				role: notice.tone === "error" ? "alert" : "status",
-				"aria-live": "polite",
-				children: [
-					notice.tone === "success" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-						className: `${toast_module_css_default.sideChatToastIcon} ${toast_module_css_default.sideChatToastIconSuccess}`,
-						"aria-hidden": true,
-						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
-					}),
-					notice.tone === "error" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-						className: `${toast_module_css_default.sideChatToastIcon} ${toast_module_css_default.sideChatToastIconError}`,
-						"aria-hidden": true,
-						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-						className: toast_module_css_default.sideChatToastText,
-						children: notice.text
-					}),
-					notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: toast_module_css_default.sideChatToastAction,
-						onClick: () => {
-							notice.action?.onClick();
-						},
-						children: notice.action.label
-					})
-				]
-			}, notice.serial);
-		}
-		//#endregion
 		//#region src/client/install-guide/health.ts
 		/**
 		* Classify an inspected official-plugin status.
@@ -2057,8 +2269,6 @@ window.__ModuleLoader__.load({
 		const officialSideChatHealth = new OfficialSideChatHealthStore();
 		//#endregion
 		//#region src/client/install-guide/index.ts
-		/** Stable overlay id for the install and official-plugin feedback toast. */
-		const TOAST_ID = "monozx-sidechat-enhancements.toast";
 		/** Stable overlay id for the guided official-plugin installer. */
 		const GUIDE_ID = "monozx-sidechat-enhancements.install-guide";
 		/** Start-page guide-card provider identity and its tab kind. */
@@ -2080,10 +2290,10 @@ window.__ModuleLoader__.load({
 				if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(key) === "1") return;
 				sessionStorage?.setItem(key, "1");
 			} catch {}
-			sideChatNotices.show(t(officialSideChatIssueMessageKey(issue)), {
+			showInstallFeedback(t(officialSideChatIssueMessageKey(issue)), {
 				label: t("installAction"),
 				onClick: () => {
-					sideChatNotices.dismiss();
+					dismissInstallFeedback();
 					officialSideChatGuide.open();
 				}
 			});
@@ -2115,10 +2325,6 @@ window.__ModuleLoader__.load({
 					t
 				})
 			}, OfficialSideChatPanel)), "side-chat: official plugin status panel");
-			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
-				name: "shell.overlay",
-				id: TOAST_ID
-			}, SideChatToast)), "side-chat: feedback toast");
 			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
 				name: "shell.overlay",
 				id: GUIDE_ID,
@@ -3194,6 +3400,300 @@ window.__ModuleLoader__.load({
 			installClosedHistoryMenu(ctx, ctx.locale.bind(CLOSED_HISTORY_NS));
 		}
 		//#endregion
+		//#region src/client/compat-status.ts
+		/** Render-free compat status for the Side chat bundle. */
+		/** The bundle-wide compat status store; a separate artifact gets its own instance. */
+		const compatStatus = createCompatStatusStore();
+		/**
+		* Project statuses into the states a user can act on: a missing required
+		* service, an unavailable contract, or a feature that runs through a fallback.
+		* The notice renderer itself is not a user-facing issue.
+		* @param snapshot - current compat status entries.
+		* @returns issues in declaration order.
+		*/
+		function collectCompatIssues(snapshot) {
+			const issues = [];
+			for (const entry of snapshot) {
+				if (entry.feature === "notices") continue;
+				if (entry.phase === "pending" && entry.missing.length > 0) issues.push({
+					feature: entry.feature,
+					phase: "pending",
+					detail: `missing: ${entry.missing.join(", ")}`
+				});
+				else if (entry.phase === "disabled" || entry.phase === "fallback") issues.push({
+					feature: entry.feature,
+					phase: entry.phase,
+					detail: entry.reason ?? entry.phase
+				});
+			}
+			return issues;
+		}
+		//#endregion
+		//#region src/client/dsh-version.ts
+		/** Read the running DSH release and check it against this package's support range. */
+		/** Advisory range from support.json; it warns but never blocks loading. */
+		const SUPPORTED_DSH_RANGE = dsh.supportedRange;
+		/** Exact DSH release this build was validated against. */
+		const DSH_BASELINE = dsh.baseline;
+		/**
+		* Read the Host release version advertised to the Client module system.
+		* Older or custom Hosts may omit the release field; absence is not a mismatch.
+		* @param ctx - Client context carrying the modules service.
+		* @returns the release version, or undefined when the Host does not advertise one.
+		*/
+		function readDshVersion(ctx) {
+			try {
+				const version = ctx.get.bind(ctx)("modules")?.manifest?.release?.version;
+				return typeof version === "string" && version.trim().length > 0 ? version.trim() : void 0;
+			} catch {
+				return;
+			}
+		}
+		/**
+		* Check one DSH version against an exact version or a caret range. The check
+		* follows the same caret bounds used by the package's advisory range.
+		* @param version - running DSH release version.
+		* @param range - exact version or caret range from support.json.
+		* @returns true when the version is inside the range.
+		*/
+		function isDshVersionSupported(version, range = SUPPORTED_DSH_RANGE) {
+			const candidate = version.trim();
+			const wanted = range.trim();
+			if (candidate.length === 0 || wanted.length === 0) return false;
+			if (!wanted.startsWith("^")) return candidate === wanted;
+			const base = wanted.slice(1).trim();
+			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(base);
+			if (match === null || !officialVersionAtLeast(candidate, base)) return false;
+			const major = Number(match[1]);
+			const minor = Number(match[2]);
+			const patch = Number(match[3]);
+			return !officialVersionAtLeast(candidate, major > 0 ? `${major + 1}.0.0-0` : minor > 0 ? `0.${minor + 1}.0-0` : `0.0.${patch + 1}-0`);
+		}
+		//#endregion
+		//#region \0dsh-css-module:src/client/notices/notices.module.css.mjs
+		var notices_module_css_default = {
+			"notice": "l82VVq_notice",
+			"noticeAction": "l82VVq_noticeAction",
+			"noticeError": "l82VVq_noticeError",
+			"noticeIcon": "l82VVq_noticeIcon",
+			"noticeIconError": "l82VVq_noticeIconError",
+			"noticeIconSuccess": "l82VVq_noticeIconSuccess",
+			"noticeIconWarning": "l82VVq_noticeIconWarning",
+			"noticeStack": "l82VVq_noticeStack",
+			"noticeSuccess": "l82VVq_noticeSuccess",
+			"noticeText": "l82VVq_noticeText",
+			"noticeWarning": "l82VVq_noticeWarning",
+			"notices-in": "l82VVq_notices-in"
+		};
+		//#endregion
+		//#region src/client/notices/NoticeHost.tsx
+		/** The single shell overlay that renders every notice in the bundle. */
+		function ToneIcon({ tone }) {
+			if (tone === "neutral") return null;
+			if (tone === "success") return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${notices_module_css_default.noticeIconSuccess}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${tone === "warning" ? notices_module_css_default.noticeIconWarning : notices_module_css_default.noticeIconError}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
+			});
+		}
+		/**
+		* Render the current notice stack. The stack is ordered by the center and the
+		* same component hosts transient feedback and sticky compatibility warnings.
+		*/
+		function NoticeHost({ t }) {
+			const notices = (0, react.useSyncExternalStore)(noticeCenter.subscribe, noticeCenter.getSnapshot);
+			if (notices.length === 0) return null;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+				className: notices_module_css_default.noticeStack,
+				children: notices.map((notice) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: `${notices_module_css_default.notice} ${notice.tone === "success" ? notices_module_css_default.noticeSuccess : notice.tone === "warning" ? notices_module_css_default.noticeWarning : notice.tone === "error" ? notices_module_css_default.noticeError : ""}`,
+					role: notice.tone === "error" ? "alert" : "status",
+					"aria-live": "polite",
+					title: notice.title,
+					children: [
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							className: notices_module_css_default.noticeText,
+							children: notice.message
+						}),
+						notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: notices_module_css_default.noticeAction,
+							onClick: () => {
+								notice.action?.onClick();
+							},
+							children: notice.action.label
+						}),
+						notice.dismissible ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: notices_module_css_default.noticeAction,
+							onClick: () => {
+								noticeCenter.dismiss(notice.id);
+							},
+							children: t("dismiss")
+						}) : null
+					]
+				}, notice.id))
+			});
+		}
+		//#endregion
+		//#region src/client/notices/index.tsx
+		/** Locale namespace owned by the bundle notices. */
+		const NOTICES_NS = "sideChatNotices";
+		/** Copy for every bundle notice. */
+		const NOTICE_COPY = {
+			zh: {
+				unavailable: "当前 DSH 版本不支持部分侧聊增强功能，已跳过不兼容的功能。",
+				dshVersionUnsupported: "当前 DSH 版本不在本侧聊增强的支持范围内，部分功能可能无法正常工作。",
+				dismiss: "关闭"
+			},
+			en: {
+				unavailable: "Some side-chat enhancements are unavailable in this DSH version.",
+				dshVersionUnsupported: "This DSH version is outside the support range of this side-chat enhancement build; some features may not work correctly.",
+				dismiss: "Dismiss"
+			},
+			ja: {
+				unavailable: "この DSH バージョンでは一部のサイド会話拡張機能を利用できません。",
+				dshVersionUnsupported: "この DSH バージョンはこのサイド会話拡張のサポート範囲外です。一部の機能が正しく動作しない可能性があります。",
+				dismiss: "閉じる"
+			},
+			es: {
+				unavailable: "Algunas mejoras de las conversaciones laterales no están disponibles en esta versión de DSH.",
+				dshVersionUnsupported: "Esta versión de DSH está fuera del rango de soporte de esta mejora de conversaciones laterales; algunas funciones podrían no funcionar correctamente.",
+				dismiss: "Cerrar"
+			},
+			fr: {
+				unavailable: "Certaines améliorations des conversations latérales ne sont pas disponibles dans cette version de DSH.",
+				dshVersionUnsupported: "Cette version de DSH est hors de la plage prise en charge par cette amélioration des conversations latérales ; certaines fonctionnalités peuvent ne pas fonctionner correctement.",
+				dismiss: "Fermer"
+			},
+			de: {
+				unavailable: "Einige Seitenchat-Erweiterungen sind in dieser DSH-Version nicht verfügbar.",
+				dshVersionUnsupported: "Diese DSH-Version liegt außerhalb des Unterstützungsbereichs dieser Seitenchat-Erweiterung; einige Funktionen funktionieren möglicherweise nicht richtig.",
+				dismiss: "Schließen"
+			},
+			ru: {
+				unavailable: "Некоторые улучшения боковых разговоров недоступны в этой версии DSH.",
+				dshVersionUnsupported: "Эта версия DSH выходит за пределы поддерживаемого диапазона этого расширения боковых разговоров; некоторые функции могут работать неправильно.",
+				dismiss: "Закрыть"
+			},
+			pt: {
+				unavailable: "Algumas melhorias das conversas laterais não estão disponíveis nesta versão do DSH.",
+				dshVersionUnsupported: "Esta versão do DSH está fora do intervalo de suporte desta melhoria de conversas laterais; algumas funções podem não funcionar corretamente.",
+				dismiss: "Fechar"
+			}
+		};
+		/** Wait for boot-time service registration before showing durable warnings. */
+		const SETTLE_DELAY_MS = 1500;
+		/**
+		* Keep the notice center in sync with compat state and the DSH release check.
+		* Sticky ids include the issue signature or release version, so a dismissed
+		* warning remains hidden until the condition meaningfully changes or clears.
+		* @param ctx - Client context carrying the modules service.
+		* @param t - notice translator.
+		* @returns disposer for subscriptions, timers and emitted notices.
+		*/
+		function startNoticeSources(ctx, t) {
+			let disposed = false;
+			let compatTimer;
+			let compatId;
+			let compatSignature = "";
+			let versionTimer;
+			let versionId;
+			const clearCompat = () => {
+				if (compatTimer !== void 0) {
+					clearTimeout(compatTimer);
+					compatTimer = void 0;
+				}
+				if (compatId !== void 0) {
+					noticeCenter.remove(compatId);
+					compatId = void 0;
+				}
+				compatSignature = "";
+			};
+			const syncCompat = () => {
+				if (disposed) return;
+				const issues = collectCompatIssues(compatStatus.getSnapshot());
+				const signature = issues.map((issue) => `${issue.feature}:${issue.phase}:${issue.detail}`).join("|");
+				if (signature === "") {
+					clearCompat();
+					return;
+				}
+				if (signature === compatSignature) return;
+				if (compatTimer !== void 0) {
+					clearTimeout(compatTimer);
+					compatTimer = void 0;
+				}
+				if (compatId !== void 0) {
+					noticeCenter.remove(compatId);
+					compatId = void 0;
+				}
+				compatSignature = signature;
+				const detail = issues.map((issue) => `${issue.feature} (${issue.phase}): ${issue.detail}`).join("\n");
+				compatTimer = setTimeout(() => {
+					compatTimer = void 0;
+					if (disposed || compatSignature !== signature) return;
+					noticeCenter.upsert({
+						id: `compat:${signature}`,
+						message: t("unavailable"),
+						tone: "warning",
+						priority: NOTICE_PRIORITY.compat,
+						title: detail
+					});
+					compatId = `compat:${signature}`;
+				}, SETTLE_DELAY_MS);
+			};
+			const unsubscribe = compatStatus.subscribe(syncCompat);
+			syncCompat();
+			const currentVersion = readDshVersion(ctx);
+			if (currentVersion !== void 0 && !isDshVersionSupported(currentVersion)) {
+				const id = `dsh-version:${currentVersion}`;
+				versionTimer = setTimeout(() => {
+					versionTimer = void 0;
+					if (disposed) return;
+					noticeCenter.upsert({
+						id,
+						message: t("dshVersionUnsupported"),
+						tone: "warning",
+						priority: NOTICE_PRIORITY.version,
+						title: `DSH ${currentVersion}; supported ${SUPPORTED_DSH_RANGE}; baseline ${DSH_BASELINE}`
+					});
+					versionId = id;
+				}, SETTLE_DELAY_MS);
+			}
+			return () => {
+				disposed = true;
+				if (compatTimer !== void 0) clearTimeout(compatTimer);
+				if (versionTimer !== void 0) clearTimeout(versionTimer);
+				if (compatId !== void 0) noticeCenter.remove(compatId);
+				if (versionId !== void 0) noticeCenter.remove(versionId);
+				unsubscribe();
+			};
+		}
+		/**
+		* Register the localized copy, the single notice overlay host and the notice
+		* sources for the bundle.
+		* @compat-feature notices
+		*/
+		function mountNotices(ctx) {
+			for (const [locale, dictionary] of Object.entries(NOTICE_COPY)) ctx.effect(() => ctx.locale.register(NOTICES_NS, locale, dictionary), `dsh-sidechat-enhancements: notice copy ${locale}`);
+			const t = ctx.locale.bind(NOTICES_NS);
+			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
+				name: "shell.overlay",
+				id: "monozx-sidechat-enhancements.notices",
+				inject: () => ({ t })
+			}, NoticeHost)), "dsh-sidechat-enhancements: notice host");
+			ctx.effect(() => startNoticeSources(ctx, t), "dsh-sidechat-enhancements: notice sources");
+			ctx.effect(() => () => {
+				noticeCenter.clear();
+			}, "dsh-sidechat-enhancements: notice center cleanup");
+		}
+		//#endregion
 		//#region src/client/sidechat-shortcut-setting.ts
 		const SIDECHAT_COMMAND_ID = "sidechat.new";
 		const REPLACEMENT_BINDING = {
@@ -3289,6 +3789,11 @@ window.__ModuleLoader__.load({
 					"workspaces",
 					"contextMenus"
 				]
+			},
+			"notices": {
+				policy: "optional",
+				mount: mountNotices,
+				requires: ["slots", "locale"]
 			}
 		} });
 		//#endregion
@@ -3301,7 +3806,7 @@ window.__ModuleLoader__.load({
 		* @returns a disposer for the feature scopes.
 		*/
 		function apply$1(ctx) {
-			return runCompat(ctx, compat);
+			return runCompat(ctx, compat, { status: compatStatus });
 		}
 		//#endregion
 		//#region .cache/dsh-compat-entry/client/index.ts
@@ -3318,9 +3823,9 @@ window.__ModuleLoader__.load({
 		"src/client/install-guide/panel.module.css": { text: () => ".r2hSOW_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.r2hSOW_officialHeader{justify-content:space-between;align-items:flex-start;gap:16px;display:flex}.r2hSOW_officialPanel h3{margin:0;font-size:14px;font-weight:500}.r2hSOW_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.r2hSOW_officialPackage{color:var(--dsw-alias-label-tertiary);margin-left:8px;font-size:11px;font-weight:400}.r2hSOW_officialCheckArea{flex-direction:column;flex:none;align-items:flex-end;gap:6px;display:flex}.r2hSOW_officialCheckSuccess,.r2hSOW_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.r2hSOW_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialCheckError{color:var(--dsw-alias-state-error-primary)}.r2hSOW_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.r2hSOW_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.r2hSOW_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.r2hSOW_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.r2hSOW_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.r2hSOW_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.r2hSOW_officialState,.r2hSOW_officialStateOn{color:var(--dsw-alias-label-secondary)}.r2hSOW_officialStateOn{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.r2hSOW_officialHeader{flex-direction:column}}" },
 		"src/client/install-guide/guide.module.css": { text: () => ".e-cn3q_guideDialog.e-cn3q_guideDialog{width:min(500px,100%)}.e-cn3q_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}.e-cn3q_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}.e-cn3q_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}.e-cn3q_guideStatusReady .e-cn3q_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}.e-cn3q_guideStatusText strong{font-size:13px;font-weight:500}.e-cn3q_guideStatusReady .e-cn3q_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}.e-cn3q_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.e-cn3q_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}.e-cn3q_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}.e-cn3q_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}.e-cn3q_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}.e-cn3q_stepBody{flex:1;min-width:0}.e-cn3q_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}.e-cn3q_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}.e-cn3q_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}.e-cn3q_checkSuccess,.e-cn3q_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}.e-cn3q_checkSuccess{color:var(--dsw-alias-state-success-primary)}.e-cn3q_checkError{color:var(--dsw-alias-state-error-primary)}.e-cn3q_readyActions{justify-content:flex-end;margin-top:16px;display:flex}.e-cn3q_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}.e-cn3q_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}.e-cn3q_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}.e-cn3q_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
 		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
-		"src/client/install-guide/toast.module.css": { text: () => "._2dhvXW_sideChatToast{z-index:1100;pointer-events:none;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:max-content;max-width:min(640px,100vw - 48px);color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out _2dhvXW_side-chat-toast-in;display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}._2dhvXW_sideChatToastText{min-width:0}._2dhvXW_sideChatToastAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}._2dhvXW_sideChatToastAction:hover{opacity:.8}._2dhvXW_sideChatToastIcon{flex:none;place-items:center;display:grid}._2dhvXW_sideChatToastIconSuccess{color:var(--dsw-alias-state-success-primary)}._2dhvXW_sideChatToastIconError{color:var(--dsw-alias-state-error-primary)}._2dhvXW_sideChatToastSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}._2dhvXW_sideChatToastError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}@keyframes _2dhvXW_side-chat-toast-in{0%{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%)}}@media (prefers-reduced-motion:reduce){._2dhvXW_sideChatToast{animation:none}}" },
 		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;--dsh-scrollbar-width:4px;--dsh-scrollbar-track-margin:4px;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md);gap:2px;padding:0 2px 0 14px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14px);mask-image:linear-gradient(90deg,#0000,#000 14px)}.TuelXa_row:hover .TuelXa_rowActions,.TuelXa_row:focus-within:not(:has([data-dsh-automatic-focus])) .TuelXa_rowActions{opacity:1;pointer-events:auto}.TuelXa_row:has(.TuelXa_rowActions:hover),.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row[data-hover-suppressed] button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
 		"src/client/sidechat/add-tab-menu.module.css": { text: () => ".mseE9a_menuList{width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}.mseE9a_injectedAddTab{width:28px;height:28px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;line-height:1;display:flex}.mseE9a_injectedAddTab>svg{pointer-events:none}@media (hover:hover){.mseE9a_injectedAddTab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}}.mseE9a_injectedAddTab:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover);outline:none}" },
+		"src/client/notices/notices.module.css": { text: () => ".l82VVq_noticeStack{z-index:1100;pointer-events:none;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(640px,100vw - 48px);display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.l82VVq_notice{box-sizing:border-box;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:fit-content;max-width:100%;color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out l82VVq_notices-in;display:flex}.l82VVq_noticeText{min-width:0}.l82VVq_noticeAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.l82VVq_noticeAction:hover{opacity:.8}.l82VVq_noticeIcon{flex:none;place-items:center;display:grid}.l82VVq_noticeIconSuccess{color:var(--dsw-alias-state-success-primary)}.l82VVq_noticeIconError{color:var(--dsw-alias-state-error-primary)}.l82VVq_noticeIconWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}.l82VVq_noticeSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.l82VVq_noticeError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}.l82VVq_noticeWarning{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 35%, transparent)}@keyframes l82VVq_notices-in{0%{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@media (prefers-reduced-motion:reduce){.l82VVq_notice{animation:none}}" },
 		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" }
 	} })
 });

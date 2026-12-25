@@ -38,7 +38,7 @@
     "README.md",
     "README.zh.md",
     "docs/*.md",
-    "official-sidechat.version.json"
+    "support.json"
   ],
   "scripts": {
     "build": "dsh-typegen --package . && tsdown --config tsdown.config.ts && tsdown --config tsdown.client.config.ts",
@@ -61,7 +61,8 @@
   },
   "dependencies": {
     "@monozx/dsh-runtime-checks": "workspace:^",
-    "@monozx/dsh-compat": "workspace:^"
+    "@monozx/dsh-compat": "workspace:^",
+    "@monozx/dsh-notices": "workspace:^"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",

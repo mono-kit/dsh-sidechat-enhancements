@@ -4,12 +4,13 @@ import type { ClientContext } from '../src/client/context.ts'
 import { startInstallGuideFeature } from '../src/client/install-guide/index.ts'
 import { officialSideChatHealth } from '../src/client/install-guide/health.ts'
 import { officialSideChat } from '../src/client/install-guide/state.ts'
-import { sideChatNotices } from '../src/client/install-guide/notices.ts'
+import { INSTALL_FEEDBACK_ID, noticeCenter } from '../src/client/notices/center.ts'
 import { officialSideChatGuide } from '../src/client/install-guide/guide-state.ts'
 import { OFFICIAL_PACKAGE, OFFICIAL_VERSION } from '../src/client/install-guide/state.ts'
 
 type Bundle = { name: string; installed: boolean; enabled: boolean; version?: string; installTarget?: { spec: string; version: string } }
 const disposers: (() => void)[] = []
+const installNotice = () => noticeCenter.getSnapshot().find(notice => notice.id === INSTALL_FEEDBACK_ID)
 const disabled: Bundle[] = [{
   name: OFFICIAL_PACKAGE, installed: true, enabled: false, version: OFFICIAL_VERSION,
   installTarget: { spec: OFFICIAL_PACKAGE, version: OFFICIAL_VERSION },
@@ -58,7 +59,7 @@ beforeEach(() => {
   officialSideChat.reset()
   officialSideChatHealth.reset()
   officialSideChatGuide.reset()
-  sideChatNotices.dismiss()
+  noticeCenter.clear()
 })
 
 afterEach(() => {
@@ -68,13 +69,13 @@ afterEach(() => {
 })
 
 describe('install-guide feature', () => {
-  it('registers the panel, toast, guide overlay and the guide-entry slot', () => {
+  it('registers the panel, guide overlay and the guide-entry slot', () => {
     const h = featureHarness([])
     h.start()
     expect(h.slotOptions.map(slot => slot.name).sort()).toEqual([
-      'plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.guide.entry',
+      'plugins.bundle.config', 'shell.overlay', 'sidebar.right.tab.guide.entry',
     ])
-    expect(h.slotOptions.find(slot => slot.name === 'shell.overlay' && slot.id !== 'monozx-sidechat-enhancements.toast')).toMatchObject({
+    expect(h.slotOptions.find(slot => slot.name === 'shell.overlay')).toMatchObject({
       id: 'monozx-sidechat-enhancements.install-guide',
     })
   })
@@ -85,20 +86,20 @@ describe('install-guide feature', () => {
     vi.stubGlobal('sessionStorage', storage)
     const h = featureHarness([])
     h.start()
-    expect(sideChatNotices.getSnapshot()).toBeNull()
+    expect(installNotice()).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1500)
 
-    const notice = sideChatNotices.getSnapshot()
-    expect(notice?.text).toBe('installHint')
+    const notice = installNotice()
+    expect(notice?.message).toBe('installHint')
     expect(notice?.action?.label).toBe('installAction')
     notice?.action?.onClick()
     expect(officialSideChatGuide.getSnapshot()).toBe(true)
-    expect(sideChatNotices.getSnapshot()).toBeNull()
+    expect(installNotice()).toBeUndefined()
 
     officialSideChatGuide.reset()
     h.fireChanged()
     await vi.advanceTimersByTimeAsync(0)
-    expect(sideChatNotices.getSnapshot()).toBeNull()
+    expect(installNotice()).toBeUndefined()
   })
 
   it('can prompt again for a different issue during the same browser session', async () => {
@@ -107,13 +108,13 @@ describe('install-guide feature', () => {
     const h = featureHarness([])
     h.start()
     await vi.advanceTimersByTimeAsync(1500)
-    expect(sideChatNotices.getSnapshot()?.text).toBe('installHint')
-    sideChatNotices.dismiss()
+    expect(installNotice()?.message).toBe('installHint')
+    noticeCenter.dismiss(INSTALL_FEEDBACK_ID)
 
     h.setManager({ listBundles: vi.fn(async () => ({ ok: true as const, value: disabled })) })
     h.fireChanged()
     await vi.advanceTimersByTimeAsync(0)
-    expect(sideChatNotices.getSnapshot()?.text).toBe('installPromptDisabled')
+    expect(installNotice()?.message).toBe('installPromptDisabled')
   })
 
   it('registers the Start-page guide tab only while an issue exists', () => {

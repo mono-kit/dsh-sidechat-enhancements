@@ -4,10 +4,12 @@ import { apply } from '../src/client/index.ts'
 import { officialSideChat } from '../src/client/install-guide/state.ts'
 import { officialSideChatGuide } from '../src/client/install-guide/guide-state.ts'
 import { officialSideChatHealth } from '../src/client/install-guide/health.ts'
-import { sideChatNotices } from '../src/client/install-guide/notices.ts'
 import type { ClientContext } from '../src/client/context.ts'
 import { NS } from '../src/client/locales.ts'
 import { CLOSED_HISTORY_NS } from '../src/client/sidechat/closed-history-menu.tsx'
+import { compatStatus } from '../src/client/compat-status.ts'
+import { NOTICES_NS } from '../src/client/notices/index.tsx'
+import { noticeCenter } from '../src/client/notices/center.ts'
 
 /** Build a fake root with the minimal services that apply consumes. */
 function fakeRoot(hasOfficial = true): {
@@ -84,7 +86,8 @@ beforeEach(() => {
   officialSideChat.reset()
   officialSideChatGuide.reset()
   officialSideChatHealth.reset()
-  sideChatNotices.dismiss()
+  noticeCenter.clear()
+  compatStatus.reset()
 })
 
 describe('apply', () => {
@@ -95,6 +98,7 @@ describe('apply', () => {
       'plugins.bundle.config', 'shell.overlay', 'shell.overlay', 'shell.overlay', 'sidebar.right.tab.guide.entry',
     ])
     expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.closed-history-menu')).toBe(true)
+    expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.notices')).toBe(true)
     await dispose()
   })
 
@@ -104,6 +108,7 @@ describe('apply', () => {
     const locales = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']
     expect(registeredCopies.filter(copy => copy.namespace === NS).map(copy => copy.locale)).toEqual(locales)
     expect(registeredCopies.filter(copy => copy.namespace === CLOSED_HISTORY_NS).map(copy => copy.locale)).toEqual(locales)
+    expect(registeredCopies.filter(copy => copy.namespace === NOTICES_NS).map(copy => copy.locale)).toEqual(locales)
     expect(disposeRemote).toHaveBeenCalledWith('plugin-manager/changed', expect.any(Function))
     expect(onConnectionReset).toHaveBeenCalledWith('connection/reset', expect.any(Function))
     expect(officialSideChat.getSnapshot().status).toBe('available')
@@ -116,8 +121,9 @@ describe('per-feature degradation', () => {
     const { ctx, slotOptions } = fakeRoot()
     ;(ctx as unknown as { sidebarRightTabs: Record<string, unknown> }).sidebarRightTabs = {}
     const dispose = await apply(ctx)
-    expect(slotOptions.map(slot => slot.name)).toEqual(['shell.overlay'])
+    expect(slotOptions.map(slot => slot.name)).toEqual(['shell.overlay', 'shell.overlay'])
     expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.closed-history-menu')).toBe(true)
+    expect(slotOptions.some(slot => slot.id === 'monozx-sidechat-enhancements.notices')).toBe(true)
     const warn = ctx.logger.warn as unknown as ReturnType<typeof vi.fn>
     expect(warn.mock.calls.some(call => String(call[0]).includes('install-guide disabled'))).toBe(true)
     await dispose()

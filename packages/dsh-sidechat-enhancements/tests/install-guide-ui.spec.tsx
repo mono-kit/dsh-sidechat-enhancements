@@ -4,7 +4,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 import { OfficialSideChatGuide } from '../src/client/install-guide/Guide.tsx'
 import { officialSideChatGuide } from '../src/client/install-guide/guide-state.ts'
 import { officialSideChat, OFFICIAL_PACKAGE, OFFICIAL_VERSION } from '../src/client/install-guide/state.ts'
-import { sideChatNotices } from '../src/client/install-guide/notices.ts'
+import { noticeCenter } from '../src/client/notices/center.ts'
 import type { ClientContext } from '../src/client/context.ts'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -62,13 +62,13 @@ beforeEach(() => {
   officialSideChatGuide.reset()
   officialSideChatGuide.open()
   officialSideChat.reset()
-  sideChatNotices.dismiss()
+  noticeCenter.clear()
 })
 
 afterEach(async () => {
   officialSideChatGuide.reset()
   officialSideChat.reset()
-  sideChatNotices.dismiss()
+  noticeCenter.clear()
 })
 
 describe('OfficialSideChatGuide', () => {

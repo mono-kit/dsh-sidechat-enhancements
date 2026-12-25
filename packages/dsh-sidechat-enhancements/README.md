@@ -88,7 +88,7 @@ Statuses include not installed, installed but disabled, version mismatch, enable
 When action is required, a one-time notice appears at the top of the page once per browser session for each kind of issue, with text and an action appropriate to the current state; clicking it opens the installation guide.
 The guide can be reopened at any time from the Plugins panel and, while action is required, is also available from the **Side chat setup guide** card on the right-sidebar Start page.
 If automatic installation is unavailable, the guide provides a link to the official plugin in **Plugins** and manual steps.
-Installation progress and failures are reported through the bundle's overlay toast.
+Installation progress and failures are reported through the bundle's unified notice overlay.
 
 ![A one-time notice that the official Side chat plugin is required](docs/screenshots/sidechat-install-prompt.png)
 
@@ -123,10 +123,12 @@ When there are no closed side conversations the click is not consumed and the sh
 - The official `@deepseek-ai/dsh-client-ui-sidechat` plugin must be installed and enabled in the same profile.
   This bundle does not list it in `dsh.client.inject`; it finds the `remote.sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
 - This bundle declares no `engines.dsh` or DSH peer dependency range. Its Host and Client entries mount each internal feature in its own injection scope and probe that feature's API surface at startup.
+- When a feature is waiting for a missing service, has an unsupported contract or runs through a fallback, the bundle shows a dismissible notice once startup has settled. Status records come from the shared `@monozx/dsh-compat` store; all bundle notices (install feedback, compat, and the DSH release check) are managed by the shared `@monozx/dsh-notices` center and rendered in one overlay stack, with copy owned by this package.
+- The bundle also reads the running DSH release from the Client modules manifest. When the Host does not advertise a release, no version warning is shown. When the release falls outside `dsh.supportedRange` in [`support.json`](support.json), a dismissible warning appears after startup settles. This is advisory: it never blocks a feature mount, and the compat probes never compare DSH version numbers.
 - In DSH 0.3.0-rc.2 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it does not rely on an add-tab slot and instead attaches to the add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
   Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, `installTarget.version` is what the current DSH build is paired with.
-  The bundle's minimum is in [`official-sidechat.version.json`](official-sidechat.version.json); the installer and the status panel enforce it.
+  The bundle's minimum is `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` in [`support.json`](support.json); the installer and the status panel enforce it.
 - [`types.config.json`](types.config.json) pins the official packages and versions used to generate this package's `types/`.
   Each plugin package owns its own config so future packages can follow different DSH version lines. The shared generator lives in [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md). This is a build-time type source only; it does not determine which copy of the official plugin the profile loads.
 
@@ -159,7 +161,8 @@ src/auto-title/           Host automatic title: default matcher, provider lookup
 src/client/               Client entry, locales, shortcut migration
 src/client/sidechat/      Closed-history plus menu, popup adapter and tab-width styles
 src/client/popup-menu/    Shared inline-editable popup row list
-src/client/install-guide/ Setup notice, guide, Plugins panel, toast
+src/client/install-guide/ Setup guide, Plugins panel and guide-entry card
+src/client/notices/      Shared notice center instance, sources and overlay host
 tests/                    Vitest specs and the browser primitives stub
 locale/                   Plugin Manager metadata, one JSON per language
 lib/                      Built artifacts, committed
@@ -187,12 +190,12 @@ Its state classification and presentation remain within that directory, so chang
 ### Updating for a new DSH / Side chat release
 
 0. Run `pnpm run check:upstream`. It lists entries whose `verified` version no longer matches the package's `types.config.json`. Review each `probe`: update `verified` if the gap is still present; if the official capability exists but does not meet `ux.retireBar`, keep the entry and record `officialCoverage`, `ux.officialShortfall`, `keepReason` and `recheckWhen` rather than retiring on feature parity alone; retire only after deleting the code and dedicated tests listed under `tests`, setting `tests: []`, and recording `retiredIn` plus `retirement` (with `parityEvidence` for `upstream-experience-parity`). See the [upstream gap ledger](../../upstream-ledger/README.md) and the [testing strategy](../../docs/testing.md).
-1. Bump the versions in `types.config.json` to those of the new DSH release (`@deepseek-ai/dsh-*` packages normally share the DSH version; `@deepseek-ai/cordis` follows its own line).
+1. Update `dsh.baseline` and `dsh.supportedRange` in [`support.json`](support.json) for the new DSH release line, and bump the versions in `types.config.json` to the same release (`@deepseek-ai/dsh-*` packages normally share the DSH version; `@deepseek-ai/cordis` follows its own line).
    Update any matching dev dependency in `package.json`, such as `@deepseek-ai/dsh-client-ui-primitives`.
-2. Set `minimumVersion` in `official-sidechat.version.json` to the lowest official Side chat version this build supports.
+2. Set `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` in [`support.json`](support.json) to the lowest official Side chat version this build supports.
 3. Run `pnpm run gen:types`, `pnpm run typecheck`, and `pnpm test`; resolve any resulting type or test-mock changes, then run `pnpm run build`.
 
-Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compatibility is decided by each feature's runtime probe. `official-sidechat.version.json` is this bundle's own policy gate for the official Side chat package, which is detected at runtime rather than declared in `dsh.client.inject`.
+Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compatibility is decided by each feature's runtime probe. [`support.json`](support.json) holds this bundle's runtime policy: `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` is the policy gate for the official Side chat package, detected at runtime rather than declared in `dsh.client.inject`; `dsh.baseline` records the release the build was validated against and `dsh.supportedRange` controls the advisory version warning.
 
 ### Localization
 
@@ -206,7 +209,7 @@ Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compat
 
 ### Tests
 
-The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client apply wiring, the notice store, locale dictionaries and Plugin Manager metadata, single-flight official-plugin install/version/update logic (including failed update steps), the closed-history plus trigger/popup rows/rename/archive behavior, the shortcut migration, and the tab-width override. Each active upstream ledger entry lists its dedicated tests under `tests`.
+The vitest suite covers the Host title listener, retry behavior, provider-structure guard and fork-boundary filter, Client apply wiring, the notice center and notice sources, locale dictionaries and Plugin Manager metadata, single-flight official-plugin install/version/update logic (including failed update steps), the closed-history plus trigger/popup rows/rename/archive behavior, the shortcut migration, and the tab-width override. Each active upstream ledger entry lists its dedicated tests under `tests`.
 Run `pnpm test`.
 The browser Primitives module is aliased to a local stub in `vitest.config.ts`, so the suite runs in Node.
 `.github/workflows/ci.yml` runs typecheck, tests and the build on pushes and pull requests, and verifies that the committed `lib/` matches the source.
