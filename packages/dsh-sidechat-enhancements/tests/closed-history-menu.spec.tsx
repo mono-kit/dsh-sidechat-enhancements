@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import type { ClientContext } from '../src/client/context.ts'
 import {
-  CLOSED_HISTORY_NS, closedHistoryMenu, ClosedHistoryMenuOverlay, interceptClosedHistoryAddClick,
+  CLOSED_HISTORY_NS, closedHistoryMenu, ClosedHistoryMenuOverlay,
+  interceptClosedHistoryAddClick, interceptClosedHistoryAddContextMenu,
   type ClosedHistoryMenuOverlayProps,
 } from '../src/client/sidechat/closed-history-menu.tsx'
+import { sideChatAddress } from '../src/client/sidechat/add-tab-menu.tsx'
 import { mountClosedHistory } from '../src/client/mounts.ts'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -26,24 +28,26 @@ function context(overrides: { sessions?: unknown; workspaces?: unknown; sidebarR
     { sessionId: 'other', kind: 'sidechat', contentId: 'dsh-resource://sidechat/session/c' },
   ]
   return {
-    sessions: { list: { getSnapshot: () => SESSIONS } },
-    workspaces: { list: { getSnapshot: () => ({ archivedSessionIds: ['d'] }) } },
+    sessions: { list: { getSnapshot: () => SESSIONS, subscribe: () => () => {} } },
+    workspaces: { list: { getSnapshot: () => ({ archivedSessionIds: ['d'] }), subscribe: () => () => {} } },
     sidebarRight: {
       openTabs: {
         getSnapshot: () => openTabs,
         subscribe: () => () => {},
       },
       openResourceIn: vi.fn(),
+      openTabIn: vi.fn(),
     },
     ...overrides,
   } as unknown as ClientContext
 }
 
-function addControl() {
+function addControl(injected = false) {
   const owner = { getAttribute: (name: string) => name === 'data-sidebar-right-session' ? 'main' : null }
   const add = {
     closest: (selector: string) => selector === '[data-sidebar-right-session]' ? owner : null,
     getAttribute: (name: string) => name === 'data-dockkit-add-tab' ? 'pane-1' : null,
+    hasAttribute: (name: string) => injected && name === 'data-monozx-injected-add-tab',
   }
   const target = {
     closest: (selector: string) => selector === '[data-dockkit-add-tab]' ? add : null,
@@ -128,6 +132,72 @@ describe('closed-history plus trigger', () => {
     expect(interceptClosedHistoryAddClick(ctx, event)).toBe(false)
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
+
+  it('records that Start is already open when the plus control was injected for a guide pane', () => {
+    const ctx = context()
+    const { target } = addControl(true)
+    expect(interceptClosedHistoryAddClick(ctx, clickEvent(target))).toBe(true)
+    expect(closedHistoryMenu.getSnapshot()).toMatchObject({ showStart: false })
+  })
+
+  it('directly reopens a single closed sidechat when the pane already has Start', () => {
+    const ctx = context({
+      workspaces: {
+        list: {
+          getSnapshot: () => ({ archivedSessionIds: ['c', 'd'] }),
+          subscribe: () => () => {},
+        },
+      },
+    })
+    const { target } = addControl(true)
+    const event = clickEvent(target)
+    expect(interceptClosedHistoryAddClick(ctx, event)).toBe(true)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    const sidebar = (ctx as unknown as {
+      sidebarRight: { openResourceIn: ReturnType<typeof vi.fn>; openTabIn: ReturnType<typeof vi.fn> }
+    }).sidebarRight
+    expect(sidebar.openResourceIn).toHaveBeenCalledExactlyOnceWith('main', sideChatAddress('a'), { kind: 'sidechat' })
+    expect(closedHistoryMenu.getSnapshot()).toBeUndefined()
+  })
+
+  it('keeps the management menu for Shift+click and right-click on that single sidechat', () => {
+    const ctx = context({
+      workspaces: {
+        list: {
+          getSnapshot: () => ({ archivedSessionIds: ['c', 'd'] }),
+          subscribe: () => () => {},
+        },
+      },
+    })
+    const { target } = addControl(true)
+    const sidebar = (ctx as unknown as { sidebarRight: { openResourceIn: ReturnType<typeof vi.fn> } }).sidebarRight
+    expect(interceptClosedHistoryAddClick(ctx, clickEvent(target, { shiftKey: true }))).toBe(true)
+    expect(sidebar.openResourceIn).not.toHaveBeenCalled()
+    expect(closedHistoryMenu.getSnapshot()).toMatchObject({ showStart: false })
+    closedHistoryMenu.close()
+
+    const contextMenu = clickEvent(target)
+    expect(interceptClosedHistoryAddContextMenu(ctx, contextMenu)).toBe(true)
+    expect(contextMenu.preventDefault).toHaveBeenCalledOnce()
+    expect(sidebar.openResourceIn).not.toHaveBeenCalled()
+    expect(closedHistoryMenu.getSnapshot()).toMatchObject({ showStart: false })
+  })
+
+  it('still shows the menu when a single sidechat is listed next to the Start action', () => {
+    const ctx = context({
+      workspaces: {
+        list: {
+          getSnapshot: () => ({ archivedSessionIds: ['c', 'd'] }),
+          subscribe: () => () => {},
+        },
+      },
+    })
+    const { target } = addControl()
+    expect(interceptClosedHistoryAddClick(ctx, clickEvent(target))).toBe(true)
+    expect((ctx as unknown as { sidebarRight: { openResourceIn: ReturnType<typeof vi.fn> } }).sidebarRight.openResourceIn).not.toHaveBeenCalled()
+    expect(closedHistoryMenu.getSnapshot()).toMatchObject({ showStart: true })
+    closedHistoryMenu.close()
+  })
 })
 
 function text(node: ReactTestRenderer['toJSON'] extends () => infer T ? T : never): string {
@@ -160,6 +230,48 @@ describe('closed-history overlay and mount', () => {
     expect(rendered).not.toContain('delta')
     await act(async () => { closedHistoryMenu.close() })
     expect(root!.toJSON()).toBeNull()
+    await act(async () => { root!.unmount() })
+  })
+
+  it('pins the Start action at the bottom and opens the guide in the captured pane', async () => {
+    const ctx = context()
+    const t = (key: string) => key
+    const baseProps = {
+      ctx, t,
+      useSessions: (select: (value: typeof SESSIONS) => unknown) => select(SESSIONS),
+      useWorkspaces: (select: (value: { archivedSessionIds: readonly string[] }) => unknown) => select({ archivedSessionIds: ['d'] }),
+      useSessionStatus: (select: (value: Map<string, unknown>) => unknown) => select(new Map()),
+    }
+    const props = baseProps as unknown as ClosedHistoryMenuOverlayProps
+    closedHistoryMenu.open('main' as never, 'pane-1', {} as HTMLElement)
+    let root: ReactTestRenderer | undefined
+    await act(async () => { root = create(<ClosedHistoryMenuOverlay {...props} />) })
+    const start = root!.root.findAll(node => node.type === 'button' && node.props.role === 'menuitem' && node.props.children === 'startPageAction')[0]
+    expect(start).toBeDefined()
+    await act(async () => { start!.props.onClick() })
+    const openTabIn = (ctx as unknown as { sidebarRight: { openTabIn: ReturnType<typeof vi.fn> } }).sidebarRight.openTabIn
+    expect(openTabIn).toHaveBeenCalledExactlyOnceWith('main', 'guide', { paneId: 'pane-1', revealIfOpened: false })
+    expect(closedHistoryMenu.getSnapshot()).toBeUndefined()
+    await act(async () => { root!.unmount() })
+  })
+
+  it('omits the Start footer when the pane already has Start', async () => {
+    const ctx = context()
+    const baseProps = {
+      ctx,
+      t: (key: string) => key,
+      useSessions: (select: (value: typeof SESSIONS) => unknown) => select(SESSIONS),
+      useWorkspaces: (select: (value: { archivedSessionIds: readonly string[] }) => unknown) => select({ archivedSessionIds: ['d'] }),
+      useSessionStatus: (select: (value: Map<string, unknown>) => unknown) => select(new Map()),
+    }
+    const props = baseProps as unknown as ClosedHistoryMenuOverlayProps
+    closedHistoryMenu.open('main' as never, 'pane-1', {} as HTMLElement, false)
+    let root: ReactTestRenderer | undefined
+    await act(async () => { root = create(<ClosedHistoryMenuOverlay {...props} />) })
+    const start = root!.root.findAll(node => node.type === 'button' && node.props.children === 'startPageAction')
+    expect(start).toHaveLength(0)
+    expect(text(root!.toJSON())).toContain('gamma')
+    await act(async () => { closedHistoryMenu.close() })
     await act(async () => { root!.unmount() })
   })
 
