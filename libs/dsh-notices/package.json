@@ -1,0 +1,49 @@
+{
+  "name": "@monozx/dsh-notices",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A render-free notice center for transient toasts and sticky, deduplicated compatibility warnings.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
+    "directory": "libs/dsh-notices"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "notifications",
+    "notices"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "sideEffects": false
+}

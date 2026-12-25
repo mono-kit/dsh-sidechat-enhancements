@@ -64,6 +64,18 @@ importers:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0)(yaml@1.10.3))
 
+  libs/dsh-notices:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.7
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0)(yaml@1.10.3))
+
   libs/dsh-runtime-checks:
     devDependencies:
       '@types/node':

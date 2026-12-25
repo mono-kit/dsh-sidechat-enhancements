@@ -48,6 +48,9 @@ toggle that product capability independently.
   wrappers and a zero-config build helper. The unified plugin build wraps every named
   `apply` export so feature source keeps using standard DSH APIs; no per-plugin wrapper
   configuration is needed.
+- [@monozx/dsh-notices](libs/dsh-notices/README.md) — a render-free notice center for
+  transient operation feedback and sticky, deduplicated compatibility warnings. Plugin
+  bundles own their notice instance, localized copy and overlay renderer.
 
 ### Tools
 

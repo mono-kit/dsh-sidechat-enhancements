@@ -19,6 +19,7 @@ packages/dsh-sidechat-enhancements   one DSH plugin bundle: side-chat features
 packages/dsh-enhancements            optional management UI for real bundles
 libs/dsh-runtime-checks                  runtime API checks for DSH plugins
 libs/dsh-compat                      DSH-shaped context wrapper + build helper
+libs/dsh-notices                     render-free notice center (toasts + sticky warnings)
 tools/*                              standalone CLI/tool packages
 ```
 
@@ -65,6 +66,14 @@ to their plugin bundle. Only when a second real consumer needs the same installe
 behavior should a generic component be extracted, parameterized by caller-owned
 package name, version source/requirements, health checks, install/activate
 actions and localized status copy.
+
+`@monozx/dsh-notices` supplies the render-free `NoticeCenter` used by plugin UIs:
+priority ordering, deduplication by notice id, toast lifetimes, sticky notices,
+dismissal state and immutable snapshots for `useSyncExternalStore`. It imports no
+DSH runtime, React, DOM or locale modules. A plugin owns one center, projects its
+own sources (operation feedback, compat status, advisory version checks) into it
+and renders the snapshot through one overlay host; the library is not a
+cross-plugin global service.
 
 ## Build-time wrapping
 
