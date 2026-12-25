@@ -47,6 +47,7 @@
 | `pnpm run build` | 先构建类型生成器，再构建所有包。 |
 | `pnpm run check:types` | 校验各包生成的 `types/` 与其配置一致。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
+| `pnpm run test:ledger` | 用临时夹具校验 ledger 门禁本身：体验承诺、保留理由与退役证据规则。 |
 | `pnpm run check:api` | 用 TypeScript AST 扫描插件源码，报告还没有 compat checker 的 DSH API 名称。 |
 | `pnpm run gen:compat` | 根据每个包唯一的 `src/compat.manifest.ts` manifest 和 `@compat-feature` 标记，生成 Host/Client 的 compat 接线文件。 |
 | `pnpm run check:compat` | 检查生成的 compat 文件是否缺失或过期。 |

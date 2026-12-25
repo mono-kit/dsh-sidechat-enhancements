@@ -17,6 +17,7 @@
     "gen:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run gen:types",
     "check:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run check:types",
     "check:upstream": "node scripts/check-upstream-ledger.mjs",
+    "test:ledger": "node --test tests/upstream-ledger-validation.test.mjs",
     "upstream:diff": "node scripts/upstream-diff.mjs",
     "upstream:status": "node scripts/upstream-status.mjs",
     "check:api": "node scripts/check-api-usage.mjs",

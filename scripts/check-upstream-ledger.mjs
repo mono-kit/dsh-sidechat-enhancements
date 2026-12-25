@@ -70,6 +70,39 @@ function hasMarker(entry, packageDir) {
       && readFileSync(file, 'utf8').includes(marker)))
 }
 
+function checkUxContract(file, entry, { requireShortfall }) {
+  const ux = entry.ux
+  if (!isObject(ux)) {
+    fail(file, '"ux" must be a mapping with "value", "retireBar", and (when officialCoverage is not missing) "officialShortfall"')
+    return
+  }
+  readStringList(file, 'ux.value', ux.value)
+  readStringList(file, 'ux.retireBar', ux.retireBar)
+  if (requireShortfall) {
+    readStringList(file, 'ux.officialShortfall', ux.officialShortfall)
+  }
+}
+
+function checkRetirement(file, entry) {
+  const retirement = entry.retirement
+  if (!isObject(retirement)) {
+    fail(file, 'retired entries need a "retirement" mapping with "reason" and "summary"')
+    return
+  }
+  if (!['upstream-experience-parity', 'scope', 'replaced-local'].includes(retirement.reason)) {
+    fail(file, '"retirement.reason" must be "upstream-experience-parity", "scope", or "replaced-local"')
+  }
+  if (!isNonEmptyString(retirement.summary)) {
+    fail(file, '"retirement.summary" must explain why the enhancement is being removed')
+  }
+  if (retirement.reason === 'upstream-experience-parity') {
+    if (entry.officialCoverage === 'missing') {
+      fail(file, '"retirement.reason: upstream-experience-parity" requires officialCoverage partial or equivalent')
+    }
+    readStringList(file, 'retirement.parityEvidence', retirement.parityEvidence)
+  }
+}
+
 for (const legacy of findLegacyLedgerEntries(root)) {
   fail(legacy, 'ledger entries must live inside <package>/upstream-ledger/, not the repository root')
 }
@@ -94,7 +127,7 @@ for (const discovered of discoverLedgerEntries(root)) {
   }
   const currentVersions = currentVersionsFor(pkg)
   const expectedId = basename(name, '.yaml')
-  if (entry.schema !== 1) fail(name, `"schema" must be 1 (got ${JSON.stringify(entry.schema)})`)
+  if (entry.schema !== 2) fail(name, `"schema" must be 2 (got ${JSON.stringify(entry.schema)})`)
   if (entry.id !== expectedId) fail(name, `"id" must equal the file name ${expectedId}`)
   if (seenIds.has(entry.id)) fail(name, `duplicate id ${entry.id}`)
   seenIds.add(entry.id)
@@ -106,12 +139,21 @@ for (const discovered of discoverLedgerEntries(root)) {
     fail(name, '"status" must be "active" or "retired"')
     continue
   }
+  if (!['missing', 'partial', 'equivalent'].includes(entry.officialCoverage)) {
+    fail(name, '"officialCoverage" must be missing, partial, or equivalent')
+  }
+  if (!['keep', 'retire'].includes(entry.decision)) {
+    fail(name, '"decision" must be "keep" or "retire"')
+  }
+  checkUxContract(name, entry, { requireShortfall: entry.status === 'active' && entry.officialCoverage !== 'missing' })
 
   if (entry.status === 'retired') {
     if (!isNonEmptyString(entry.retiredIn)) fail(name, 'retired entries need "retiredIn"')
+    if (entry.decision !== 'retire') fail(name, 'retired entries need decision "retire"')
     if (!Array.isArray(entry.tests) || entry.tests.length !== 0) {
       fail(name, 'retired entries need "tests: []"; delete the feature tests together with the implementation')
     }
+    checkRetirement(name, entry)
     continue
   }
 
@@ -194,22 +236,14 @@ for (const discovered of discoverLedgerEntries(root)) {
     }
   }
 
-  if (!['missing', 'partial', 'equivalent'].includes(entry.officialCoverage)) {
-    fail(name, '"officialCoverage" must be missing, partial, or equivalent')
-  }
-  if (!['keep', 'retire'].includes(entry.decision)) {
-    fail(name, '"decision" must be "keep" or "retire"')
-  }
   if (entry.decision !== 'keep') {
     fail(name, 'active entries need decision "keep"; delete the code in the same change and set status "retired" before choosing "retire"')
   }
-  if (entry.officialCoverage !== 'missing' && entry.decision === 'keep') {
-    if (!isNonEmptyString(entry.keepReason)) {
-      fail(name, '"keepReason" is required when officialCoverage is partial or equivalent and decision is keep')
-    }
-    if (!isNonEmptyString(entry.recheckWhen)) {
-      fail(name, '"recheckWhen" is required when officialCoverage is partial or equivalent and decision is keep')
-    }
+  if (!isNonEmptyString(entry.keepReason)) {
+    fail(name, 'active entries need "keepReason" explaining why the enhancement stays')
+  }
+  if (!isNonEmptyString(entry.recheckWhen)) {
+    fail(name, 'active entries need "recheckWhen" describing the next re-evaluation condition')
   }
 }
 

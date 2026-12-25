@@ -69,6 +69,7 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm run build` | Build the type generator, then every package. |
 | `pnpm run check:types` | Verify each package's generated `types/` matches its config. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
+| `pnpm run test:ledger` | Validate the ledger gate itself: UX contracts, keep decisions, and retirement evidence rules against temporary fixtures. |
 | `pnpm run check:api` | Scan plugin sources with the TypeScript AST and report DSH API names without a compat checker. |
 | `pnpm run gen:compat` | Generate the Host/Client compat wiring from each package's single `src/compat.manifest.ts` manifest and `@compat-feature` markers. |
 | `pnpm run check:compat` | Fail when the generated compat wiring is missing or stale. |
