@@ -7,6 +7,6 @@ export const compat = defineCompat<any>({
   features: {
     "install-guide": { policy: "optional", mount: mountInstallGuide, requires: ["remote", "slots", "locale", "sidebarRightTabs"] },
     "shortcut": { policy: "optional", mount: installSidechatShortcutSetting, requires: ["shortcuts"] },
-    "closed-history": { policy: "optional", mount: mountClosedHistory, requires: ["remote", "remote:session", "slots", "locale", "sidebarRight", "sessions", "workspaces", "contextMenus"] },
+    "closed-history": { policy: "optional", mount: mountClosedHistory, requires: ["remote", "remote.session", "slots", "locale", "sidebarRight", "sessions", "workspaces", "contextMenus"] },
   },
 })

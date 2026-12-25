@@ -22,7 +22,7 @@ function featureHarness(initial: Bundle[]) {
   const slotOptions: Record<string, unknown>[] = []
   const guideDisposals: ReturnType<typeof vi.fn>[] = []
   const ctx = {
-    get: (name: string) => name === 'remote:pluginManager' ? manager : undefined,
+    get: (name: string) => name === 'remote.pluginManager' ? manager : undefined,
     remote: { $on: (_event: string, listener: () => void) => { changed = listener; return () => {} } },
     on: () => () => {},
     sidebarRightTabs: { register: () => { const dispose = vi.fn(); guideDisposals.push(dispose); return dispose } },

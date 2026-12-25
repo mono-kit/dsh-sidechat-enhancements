@@ -132,8 +132,8 @@ importers:
         version: link:../../libs/dsh-runtime-checks
     devDependencies:
       '@deepseek-ai/dsh-client-ui-primitives':
-        specifier: 0.4.0-alpha.1
-        version: 0.4.0-alpha.1(@deepseek-ai/cordis@4.2.2-alpha.3)
+        specifier: 0.3.0-rc.2
+        version: 0.3.0-rc.2(@deepseek-ai/cordis@4.2.2-alpha.3)
       '@monozx/dsh-typegen':
         specifier: workspace:^
         version: link:../../tools/dsh-typegen
@@ -229,6 +229,11 @@ packages:
 
   '@deepseek-ai/cosmokit@1.10.2-alpha.3':
     resolution: {integrity: sha512-1TTZYYiFA+nDKH7974poZbjcih2Lp2Slih5yQLY04z2ggbGVmpq9QOw/AFUdq50LjWylLKFD3+RtZs/Vg5fHAw==}
+
+  '@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.2':
+    resolution: {integrity: sha512-G7cYNM09nSu5o85CNeKMH0qoJ/rx32is/TmQy8jqUjHa3a9mCO2EllvgqbfuvcvNNPWDnNQOyC21A5Q9VDd6NA==}
+    peerDependencies:
+      '@deepseek-ai/cordis': ~4.2.0
 
   '@deepseek-ai/dsh-client-ui-primitives@0.4.0-alpha.1':
     resolution: {integrity: sha512-Q/XHvx2nWtwHPc5txhp3pn5xljxy5KWim5FsZ+ww1i/cle446GUIQ78ugSKlQVnIsNYC2xUXn22kb98mkpEKPw==}
@@ -1325,6 +1330,10 @@ snapshots:
       '@standard-schema/spec': 1.1.0
 
   '@deepseek-ai/cosmokit@1.10.2-alpha.3': {}
+
+  '@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.2(@deepseek-ai/cordis@4.2.2-alpha.3)':
+    dependencies:
+      '@deepseek-ai/cordis': 4.2.2-alpha.3
 
   '@deepseek-ai/dsh-client-ui-primitives@0.4.0-alpha.1(@deepseek-ai/cordis@4.2.2-alpha.3)':
     dependencies:

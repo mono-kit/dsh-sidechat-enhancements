@@ -13,7 +13,7 @@ import {
 function fakeClient(manager: unknown) {
   return {
     remote: { pluginManager: manager },
-    get: (name: string) => name === 'remote:pluginManager' ? manager : undefined,
+    get: (name: string) => name === 'remote.pluginManager' ? manager : undefined,
     logger: { warn: vi.fn() },
   } as never
 }
@@ -32,7 +32,8 @@ describe('official minimum version', () => {
     expect(officialVersionAtLeast('0.4.0-alpha.2')).toBe(true)
     expect(officialVersionAtLeast('0.4.0')).toBe(true)
     expect(officialVersionAtLeast('0.4.1-alpha.1')).toBe(true)
-    expect(officialVersionAtLeast('0.3.0-rc.5')).toBe(false)
+    expect(officialVersionAtLeast('0.3.0-rc.1')).toBe(false)
+    expect(officialVersionAtLeast('0.3.0-rc.5')).toBe(true)
     expect(officialVersionAtLeast('0.2.3')).toBe(false)
     expect(officialVersionAtLeast('not-a-version')).toBe(false)
   })
@@ -280,7 +281,7 @@ describe('installOfficialSideChat', () => {
 
   it('does not install when the Remote is already present', async () => {
     const installBundle = vi.fn()
-    await installOfficialSideChat({ remote: { sidechat: {}, pluginManager: { installBundle } }, get: (name: string) => name === 'remote:sidechat' ? {} : undefined } as never, t)
+    await installOfficialSideChat({ remote: { sidechat: {}, pluginManager: { installBundle } }, get: (name: string) => name === 'remote.sidechat' ? {} : undefined } as never, t)
     expect(installBundle).not.toHaveBeenCalled()
     expect(officialSideChat.getSnapshot().status).toBe('available')
   })
@@ -437,7 +438,7 @@ describe('inspectOfficialSideChat failure reporting', () => {
       listBundles: async () => ({ ok: false as const, error: { code: 'list-failed', message: 'catalog unavailable' } }),
     }
     const ctx = {
-      get: (name: string) => name === 'remote:pluginManager' ? manager : name === 'remote:sidechat' ? {} : undefined,
+      get: (name: string) => name === 'remote.pluginManager' ? manager : name === 'remote.sidechat' ? {} : undefined,
       logger: { warn: vi.fn() },
     } as never
     const status = await inspectOfficialSideChat(ctx)

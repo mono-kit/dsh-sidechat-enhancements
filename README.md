@@ -29,8 +29,9 @@ packages. The root is private and is not a plugin.
   Side chat installation guidance and version status, wider right-sidebar tabs, and a
   Web macOS shortcut migration.
 
-The bundle has **no `engines.dsh` declaration**. Inside its one Host/Client entry, each
-feature gets its own Cordis injection scope and capability probe: an incompatible
+The side-chat bundle's 0.3.1 line is built against DSH 0.3.0-rc.2 and declares no
+`engines.dsh` or DSH peer dependency range. Inside its one Host/Client entry, each
+feature still gets its own Cordis injection scope and capability probe: an incompatible
 Session title structure skips only the automatic titles; unavailable slot/remote APIs
 skip only the installation guide; a missing shortcut service skips only the shortcut
 migration. Users install, enable and remove it once as “Side chat enhancements”.

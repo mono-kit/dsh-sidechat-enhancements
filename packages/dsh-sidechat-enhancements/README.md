@@ -14,7 +14,7 @@ The official plugin continues to own side chats: the Start-page and text-selecti
 
 This is an enhancement layer, not a fork. The official plugin must be installed and enabled in the same DSH profile.
 
-This bundle declares no `engines.dsh`. At startup its Host and Client entries probe the APIs each internal feature needs. The automatic-title feature, official Side chat installation guide, closed-history plus menu and Web-macOS shortcut migration each run in their own Cordis injection scope and skip only themselves when a service, method or private structure is unavailable. Missing right-sidebar tab anchors simply make the width stylesheet inert.
+This bundle's 0.3.1 line is built against DSH 0.3.0-rc.2 and declares no `engines.dsh` or DSH peer dependency range. At startup its Host and Client entries probe the APIs each internal feature needs. The automatic-title feature, official Side chat installation guide, closed-history plus menu and Web-macOS shortcut migration each run in their own Cordis injection scope and skip only themselves when a service, method or private structure is unavailable. Missing right-sidebar tab anchors simply make the width stylesheet inert.
 
 ## Install
 
@@ -50,7 +50,7 @@ Confirm that both **Side chat enhancements** and **Side chat** are enabled.
 
 The screenshots below use a fresh DSH profile, the English interface, and sample data.
 
-DSH 0.4.0-alpha.1's official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps a faster in-place path: clicking the right-sidebar **+** opens the same closed, unarchived side conversations in an anchored popup and supports reopen, inline rename and archive without leaving the current sidebar context.
+DSH 0.3.0-rc.2's official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps a faster in-place path: clicking the right-sidebar **+** opens the same closed, unarchived side conversations in an anchored popup and supports reopen, inline rename and archive without leaving the current sidebar context.
 
 ### Automatic title after the first message
 
@@ -114,16 +114,16 @@ The minimum width of a right-sidebar tab is `136px`, which accommodates the side
 
 ### Closed side-chat menu on the add-tab button
 
-DSH 0.4 removed the old `sidebar.right.tab.add.actions` slot and made the right-sidebar **+** open the Start guide directly. This enhancement keeps the add-button quick switcher: when the current source conversation has closed, unarchived side conversations, it opens an anchored menu of those conversations instead of the guide. Each row reopens the side conversation in the current Session; the row actions rename inline or archive through the official Side chat action. Already-open, archived or missing children are omitted, and rows are ordered newest first with the same warning/ongoing/idle status glyphs as the session rows. A localized **Start** action stays pinned at the bottom of the menu and opens the shipped Start guide in the captured pane; it is omitted when that pane already has a Start tab, while the add control itself remains visible whenever there are closed sidechats to list. When that pane already has Start and exactly one closed sidechat remains, a plain click on the add control reopens that sidechat immediately instead of showing a one-row menu; Shift+click or right-click still opens the management menu for rename and archive.
+DSH 0.3.0-rc.2 has no `sidebar.right.tab.add.actions` slot or `renderAddTab` hook, and its right-sidebar **+** opens the Start guide directly. This enhancement keeps the add-button quick switcher: when the current source conversation has closed, unarchived side conversations, it opens an anchored menu of those conversations instead of the guide. Each row reopens the side conversation in the current Session; the row actions rename inline or archive through the official Side chat action. Already-open, archived or missing children are omitted, and rows are ordered newest first with the same warning/ongoing/idle status glyphs as the session rows. A localized **Start** action stays pinned at the bottom of the menu and opens the shipped Start guide in the captured pane; it is omitted when that pane already has a Start tab, while the add control itself remains visible whenever there are closed sidechats to list. When that pane already has Start and exactly one closed sidechat remains, a plain click on the add control reopens that sidechat immediately instead of showing a one-row menu; Shift+click or right-click still opens the management menu for rename and archive.
 
-When there are no closed side conversations the click is not consumed and the shipped Start guide still opens normally. The menu is rendered through `shell.overlay` and uses the public `sessions`, `workspaces`, `sidebarRight` and `remote.session` service shapes; it does not restore the removed slot.
+When there are no closed side conversations the click is not consumed and the shipped Start guide still opens normally. The menu is rendered through `shell.overlay` and uses the public `sessions`, `workspaces`, `sidebarRight` and `remote.session` service shapes; it does not rely on an add-tab slot.
 
 ## Requirements and compatibility
 
 - The official `@deepseek-ai/dsh-client-ui-sidechat` plugin must be installed and enabled in the same profile.
-  This bundle does not list it in `dsh.client.inject`; it finds the `remote:sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
+  This bundle does not list it in `dsh.client.inject`; it finds the `remote.sidechat` namespace at runtime and remains loaded, with the setup guide, when the official plugin is absent.
 - This bundle declares no `engines.dsh` or DSH peer dependency range. Its Host and Client entries mount each internal feature in its own injection scope and probe that feature's API surface at startup.
-- In DSH 0.4.0-alpha.1 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it no longer uses the removed `sidebar.right.tab.add.actions` slot and instead attaches to the current add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
+- In DSH 0.3.0-rc.2 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it does not rely on an add-tab slot and instead attaches to the add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
   Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, `installTarget.version` is what the current DSH build is paired with.
   The bundle's minimum is in [`official-sidechat.version.json`](official-sidechat.version.json); the installer and the status panel enforce it.
@@ -192,7 +192,7 @@ Its state classification and presentation remain within that directory, so chang
 2. Set `minimumVersion` in `official-sidechat.version.json` to the lowest official Side chat version this build supports.
 3. Run `pnpm run gen:types`, `pnpm run typecheck`, and `pnpm test`; resolve any resulting type or test-mock changes, then run `pnpm run build`.
 
-Do not add `engines.dsh` or DSH peer dependency ranges: compatibility is decided by each feature's runtime probe. `official-sidechat.version.json` is this bundle's own policy gate for the official Side chat package, which is detected at runtime rather than declared in `dsh.client.inject`.
+Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compatibility is decided by each feature's runtime probe. `official-sidechat.version.json` is this bundle's own policy gate for the official Side chat package, which is detected at runtime rather than declared in `dsh.client.inject`.
 
 ### Localization
 

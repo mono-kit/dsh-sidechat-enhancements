@@ -21,7 +21,7 @@
 
 - [dsh-sidechat-enhancements](packages/dsh-sidechat-enhancements/README.zh.md) — 一个 DSH 插件 bundle，内部包含多个功能：侧聊自动标题、官方 Side chat 安装引导和版本状态、更宽的右侧栏标签，以及 Web macOS 快捷键迁移。
 
-这个 bundle **不声明 `engines.dsh`**。在同一个 Host/Client 入口内，每个功能有独立的 Cordis 注入作用域和能力探测：Session 标题结构不匹配只跳过自动标题；slot/remote API 不可用只跳过安装引导；快捷键服务缺失只跳过快捷键迁移。用户看到的始终是一个“侧聊增强”，只需要安装、启用或卸载一次。
+侧聊增强 bundle 的 0.3.1 版本线基于 DSH 0.3.0-rc.2，不声明 `engines.dsh` 或 DSH peer dependency 范围。在同一个 Host/Client 入口内，每个功能仍有独立的 Cordis 注入作用域和能力探测：Session 标题结构不匹配只跳过自动标题；slot/remote API 不可用只跳过安装引导；快捷键服务缺失只跳过快捷键迁移。用户看到的始终是一个“侧聊增强”，只需要安装、启用或卸载一次。
 
 不要因为内部功能可以各自失败就预先拆成多个 DSH 包。只有当用户确实需要单独安装或开关某项产品能力时，才把那个功能提升为独立 bundle。
 

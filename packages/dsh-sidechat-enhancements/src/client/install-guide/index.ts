@@ -22,6 +22,7 @@ import {
   officialSideChatHealth, officialSideChatIssue, officialSideChatIssueMessageKey, type OfficialSideChatIssue,
 } from './health.ts';
 import { officialSideChatGuide } from './guide-state.ts';
+import { hasOfficialSideChatRemote } from '../official-sidechat-remote.ts';
 
 /** Stable overlay id for the install and official-plugin feedback toast. */
 const TOAST_ID = 'monozx-sidechat-enhancements.toast';
@@ -139,10 +140,9 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
     inject: () => ({ t }),
   }, InstallGuideEntry)), 'side-chat: install guide Start-page card');
 
-  const read = ctx.get.bind(ctx) as (name: string) => unknown;
   const syncAvailability = (): void => {
     if (disposed) return;
-    if (read('remote:sidechat') !== undefined) {
+    if (hasOfficialSideChatRemote(ctx)) {
       if (officialSideChat.getSnapshot().status !== 'available') officialSideChat.markAvailable();
       return;
     }
@@ -178,7 +178,7 @@ export function startInstallGuideFeature(ctx: ClientContext, t: (key: string) =>
   }, 'side-chat: plugin manager availability events');
   schedule(1500, () => {
     syncAvailability();
-    if (read('remote:sidechat') === undefined) officialSideChat.markMissing();
+    if (!hasOfficialSideChatRemote(ctx)) officialSideChat.markMissing();
     void detectOfficialIssue();
   });
   return () => {

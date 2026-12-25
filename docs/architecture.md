@@ -35,8 +35,9 @@ tools/*                              standalone CLI/tool packages
 ## Runtime compatibility
 
 Every DSH bundle here omits `engines.dsh` and `@deepseek-ai/dsh*` peer dependency
-ranges, so DSH attempts to load it on any release. Compatibility is decided per
-feature at startup, never by comparing release numbers.
+ranges. The side-chat bundle's 0.3.1 line is built against the DSH 0.3.0-rc.2 API
+shapes. Compatibility is decided per feature at startup, never by comparing release
+numbers.
 
 The merged bundle's root Host and Client `apply` functions require no optional
 service themselves. Each feature is mounted in its own `ctx.inject([...], ...)`
@@ -77,7 +78,9 @@ configuration: every DSH plugin built by the unified preset is wrapped.
 
 `wrapDshContext` keeps the standard DSH API shape. `ctx.sessionTitle`,
 `ctx.slots`, `ctx.locale`, `ctx.shortcuts`, `ctx.sidebarRightTabs` and
-`ctx.get('remote:...')` still mean what they mean to DSH. Before a
+`ctx.get()` for associated Remote namespaces still mean what they mean to DSH.
+The wrapper accepts both the DSH 0.3.x dot spelling (`remote.session`) and the
+DSH 0.4.0 colon spelling (`remote:session`). Before a
 `ctx.inject(deps, callback)` callback runs, the wrapper checks the adapted
 services' live method shapes and skips only that callback with a log line when a
 contract is broken; callback contexts are wrapped too. `ctx.get()` returns
