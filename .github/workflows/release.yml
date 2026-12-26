@@ -28,7 +28,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
       # npm 12.2+ is required for npm dist-tag over OIDC trusted publishing.
@@ -49,6 +48,10 @@ jobs:
         run: git diff --exit-code -- ':(glob)packages/*/lib' ':(glob)libs/*/lib' ':(glob)tools/*/lib'
 
       - name: Publish the tagged package and verify the registry
+        # Do not set registry-url on setup-node: it writes a placeholder
+        # NODE_AUTH_TOKEN, which makes npm skip OIDC Trusted Publishing.
+        env:
+          NODE_AUTH_TOKEN: ''
         run: pnpm run release:publish -- "$GITHUB_REF_NAME"
 
       - name: Create or update GitHub Release
