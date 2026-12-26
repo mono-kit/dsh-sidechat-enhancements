@@ -7,18 +7,43 @@ import { startNoticeSources } from '../src/client/notices/index.tsx'
 
 type SourceContext = Parameters<typeof startNoticeSources>[0]
 
-function contextWithVersion(version?: string): SourceContext {
+const COPY: Record<string, string> = {
+  dshUpdateAction: 'Update to {version}',
+  dshUpdateBusy: 'Updating to {version}…',
+  dshUpdateComplete: 'Updated to {version}',
+  dshUpdateFailed: 'Could not update to {version}',
+}
+
+function translate(key: string): string {
+  return COPY[key] ?? key
+}
+
+function contextWithVersion(version?: string, manager?: unknown): SourceContext {
   return {
-    get: (name: string) => name === 'modules' && version !== undefined
-      ? { manifest: { release: { version } } }
-      : undefined,
+    get: (name: string) => {
+      if (name === 'remote.pluginManager') return manager
+      return name === 'modules' && version !== undefined
+        ? { manifest: { release: { version } } }
+        : undefined
+    },
   } as unknown as SourceContext
 }
 
 let disposers: Array<() => void> = []
 
-function start(ctx: SourceContext): void {
-  disposers.push(startNoticeSources(ctx, (key: string) => key))
+function start(ctx: SourceContext, t: (key: string) => string = translate): void {
+  disposers.push(startNoticeSources(ctx, t))
+}
+
+const REGISTRY = 'https://registry.npmjs.org/'
+const CANDIDATE = { version: '0.4.1', tags: ['latest', 'dsh-0.4'], prerelease: false, bundle: true }
+const LISTED = { status: 'listed', installed: '0.3.1', registry: REGISTRY, versions: [CANDIDATE] }
+
+function availableManager(updateBundle?: ReturnType<typeof vi.fn>) {
+  return {
+    listVersions: vi.fn(async () => ({ ok: true as const, value: LISTED })),
+    ...updateBundle === undefined ? {} : { updateBundle },
+  }
 }
 
 beforeEach(() => {
@@ -87,6 +112,91 @@ describe('startNoticeSources', () => {
     expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
       id: 'dsh-version:0.4.0-alpha.1',
     })])
+  })
+
+  it('offers a tagged compatible release on the unsupported DSH warning', async () => {
+    const manager = availableManager()
+    start(contextWithVersion('0.4.0-alpha.1', manager))
+    await vi.advanceTimersByTimeAsync(1500)
+    const notice = noticeCenter.getSnapshot()[0]
+    expect(manager.listVersions).toHaveBeenCalledExactlyOnceWith('@monozx/dsh-sidechat-enhancements', {})
+    expect(notice).toMatchObject({
+      id: 'dsh-version:0.4.0-alpha.1',
+      tone: 'warning',
+      title: expect.stringContaining('update 0.4.1'),
+      action: { label: 'Update to 0.4.1' },
+    })
+  })
+
+  it('keeps the warning non-actionable when DSH cannot update the local install', async () => {
+    const manager = {
+      listVersions: vi.fn(async () => ({
+        ok: true as const,
+        value: { status: 'refused', problem: 'not-updatable', reason: 'installed from a local link' },
+      })),
+    }
+    start(contextWithVersion('0.4.0-alpha.1', manager))
+    await vi.advanceTimersByTimeAsync(1500)
+    const notice = noticeCenter.getSnapshot()[0]
+    expect(notice).toMatchObject({ message: 'dshVersionUnsupported', tone: 'warning' })
+    expect(notice?.action).toBeUndefined()
+  })
+
+  it('installs the chosen release from the listed registry and reports progress', async () => {
+    let resolveUpdate: ((value: unknown) => void) | undefined
+    const pending = new Promise(resolve => { resolveUpdate = resolve })
+    const updateBundle = vi.fn(() => pending)
+    const manager = availableManager(updateBundle)
+    start(contextWithVersion('0.4.0-alpha.1', manager))
+    await vi.advanceTimersByTimeAsync(1500)
+
+    noticeCenter.getSnapshot()[0]?.action?.onClick()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updateBundle).toHaveBeenCalledExactlyOnceWith('@monozx/dsh-sidechat-enhancements', '0.4.1', { registry: REGISTRY })
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({
+      message: 'Updating to 0.4.1…', tone: 'warning', dismissible: false,
+    })
+    expect(noticeCenter.getSnapshot()[0]?.action).toBeUndefined()
+
+    resolveUpdate?.({
+      ok: true,
+      value: { from: '0.3.1', to: '0.4.1', step: 'install', result: { application: 'applied' } },
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({
+      id: 'dsh-version:0.4.0-alpha.1', message: 'Updated to 0.4.1', tone: 'success',
+    })
+    expect(noticeCenter.getSnapshot()[0]?.action).toBeUndefined()
+  })
+
+  it('keeps a retry action when installing the chosen release fails', async () => {
+    const updateBundle = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        value: {
+          from: '0.3.1', to: '0.4.1', step: 'install',
+          result: { application: 'failed', error: { diagnostic: 'registry rejected 0.4.1' } },
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { from: '0.3.1', to: '0.4.1', step: 'install', result: { application: 'applied' } },
+      })
+    start(contextWithVersion('0.4.0-alpha.1', availableManager(updateBundle)))
+    await vi.advanceTimersByTimeAsync(1500)
+
+    noticeCenter.getSnapshot()[0]?.action?.onClick()
+    await vi.advanceTimersByTimeAsync(0)
+    const failed = noticeCenter.getSnapshot()[0]
+    expect(failed).toMatchObject({
+      message: 'Could not update to 0.4.1', tone: 'error', title: 'registry rejected 0.4.1',
+      action: { label: 'Update to 0.4.1' },
+    })
+
+    failed?.action?.onClick()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updateBundle).toHaveBeenCalledTimes(2)
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({ message: 'Updated to 0.4.1', tone: 'success' })
   })
 
   it('does not warn for a supported or unadvertised DSH release', async () => {

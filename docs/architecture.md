@@ -40,6 +40,13 @@ ranges. The side-chat bundle's 0.3.1 line is built against the DSH 0.3.0-rc.2 AP
 shapes. Compatibility is decided per feature at startup, never by comparing release
 numbers.
 
+The side-chat bundle also publishes an npm dist-tag `dsh-<major>.<minor>` for each
+DSH release line it supports. Its unsupported-DSH warning uses DSH's Plugin Manager
+to find the newest stable, non-deprecated release carrying the running line's tag
+and can install that release from the registry. The tag is the product's own release
+metadata; DSH's `engines.dsh` compatibility field is neither required nor consulted
+for this self-update choice.
+
 The merged bundle's root Host and Client `apply` functions require no optional
 service themselves. Each feature is mounted in its own `ctx.inject([...], ...)`
 scope:
