@@ -1,7 +1,7 @@
 /** Read the running DSH release and check it against this package's support range. */
+import { isDshVersionSupported as supportsDshRange } from '@monozx/dsh-release-check';
 import support from '../../support.json';
 import type { ClientContext } from './context.ts';
-import { officialVersionAtLeast } from './install-guide/state.ts';
 
 /** Advisory range from support.json; it warns but never blocks loading. */
 export const SUPPORTED_DSH_RANGE = support.dsh.supportedRange;
@@ -42,20 +42,5 @@ export function readDshVersion(ctx: Pick<ClientContext, 'get'>): string | undefi
  * @returns true when the version is inside the range.
  */
 export function isDshVersionSupported(version: string, range: string = SUPPORTED_DSH_RANGE): boolean {
-  const candidate = version.trim();
-  const wanted = range.trim();
-  if (candidate.length === 0 || wanted.length === 0) return false;
-  if (!wanted.startsWith('^')) return candidate === wanted;
-  const base = wanted.slice(1).trim();
-  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(base);
-  if (match === null || !officialVersionAtLeast(candidate, base)) return false;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]);
-  const upper = major > 0
-    ? `${major + 1}.0.0-0`
-    : minor > 0
-      ? `0.${minor + 1}.0-0`
-      : `0.0.${patch + 1}-0`;
-  return !officialVersionAtLeast(candidate, upper);
+  return supportsDshRange(version, range);
 }

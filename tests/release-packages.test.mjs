@@ -28,6 +28,7 @@ test('discovers all publishable packages in dependency order', () => {
   assert.ok(index('@monozx/dsh-runtime-checks') < index('@monozx/dsh-compat'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-enhancements'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-sidechat-enhancements'))
+  assert.ok(index('@monozx/dsh-release-check') < index('@monozx/dsh-sidechat-enhancements'))
 })
 
 test('sorts dependencies before dependents and detects cycles', () => {

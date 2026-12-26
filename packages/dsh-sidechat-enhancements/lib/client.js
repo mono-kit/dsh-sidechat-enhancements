@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 		* @param error - the thrown value.
 		* @returns its message, or a stringified fallback.
 		*/
-		function errorMessage(error) {
+		function errorMessage$1(error) {
 			if (error instanceof Error) return error.message || error.name;
 			const text = String(error);
 			return text.length > 0 ? text : "unknown error";
@@ -200,7 +200,7 @@ window.__ModuleLoader__.load({
 				if (result === true) return true;
 				return typeof result === "string" && result.trim().length > 0 ? result : "required API is unavailable";
 			} catch (error) {
-				return errorMessage(error);
+				return errorMessage$1(error);
 			}
 		}
 		/** Log a skip once per Cordis injection attempt without letting logging break the plugin. */
@@ -385,7 +385,7 @@ window.__ModuleLoader__.load({
 				try {
 					feature.fallback(child);
 				} catch (error) {
-					reportDisabled(id, feature, `${reason}; fallback failed: ${errorMessage(error)}`, rawChild);
+					reportDisabled(id, feature, `${reason}; fallback failed: ${errorMessage$1(error)}`, rawChild);
 					return false;
 				}
 				const event = {
@@ -430,7 +430,7 @@ window.__ModuleLoader__.load({
 									reason: void 0
 								});
 							}, (error) => {
-								reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
+								reportDisabled(id, feature, `mount failed: ${errorMessage$1(error)}`, childRaw);
 								disposeFiber();
 							});
 							else status?.update(id, {
@@ -440,7 +440,7 @@ window.__ModuleLoader__.load({
 							});
 							return result;
 						} catch (error) {
-							reportDisabled(id, feature, `mount failed: ${errorMessage(error)}`, childRaw);
+							reportDisabled(id, feature, `mount failed: ${errorMessage$1(error)}`, childRaw);
 							disposeFiber();
 							return;
 						}
@@ -1281,7 +1281,7 @@ window.__ModuleLoader__.load({
 		/** Catalog-less fallback: never lower than the supported minimum. */
 		const OFFICIAL_VERSION = OFFICIAL_MIN_VERSION;
 		/** Parse the strict `major.minor.patch[-prerelease][+build]` versions the catalog uses. */
-		function parseVersion(value) {
+		function parseVersion$1(value) {
 			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value.trim());
 			if (match === null) return null;
 			return {
@@ -1294,7 +1294,7 @@ window.__ModuleLoader__.load({
 			};
 		}
 		/** Compare one SemVer prerelease identifier set; `null` means invalid input. */
-		function comparePrerelease(left, right) {
+		function comparePrerelease$1(left, right) {
 			if (left.length === 0 && right.length === 0) return 0;
 			if (left.length === 0) return 1;
 			if (right.length === 0) return -1;
@@ -1321,14 +1321,14 @@ window.__ModuleLoader__.load({
 		* @returns true when `version >= minimum` by SemVer precedence.
 		*/
 		function officialVersionAtLeast(version, minimum = OFFICIAL_MIN_VERSION) {
-			const left = parseVersion(version);
-			const right = parseVersion(minimum);
+			const left = parseVersion$1(version);
+			const right = parseVersion$1(minimum);
 			if (left === null || right === null) return false;
 			for (let index = 0; index < 3; index += 1) {
 				const difference = (left.main[index] ?? 0) - (right.main[index] ?? 0);
 				if (difference !== 0) return difference > 0;
 			}
-			const compared = comparePrerelease(left.prerelease, right.prerelease);
+			const compared = comparePrerelease$1(left.prerelease, right.prerelease);
 			return compared !== null && compared >= 0;
 		}
 		/** Tiny observable store for the official plugin's availability. */
@@ -3428,6 +3428,325 @@ window.__ModuleLoader__.load({
 			return issues;
 		}
 		//#endregion
+		//#region ../../libs/dsh-release-check/lib/semver.js
+		/** Minimal semantic-version support for release selection and DSH support ranges. */
+		const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+		function parseVersion(version) {
+			const match = VERSION_PATTERN.exec(version.trim());
+			if (match === null) return void 0;
+			const prerelease = match[4] === void 0 ? [] : match[4].split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part);
+			if (prerelease.some((part) => part === "")) return void 0;
+			return {
+				major: Number(match[1]),
+				minor: Number(match[2]),
+				patch: Number(match[3]),
+				prerelease
+			};
+		}
+		function comparePrerelease(left, right) {
+			if (left.length === 0 && right.length === 0) return 0;
+			if (left.length === 0) return 1;
+			if (right.length === 0) return -1;
+			const length = Math.max(left.length, right.length);
+			for (let index = 0; index < length; index += 1) {
+				const a = left[index];
+				const b = right[index];
+				if (a === void 0) return -1;
+				if (b === void 0) return 1;
+				if (a === b) continue;
+				if (typeof a === "number" && typeof b === "number") return a > b ? 1 : -1;
+				if (typeof a === "number") return -1;
+				if (typeof b === "number") return 1;
+				return a > b ? 1 : -1;
+			}
+			return 0;
+		}
+		/**
+		* Compare two semantic versions, including prerelease precedence.
+		* @param left - a version such as `0.3.0-rc.2`.
+		* @param right - a version such as `0.3.0`.
+		* @returns negative when left is older, zero when equal, positive when newer.
+		*/
+		function compareVersions(left, right) {
+			const a = parseVersion(left);
+			const b = parseVersion(right);
+			if (a === void 0 || b === void 0) throw new TypeError(`invalid semantic version: ${a === void 0 ? left : right}`);
+			if (a.major !== b.major) return a.major > b.major ? 1 : -1;
+			if (a.minor !== b.minor) return a.minor > b.minor ? 1 : -1;
+			if (a.patch !== b.patch) return a.patch > b.patch ? 1 : -1;
+			return comparePrerelease(a.prerelease, b.prerelease);
+		}
+		/** Whether a string is a semantic version understood by this package. */
+		function isValidVersion(version) {
+			return parseVersion(version) !== void 0;
+		}
+		/**
+		* Test one DSH version against an exact or caret range such as `^0.3.0-rc.2`.
+		* The caret upper bound follows npm's 0.x rules: `^0.3.x` stops before 0.4.0
+		* and `^0.x.y` stops before 0.(x+1).0. Prereleases are compared by semver
+		* precedence, so a caret range may include prereleases of its line.
+		* @param version - running DSH version.
+		* @param range - exact version or caret range from a release's support.json.
+		* @returns true when the version falls within the range.
+		*/
+		function isDshVersionSupported$1(version, range) {
+			const candidate = version.trim();
+			const wanted = range.trim();
+			if (!isValidVersion(candidate) || wanted.length === 0) return false;
+			if (!wanted.startsWith("^")) return candidate.replace(/^v/, "") === wanted.replace(/^v/, "");
+			const base = wanted.slice(1).trim();
+			const parsed = parseVersion(base);
+			if (parsed === void 0 || compareVersions(candidate, base) < 0) return false;
+			return compareVersions(candidate, parsed.major > 0 ? `${parsed.major + 1}.0.0-0` : parsed.minor > 0 ? `0.${parsed.minor + 1}.0-0` : `0.0.${parsed.patch + 1}-0`) < 0;
+		}
+		/** Default immutable-ish file origins used to read a release's support.json. */
+		const DEFAULT_SUPPORT_BASE_URLS = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];
+		const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+		const DEFAULT_TIMEOUT_MS = 1e4;
+		function isRecord(value) {
+			return value !== null && typeof value === "object" && !Array.isArray(value);
+		}
+		function errorMessage(error) {
+			if (error instanceof Error && error.message.trim().length > 0) return error.message;
+			const text = String(error).trim();
+			return text.length > 0 ? text : "unknown error";
+		}
+		function normalizeBaseUrl(value) {
+			try {
+				const url = new URL(value);
+				if (url.protocol !== "https:" && url.protocol !== "http:") return void 0;
+				url.search = "";
+				url.hash = "";
+				return `${url.href.replace(/\/+$/u, "")}/`;
+			} catch {
+				return;
+			}
+		}
+		function supportPath(value) {
+			const segments = value.split("/");
+			if (segments.length === 0 || segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")) return;
+			return segments.map((segment) => encodeURIComponent(segment)).join("/");
+		}
+		function encodedPackageName(packageName) {
+			return packageName.startsWith("@") ? `@${encodeURIComponent(packageName.slice(1)).replaceAll("%2F", "%2f")}` : encodeURIComponent(packageName);
+		}
+		function isBundleVersion(metadata) {
+			if (!isRecord(metadata.dsh) || !isRecord(metadata.dsh.bundle)) return false;
+			return typeof metadata.dsh.bundle.patch === "string" && metadata.dsh.bundle.patch.trim().length > 0;
+		}
+		function readPackument(value) {
+			if (!isRecord(value) || !isRecord(value.versions)) return void 0;
+			const versions = /* @__PURE__ */ new Map();
+			for (const [version, metadata] of Object.entries(value.versions)) {
+				if (!isValidVersion(version) || !isRecord(metadata)) continue;
+				if (metadata.deprecated !== void 0) continue;
+				if (typeof metadata.version === "string" && metadata.version !== version) continue;
+				if (!isBundleVersion(metadata)) continue;
+				versions.set(version, metadata);
+			}
+			const distTags = value["dist-tags"];
+			const latestVersion = isRecord(distTags) && typeof distTags.latest === "string" ? distTags.latest : void 0;
+			return {
+				...latestVersion === void 0 ? {} : { latestVersion },
+				versions
+			};
+		}
+		function readSupportPolicy(value) {
+			if (!isRecord(value) || !isRecord(value.dsh)) return void 0;
+			const supportedRange = value.dsh.supportedRange;
+			if (typeof supportedRange !== "string" || supportedRange.trim().length === 0) return void 0;
+			const baseline = typeof value.dsh.baseline === "string" && value.dsh.baseline.trim().length > 0 ? value.dsh.baseline.trim() : void 0;
+			let requiredPlugins;
+			if (value.requiredPlugins !== void 0) {
+				if (!isRecord(value.requiredPlugins)) return void 0;
+				const entries = [];
+				for (const [name, requirement] of Object.entries(value.requiredPlugins)) {
+					if (!isRecord(requirement) || typeof requirement.minimumVersion !== "string") return void 0;
+					entries.push([name, { minimumVersion: requirement.minimumVersion }]);
+				}
+				requiredPlugins = Object.fromEntries(entries);
+			}
+			return {
+				supportedRange: supportedRange.trim(),
+				...baseline === void 0 ? {} : { baseline },
+				...requiredPlugins === void 0 ? {} : { requiredPlugins }
+			};
+		}
+		/**
+		* Find the newest npm release of a DSH plugin whose own support.json accepts
+		* the running DSH version. npm `dist-tags` are not used for compatibility:
+		* every candidate is checked against its release's published range.
+		* @param options - package, running DSH version, optional installed version and transport.
+		* @returns a compatible release, none when no candidate accepts the version, or an error.
+		*/
+		async function findCompatibleRelease(options) {
+			const packageName = options.packageName.trim();
+			if (!PACKAGE_NAME.test(packageName)) return {
+				status: "error",
+				reason: `invalid npm package name: ${options.packageName}`
+			};
+			const dshVersion = options.dshVersion.trim();
+			if (!isValidVersion(dshVersion)) return {
+				status: "error",
+				reason: `invalid DSH version: ${options.dshVersion}`
+			};
+			const installedVersion = options.installedVersion?.trim();
+			if (installedVersion !== void 0 && !isValidVersion(installedVersion)) return {
+				status: "error",
+				reason: `invalid installed plugin version: ${options.installedVersion}`
+			};
+			const registry = normalizeBaseUrl(options.registry ?? "https://registry.npmjs.org/");
+			if (registry === void 0) return {
+				status: "error",
+				reason: `invalid npm registry: ${String(options.registry)}`
+			};
+			const supportFile = supportPath(options.supportFile ?? "support.json");
+			if (supportFile === void 0) return {
+				status: "error",
+				reason: `invalid support file path: ${String(options.supportFile)}`
+			};
+			const bases = [];
+			for (const rawBase of options.supportBaseUrls ?? DEFAULT_SUPPORT_BASE_URLS) {
+				const base = normalizeBaseUrl(rawBase);
+				if (base === void 0) return {
+					status: "error",
+					reason: `invalid support metadata origin: ${rawBase}`
+				};
+				bases.push(base);
+			}
+			if (bases.length === 0) return {
+				status: "error",
+				reason: "no support metadata origin configured"
+			};
+			const fetchImpl = options.fetch ?? globalThis.fetch;
+			if (typeof fetchImpl !== "function") return {
+				status: "error",
+				reason: "fetch is unavailable"
+			};
+			const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+			if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return {
+				status: "error",
+				reason: `invalid timeout: ${String(options.timeoutMs)}`
+			};
+			const callerSignal = options.signal;
+			const controller = new AbortController();
+			let timedOut = false;
+			const onAbort = () => {
+				controller.abort();
+			};
+			if (callerSignal !== void 0) if (callerSignal.aborted) controller.abort();
+			else callerSignal.addEventListener("abort", onAbort, { once: true });
+			const timer = setTimeout(() => {
+				timedOut = true;
+				controller.abort();
+			}, timeoutMs);
+			const cleanup = () => {
+				clearTimeout(timer);
+				callerSignal?.removeEventListener("abort", onAbort);
+			};
+			const abortedReason = () => {
+				if (callerSignal?.aborted === true) return "request cancelled";
+				if (timedOut) return `request timed out after ${timeoutMs} ms`;
+			};
+			const requestJson = async (url) => {
+				const cancelled = abortedReason();
+				if (cancelled !== void 0) return {
+					ok: false,
+					reason: cancelled
+				};
+				try {
+					const response = await fetchImpl(url, {
+						headers: { accept: "application/json" },
+						signal: controller.signal
+					});
+					if (!response.ok) return {
+						ok: false,
+						reason: `HTTP ${response.status}`,
+						status: response.status
+					};
+					try {
+						return {
+							ok: true,
+							value: await response.json()
+						};
+					} catch (error) {
+						return {
+							ok: false,
+							reason: `invalid JSON response: ${errorMessage(error)}`
+						};
+					}
+				} catch (error) {
+					return {
+						ok: false,
+						reason: abortedReason() ?? errorMessage(error)
+					};
+				}
+			};
+			try {
+				const fetched = await requestJson(`${registry}${encodedPackageName(packageName)}`);
+				if (!fetched.ok) return {
+					status: "error",
+					reason: `could not read ${packageName} from ${registry}: ${abortedReason() ?? fetched.reason}`
+				};
+				const packument = readPackument(fetched.value);
+				if (packument === void 0) return {
+					status: "error",
+					reason: `invalid npm metadata for ${packageName}`
+				};
+				const candidates = [...packument.versions.keys()].filter((version) => installedVersion === void 0 || compareVersions(version, installedVersion) > 0).sort((left, right) => compareVersions(right, left));
+				const latestVersion = packument.latestVersion === void 0 ? {} : { latestVersion: packument.latestVersion };
+				let lastSupportProblem;
+				for (const version of candidates) {
+					const cancelled = abortedReason();
+					if (cancelled !== void 0) return {
+						status: "error",
+						reason: cancelled
+					};
+					let support;
+					let problem;
+					for (const base of bases) {
+						const url = `${base}${packageName}@${encodeURIComponent(version)}/${supportFile}`;
+						const candidate = await requestJson(url);
+						if (candidate.ok) {
+							support = readSupportPolicy(candidate.value);
+							if (support !== void 0) break;
+							problem = `invalid support metadata at ${url}`;
+						} else if (candidate.status !== 404) problem = candidate.reason;
+						if (abortedReason() !== void 0) break;
+					}
+					if (support === void 0) {
+						const cancelled = abortedReason();
+						if (cancelled !== void 0) return {
+							status: "error",
+							reason: cancelled
+						};
+						if (problem !== void 0) lastSupportProblem = `${packageName}@${version}: ${problem}`;
+						continue;
+					}
+					if (isDshVersionSupported$1(dshVersion, support.supportedRange)) return {
+						status: "found",
+						release: {
+							name: packageName,
+							version,
+							registry,
+							support
+						},
+						...latestVersion
+					};
+				}
+				if (lastSupportProblem !== void 0) return {
+					status: "error",
+					reason: lastSupportProblem
+				};
+				return {
+					status: "none",
+					...latestVersion
+				};
+			} finally {
+				cleanup();
+			}
+		}
+		//#endregion
 		//#region src/client/dsh-version.ts
 		/** Read the running DSH release and check it against this package's support range. */
 		/** Advisory range from support.json; it warns but never blocks loading. */
@@ -3456,17 +3775,7 @@ window.__ModuleLoader__.load({
 		* @returns true when the version is inside the range.
 		*/
 		function isDshVersionSupported(version, range = SUPPORTED_DSH_RANGE) {
-			const candidate = version.trim();
-			const wanted = range.trim();
-			if (candidate.length === 0 || wanted.length === 0) return false;
-			if (!wanted.startsWith("^")) return candidate === wanted;
-			const base = wanted.slice(1).trim();
-			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(base);
-			if (match === null || !officialVersionAtLeast(candidate, base)) return false;
-			const major = Number(match[1]);
-			const minor = Number(match[2]);
-			const patch = Number(match[3]);
-			return !officialVersionAtLeast(candidate, major > 0 ? `${major + 1}.0.0-0` : minor > 0 ? `0.${minor + 1}.0-0` : `0.0.${patch + 1}-0`);
+			return isDshVersionSupported$1(version, range);
 		}
 		//#endregion
 		//#region src/client/notices/dsh-warning-dismissal.ts
@@ -3609,7 +3918,7 @@ window.__ModuleLoader__.load({
 		var version = "0.3.2";
 		//#endregion
 		//#region src/client/notices/updater.ts
-		/** Discover and install a newer sidechat build published for the running DSH line. */
+		/** Discover a newer compatible sidechat build from npm and install it through DSH. */
 		/** Package whose compatible release is offered by the DSH version warning. */
 		const SELF_PACKAGE = "@monozx/dsh-sidechat-enhancements";
 		/** Version of the currently running sidechat bundle. */
@@ -3629,73 +3938,67 @@ window.__ModuleLoader__.load({
 			return error instanceof Error && error.message.trim().length > 0 ? error.message : String(error);
 		}
 		/**
-		* Derive the npm dist-tag that marks releases for a DSH release line.
-		* @param dshVersion - running DSH release version.
-		* @returns `dsh-<major>.<minor>`, or undefined when the version is not valid.
-		*/
-		function releaseTagForDsh(dshVersion) {
-			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(dshVersion.trim());
-			if (match === null) return void 0;
-			return `dsh-${Number(match[1])}.${Number(match[2])}`;
-		}
-		/**
-		* Pick the newest stable, non-deprecated bundle tagged for the running DSH line.
-		* DSH already omits versions that are not newer than the installed release.
-		* @param list - result of DSH's registry version listing.
-		* @param dshVersion - running DSH release version.
-		* @returns the installable candidate, or undefined when none matches.
-		*/
-		function selectSelfUpdate(list, dshVersion) {
-			if (list.status !== "listed") return void 0;
-			const tag = releaseTagForDsh(dshVersion);
-			if (tag === void 0) return void 0;
-			const version = list.versions.find((candidate) => candidate.version !== list.installed && candidate.bundle && !candidate.prerelease && candidate.deprecated === void 0 && candidate.incompatible === void 0 && candidate.tags.includes(tag));
-			return version === void 0 ? void 0 : {
-				version: version.version,
-				registry: list.registry
-			};
-		}
-		/**
-		* Ask DSH's Plugin Manager whether the registry offers a compatible newer build.
-		* Non-registry installs are not updatable through this path and report unavailable.
+		* Detect a newer compatible release directly from npm metadata and each
+		* release's support.json. DSH's Plugin Manager is consulted only afterwards,
+		* to confirm that this installation can be updated from the registry.
 		* @param ctx - Client context carrying `remote.pluginManager`.
 		* @param dshVersion - running DSH release version.
+		* @param options - optional transport overrides for tests or a custom lookup.
 		* @returns classified lookup result; failures never throw.
 		*/
-		async function checkSelfUpdate(ctx, dshVersion) {
+		async function checkSelfUpdate(ctx, dshVersion, options = {}) {
+			const detection = await findCompatibleRelease({
+				packageName: SELF_PACKAGE,
+				dshVersion,
+				installedVersion: SELF_VERSION,
+				...options.fetch === void 0 ? {} : { fetch: options.fetch },
+				...options.registry === void 0 ? {} : { registry: options.registry },
+				...options.signal === void 0 ? {} : { signal: options.signal },
+				...options.timeoutMs === void 0 ? {} : { timeoutMs: options.timeoutMs }
+			});
+			if (detection.status === "error") return {
+				status: "error",
+				reason: detection.reason
+			};
+			if (detection.status === "none") return {
+				status: "none",
+				...detection.latestVersion === void 0 ? {} : { latestVersion: detection.latestVersion }
+			};
+			const candidate = {
+				version: detection.release.version,
+				registry: detection.release.registry
+			};
 			const manager = managerOf(ctx);
-			if (manager === void 0) return {
+			if (manager === void 0 || typeof manager.listBundles !== "function") return {
 				status: "unavailable",
 				reason: "Plugin Manager is unavailable"
 			};
 			try {
-				const answer = await manager.listVersions(SELF_PACKAGE, {});
+				const answer = await manager.listBundles();
 				if (!answer.ok) return {
-					status: "error",
+					status: "unavailable",
 					reason: problemText(answer.error) ?? "Plugin Manager request failed"
 				};
-				const list = answer.value;
-				if (list.status === "refused") return {
-					status: list.problem === "not-updatable" ? "unavailable" : "error",
-					reason: list.reason
+				if (answer.value.find((item) => item.name === "@monozx/dsh-sidechat-enhancements")?.update !== "registry") return {
+					status: "unavailable",
+					reason: "this installation is not updatable from the npm registry"
 				};
-				const candidate = selectSelfUpdate(list, dshVersion);
-				return candidate === void 0 ? { status: "none" } : {
+				return {
 					status: "available",
-					installed: list.installed,
+					installed: SELF_VERSION,
 					candidate
 				};
 			} catch (error) {
 				return {
-					status: "error",
+					status: "unavailable",
 					reason: errorText(error)
 				};
 			}
 		}
 		/**
 		* Install the chosen release through the Plugin Manager from the registry that
-		* supplied the version list. DSH replaces the installed bundle and rolls back
-		* its own removal if the target installation fails.
+		* supplied the compatible release. DSH replaces the installed bundle and rolls
+		* back its own removal if the target installation fails.
 		* @param ctx - Client context carrying `remote.pluginManager`.
 		* @param candidate - version and registry returned by {@link checkSelfUpdate}.
 		* @returns whether the update was applied and whether it needs a restart.

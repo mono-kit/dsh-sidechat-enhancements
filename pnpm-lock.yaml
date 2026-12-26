@@ -154,6 +154,9 @@ importers:
       '@monozx/dsh-notices':
         specifier: workspace:^
         version: link:../../libs/dsh-notices
+      '@monozx/dsh-release-check':
+        specifier: workspace:^
+        version: link:../../libs/dsh-release-check
       '@monozx/dsh-runtime-checks':
         specifier: workspace:^
         version: link:../../libs/dsh-runtime-checks

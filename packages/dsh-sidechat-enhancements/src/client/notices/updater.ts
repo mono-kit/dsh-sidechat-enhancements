@@ -1,4 +1,8 @@
-/** Discover and install a newer sidechat build published for the running DSH line. */
+/** Discover a newer compatible sidechat build from npm and install it through DSH. */
+import {
+  findCompatibleRelease,
+  type ReleaseFetch,
+} from '@monozx/dsh-release-check';
 import packageManifest from '../../../package.json';
 import type { ClientContext } from '../context.ts';
 
@@ -8,40 +12,16 @@ export const SELF_PACKAGE = '@monozx/dsh-sidechat-enhancements';
 /** Version of the currently running sidechat bundle. */
 export const SELF_VERSION = packageManifest.version;
 
-/** One published candidate as reported by DSH's registry lookup. */
-export interface SelfUpdateVersion {
-  readonly version: string;
-  readonly tags: readonly string[];
-  readonly prerelease: boolean;
-  readonly deprecated?: string;
-  readonly bundle: boolean;
-  readonly incompatible?: unknown;
-}
-
-/** The subset of `pluginManager.listVersions()` the self-update check relies on. */
-export type SelfUpdateVersionList =
-  | {
-    readonly status: 'listed';
-    readonly installed: string;
-    readonly registry: string | null;
-    readonly versions: readonly SelfUpdateVersion[];
-  }
-  | {
-    readonly status: 'refused';
-    readonly problem: string;
-    readonly reason: string;
-  };
-
 /** A release that can replace the installed bundle from a registry. */
 export interface SelfUpdateCandidate {
   readonly version: string;
-  readonly registry: string | null;
+  readonly registry: string;
 }
 
 /** Result of checking whether a usable newer release exists. */
 export type SelfUpdateCheck =
   | { readonly status: 'available'; readonly installed: string; readonly candidate: SelfUpdateCandidate }
-  | { readonly status: 'none' }
+  | { readonly status: 'none'; readonly latestVersion?: string }
   | { readonly status: 'unavailable'; readonly reason: string }
   | { readonly status: 'error'; readonly reason: string };
 
@@ -50,6 +30,14 @@ export interface SelfUpdateOutcome {
   readonly ok: boolean;
   readonly restartRequired: boolean;
   readonly error?: string;
+}
+
+/** Optional overrides for the independent npm lookup. */
+export interface CheckSelfUpdateOptions {
+  readonly fetch?: ReleaseFetch;
+  readonly registry?: string;
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
 }
 
 interface RemoteProblem {
@@ -62,12 +50,18 @@ type ManagerResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: RemoteProblem };
 
+interface UpdatableBundle {
+  readonly name: string;
+  /** DSH reports `registry` only for an npm-installed, updatable bundle. */
+  readonly update?: 'registry' | 'git';
+}
+
 interface SelfUpdateManager {
-  listVersions(name: string, options?: Record<string, never>): Promise<ManagerResult<SelfUpdateVersionList>>;
+  listBundles(): Promise<ManagerResult<readonly UpdatableBundle[]>>;
   updateBundle(
     name: string,
     version: string,
-    options?: { readonly registry?: string | null },
+    options?: { readonly registry?: string },
   ): Promise<ManagerResult<{
     readonly step: 'check' | 'remove' | 'install';
     readonly to: string;
@@ -97,75 +91,62 @@ function errorText(error: unknown): string {
 }
 
 /**
- * Derive the npm dist-tag that marks releases for a DSH release line.
- * @param dshVersion - running DSH release version.
- * @returns `dsh-<major>.<minor>`, or undefined when the version is not valid.
- */
-export function releaseTagForDsh(dshVersion: string): string | undefined {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(dshVersion.trim());
-  if (match === null) return undefined;
-  return `dsh-${Number(match[1])}.${Number(match[2])}`;
-}
-
-/**
- * Pick the newest stable, non-deprecated bundle tagged for the running DSH line.
- * DSH already omits versions that are not newer than the installed release.
- * @param list - result of DSH's registry version listing.
- * @param dshVersion - running DSH release version.
- * @returns the installable candidate, or undefined when none matches.
- */
-export function selectSelfUpdate(
-  list: SelfUpdateVersionList,
-  dshVersion: string,
-): SelfUpdateCandidate | undefined {
-  if (list.status !== 'listed') return undefined;
-  const tag = releaseTagForDsh(dshVersion);
-  if (tag === undefined) return undefined;
-  const version = list.versions.find(candidate => candidate.version !== list.installed
-    && candidate.bundle
-    && !candidate.prerelease
-    && candidate.deprecated === undefined
-    && candidate.incompatible === undefined
-    && candidate.tags.includes(tag));
-  return version === undefined ? undefined : { version: version.version, registry: list.registry };
-}
-
-/**
- * Ask DSH's Plugin Manager whether the registry offers a compatible newer build.
- * Non-registry installs are not updatable through this path and report unavailable.
+ * Detect a newer compatible release directly from npm metadata and each
+ * release's support.json. DSH's Plugin Manager is consulted only afterwards,
+ * to confirm that this installation can be updated from the registry.
  * @param ctx - Client context carrying `remote.pluginManager`.
  * @param dshVersion - running DSH release version.
+ * @param options - optional transport overrides for tests or a custom lookup.
  * @returns classified lookup result; failures never throw.
  */
 export async function checkSelfUpdate(
   ctx: Pick<ClientContext, 'get'>,
   dshVersion: string,
+  options: CheckSelfUpdateOptions = {},
 ): Promise<SelfUpdateCheck> {
+  const detection = await findCompatibleRelease({
+    packageName: SELF_PACKAGE,
+    dshVersion,
+    installedVersion: SELF_VERSION,
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(options.registry === undefined ? {} : { registry: options.registry }),
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+  });
+  if (detection.status === 'error') return { status: 'error', reason: detection.reason };
+  if (detection.status === 'none') {
+    return {
+      status: 'none',
+      ...(detection.latestVersion === undefined ? {} : { latestVersion: detection.latestVersion }),
+    };
+  }
+  const candidate: SelfUpdateCandidate = {
+    version: detection.release.version,
+    registry: detection.release.registry,
+  };
   const manager = managerOf(ctx);
-  if (manager === undefined) return { status: 'unavailable', reason: 'Plugin Manager is unavailable' };
+  if (manager === undefined || typeof manager.listBundles !== 'function') {
+    return { status: 'unavailable', reason: 'Plugin Manager is unavailable' };
+  }
   try {
-    const answer = await manager.listVersions(SELF_PACKAGE, {});
-    if (!answer.ok) return { status: 'error', reason: problemText(answer.error) ?? 'Plugin Manager request failed' };
-    const list = answer.value;
-    if (list.status === 'refused') {
-      return {
-        status: list.problem === 'not-updatable' ? 'unavailable' : 'error',
-        reason: list.reason,
-      };
+    const answer = await manager.listBundles();
+    if (!answer.ok) {
+      return { status: 'unavailable', reason: problemText(answer.error) ?? 'Plugin Manager request failed' };
     }
-    const candidate = selectSelfUpdate(list, dshVersion);
-    return candidate === undefined
-      ? { status: 'none' }
-      : { status: 'available', installed: list.installed, candidate };
+    const bundle = answer.value.find(item => item.name === SELF_PACKAGE);
+    if (bundle?.update !== 'registry') {
+      return { status: 'unavailable', reason: 'this installation is not updatable from the npm registry' };
+    }
+    return { status: 'available', installed: SELF_VERSION, candidate };
   } catch (error) {
-    return { status: 'error', reason: errorText(error) };
+    return { status: 'unavailable', reason: errorText(error) };
   }
 }
 
 /**
  * Install the chosen release through the Plugin Manager from the registry that
- * supplied the version list. DSH replaces the installed bundle and rolls back
- * its own removal if the target installation fails.
+ * supplied the compatible release. DSH replaces the installed bundle and rolls
+ * back its own removal if the target installation fails.
  * @param ctx - Client context carrying `remote.pluginManager`.
  * @param candidate - version and registry returned by {@link checkSelfUpdate}.
  * @returns whether the update was applied and whether it needs a restart.

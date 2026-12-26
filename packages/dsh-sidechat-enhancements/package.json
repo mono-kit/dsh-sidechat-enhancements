@@ -64,7 +64,8 @@
   "dependencies": {
     "@monozx/dsh-runtime-checks": "workspace:^",
     "@monozx/dsh-compat": "workspace:^",
-    "@monozx/dsh-notices": "workspace:^"
+    "@monozx/dsh-notices": "workspace:^",
+    "@monozx/dsh-release-check": "workspace:^"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",

@@ -11,6 +11,12 @@ import { startNoticeSources } from '../src/client/notices/index.tsx'
 import { clearUpdateReceipt, consumeUpdateReceipt, writeUpdateReceipt } from '../src/client/notices/update-receipt.ts'
 import { SELF_VERSION } from '../src/client/notices/updater.ts'
 
+const { findCompatibleReleaseMock } = vi.hoisted(() => ({ findCompatibleReleaseMock: vi.fn() }))
+vi.mock('@monozx/dsh-release-check', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@monozx/dsh-release-check')>()
+  return { ...actual, findCompatibleRelease: findCompatibleReleaseMock }
+})
+
 type SourceContext = Parameters<typeof startNoticeSources>[0]
 
 function memoryStorage(): Storage {
@@ -56,12 +62,27 @@ function start(ctx: SourceContext, t: (key: string) => string = translate): void
 }
 
 const REGISTRY = 'https://registry.npmjs.org/'
-const CANDIDATE = { version: '0.4.1', tags: ['latest', 'dsh-0.4'], prerelease: false, bundle: true }
-const LISTED = { status: 'listed', installed: '0.3.1', registry: REGISTRY, versions: [CANDIDATE] }
+const CANDIDATE_RELEASE = {
+  name: '@monozx/dsh-sidechat-enhancements',
+  version: '0.4.1',
+  registry: REGISTRY,
+  support: { supportedRange: '^0.4.0-alpha.1' },
+}
+
+function availableDetection(): void {
+  findCompatibleReleaseMock.mockResolvedValue({
+    status: 'found',
+    release: CANDIDATE_RELEASE,
+    latestVersion: '0.4.1',
+  })
+}
 
 function availableManager(updateBundle?: ReturnType<typeof vi.fn>) {
   return {
-    listVersions: vi.fn(async () => ({ ok: true as const, value: LISTED })),
+    listBundles: vi.fn(async () => ({
+      ok: true as const,
+      value: [{ name: '@monozx/dsh-sidechat-enhancements', update: 'registry' }],
+    })),
     ...updateBundle === undefined ? {} : { updateBundle },
   }
 }
@@ -73,6 +94,8 @@ beforeEach(() => {
   noticeCenter.clear()
   compatStatus.reset()
   clearUpdateReceipt()
+  findCompatibleReleaseMock.mockReset()
+  findCompatibleReleaseMock.mockResolvedValue({ status: 'none' })
 })
 
 afterEach(() => {
@@ -139,12 +162,18 @@ describe('startNoticeSources', () => {
     })])
   })
 
-  it('offers a tagged compatible release on the unsupported DSH warning', async () => {
+  it('offers a compatible release detected from npm on the unsupported DSH warning', async () => {
+    availableDetection()
     const manager = availableManager()
     start(contextWithVersion('0.4.0-alpha.1', manager))
     await vi.advanceTimersByTimeAsync(1500)
     const notice = noticeCenter.getSnapshot()[0]
-    expect(manager.listVersions).toHaveBeenCalledExactlyOnceWith('@monozx/dsh-sidechat-enhancements', {})
+    expect(findCompatibleReleaseMock).toHaveBeenCalledExactlyOnceWith({
+      packageName: '@monozx/dsh-sidechat-enhancements',
+      dshVersion: '0.4.0-alpha.1',
+      installedVersion: SELF_VERSION,
+    })
+    expect(manager.listBundles).toHaveBeenCalledOnce()
     expect(notice).toMatchObject({
       id: 'dsh-version:0.4.0-alpha.1',
       tone: 'warning',
@@ -166,6 +195,7 @@ describe('startNoticeSources', () => {
   })
 
   it('reports a rolled-back update and still offers the compatible release on the warning', async () => {
+    availableDetection()
     writeUpdateReceipt(SELF_VERSION, '0.4.1')
     start(contextWithVersion('0.4.0-alpha.1', availableManager()))
     expect(noticeCenter.getSnapshot()[0]).toMatchObject({
@@ -184,20 +214,25 @@ describe('startNoticeSources', () => {
   })
 
   it('keeps the warning non-actionable when DSH cannot update the local install', async () => {
+    availableDetection()
     const manager = {
-      listVersions: vi.fn(async () => ({
+      listBundles: vi.fn(async () => ({
         ok: true as const,
-        value: { status: 'refused', problem: 'not-updatable', reason: 'installed from a local link' },
+        value: [{ name: '@monozx/dsh-sidechat-enhancements', source: 'file:/tmp/sidechat.tgz' }],
       })),
     }
     start(contextWithVersion('0.4.0-alpha.1', manager))
     await vi.advanceTimersByTimeAsync(1500)
+    await vi.advanceTimersByTimeAsync(0)
     const notice = noticeCenter.getSnapshot()[0]
     expect(notice).toMatchObject({ message: 'dshVersionUnsupported', tone: 'warning' })
     expect(notice?.action).toBeUndefined()
+    expect(findCompatibleReleaseMock).toHaveBeenCalledOnce()
+    expect(manager.listBundles).toHaveBeenCalledOnce()
   })
 
   it('installs the chosen release from the listed registry and reports progress', async () => {
+    availableDetection()
     let resolveUpdate: ((value: unknown) => void) | undefined
     const pending = new Promise(resolve => { resolveUpdate = resolve })
     const updateBundle = vi.fn(() => pending)
@@ -226,6 +261,7 @@ describe('startNoticeSources', () => {
   })
 
   it('keeps a retry action when installing the chosen release fails', async () => {
+    availableDetection()
     const updateBundle = vi.fn()
       .mockResolvedValueOnce({
         ok: true,

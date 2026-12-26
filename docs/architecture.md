@@ -42,11 +42,14 @@ shapes. Compatibility is decided per feature at startup, never by comparing rele
 numbers.
 
 The side-chat bundle also publishes an npm dist-tag `dsh-<major>.<minor>` for each
-DSH release line it supports. Its unsupported-DSH warning uses DSH's Plugin Manager
-to find the newest stable, non-deprecated release carrying the running line's tag
-and can install that release from the registry. The tag is the product's own release
-metadata; DSH's `engines.dsh` compatibility field is neither required nor consulted
-for this self-update choice.
+DSH release line it supports. Its unsupported-DSH warning detects available releases
+through `@monozx/dsh-release-check`: it reads the npm package metadata and each
+candidate's own `support.json`, then returns the newest release whose
+`dsh.supportedRange` accepts the running DSH version. Dist-tags are release metadata,
+not the compatibility decision, and DSH's `engines.dsh` field is neither required
+nor consulted. DSH's Plugin Manager is used only to confirm that the installation
+is registry-updatable and to perform the chosen update; local `file:`/`link:` and
+Git installs keep the warning without an install action.
 
 The merged bundle's root Host and Client `apply` functions require no optional
 service themselves. Each feature is mounted in its own `ctx.inject([...], ...)`

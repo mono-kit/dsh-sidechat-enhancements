@@ -1,26 +1,40 @@
-/** Compatible release lookup and installation through DSH's Plugin Manager. */
+/** Independent npm release detection and installation through DSH Plugin Manager. */
 import { describe, expect, it, vi } from 'vitest'
+import type { ReleaseFetch, ReleaseResponse } from '@monozx/dsh-release-check'
 import type { ClientContext } from '../src/client/context.ts'
 import {
   SELF_PACKAGE,
+  SELF_VERSION,
   checkSelfUpdate,
   installSelfUpdate,
-  releaseTagForDsh,
-  selectSelfUpdate,
-  type SelfUpdateVersion,
-  type SelfUpdateVersionList,
 } from '../src/client/notices/updater.ts'
 
 const REGISTRY = 'https://registry.npmjs.org/'
+const PACKUMENT_URL = `${REGISTRY}@monozx%2fdsh-sidechat-enhancements`
 
-function version(overrides: Partial<SelfUpdateVersion> = {}): SelfUpdateVersion {
-  return {
-    version: '0.4.0', tags: ['latest'], prerelease: false, bundle: true, ...overrides,
-  }
+function response(body: unknown, status = 200): ReleaseResponse {
+  return { ok: status >= 200 && status < 300, status, json: async () => body }
 }
 
-function listed(versions: readonly SelfUpdateVersion[]): SelfUpdateVersionList {
-  return { status: 'listed', installed: '0.3.1', registry: REGISTRY, versions }
+function candidateTransport(version = '0.4.1', supportedRange = '^0.4.0-alpha.1'): ReleaseFetch {
+  const metadata = {
+    name: SELF_PACKAGE,
+    'dist-tags': { latest: version },
+    versions: {
+      [version]: {
+        name: SELF_PACKAGE,
+        version,
+        dsh: { bundle: { patch: './cordis.patch.yml' } },
+      },
+    },
+  }
+  return async (url: string) => {
+    if (url === PACKUMENT_URL) return response(metadata)
+    if (url.includes(`@${version}/support.json`)) {
+      return response({ dsh: { supportedRange, baseline: '0.4.0-alpha.1' } })
+    }
+    return response({ error: 'Not found' }, 404)
+  }
 }
 
 function client(manager: unknown): Pick<ClientContext, 'get'> {
@@ -29,80 +43,85 @@ function client(manager: unknown): Pick<ClientContext, 'get'> {
   } as unknown as Pick<ClientContext, 'get'>
 }
 
-describe('releaseTagForDsh', () => {
-  it('maps a DSH release to its major.minor dist-tag', () => {
-    expect(releaseTagForDsh('0.4.0-alpha.1')).toBe('dsh-0.4')
-    expect(releaseTagForDsh('v1.2.3+build.4')).toBe('dsh-1.2')
-    expect(releaseTagForDsh('not-a-version')).toBeUndefined()
-  })
-})
-
-describe('selectSelfUpdate', () => {
-  it('picks the newest stable non-deprecated bundle tagged for the running DSH line', () => {
-    const list = listed([
-      version({ version: '0.5.0', tags: ['dsh-0.5'] }),
-      version({ version: '0.5.0-rc.1', tags: ['latest', 'dsh-0.4'], prerelease: true }),
-      version({ version: '0.4.3', tags: ['dsh-0.4'], incompatible: { runtimeVersion: '0.4.0-alpha.1' } }),
-      version({ version: '0.4.2', tags: ['dsh-0.4'], deprecated: 'broken release' }),
-      version({ version: '0.4.1', tags: ['latest', 'dsh-0.4'] }),
-      version({ version: '0.4.0', tags: ['dsh-0.4'] }),
-    ])
-    expect(selectSelfUpdate(list, '0.4.0-alpha.1')).toEqual({ version: '0.4.1', registry: REGISTRY })
-  })
-
-  it('returns nothing when no release carries the running DSH line tag', () => {
-    expect(selectSelfUpdate(listed([version({ tags: ['latest', 'dsh-0.3'] })]), '0.4.0-alpha.1')).toBeUndefined()
-    expect(selectSelfUpdate(listed([version({ bundle: false, tags: ['dsh-0.4'] })]), '0.4.0-alpha.1')).toBeUndefined()
-    expect(selectSelfUpdate({
-      status: 'refused', problem: 'not-updatable', reason: 'installed from a local link',
-    }, '0.4.0-alpha.1')).toBeUndefined()
-    expect(selectSelfUpdate(listed([version({ tags: ['dsh-0.4'] })]), 'invalid')).toBeUndefined()
-  })
-})
+function registryManager(updateBundle?: unknown): Record<string, unknown> {
+  return {
+    listBundles: vi.fn(async () => ({
+      ok: true as const,
+      value: [{ name: SELF_PACKAGE, update: 'registry' }],
+    })),
+    ...(updateBundle === undefined ? {} : { updateBundle }),
+  }
+}
 
 describe('checkSelfUpdate', () => {
-  it('reports the compatible candidate and registry returned by DSH', async () => {
-    const listVersions = vi.fn(async () => ({
-      ok: true as const, value: listed([version({ version: '0.4.1', tags: ['latest', 'dsh-0.4'] })]),
-    }))
-    const result = await checkSelfUpdate(client({ listVersions }), '0.4.0-alpha.1')
-    expect(listVersions).toHaveBeenCalledExactlyOnceWith(SELF_PACKAGE, {})
+  it('detects a compatible update directly from npm and confirms DSH can install it', async () => {
+    const manager = registryManager()
+    const fetch = vi.fn(candidateTransport())
+
+    const result = await checkSelfUpdate(client(manager), '0.4.0-alpha.1', { fetch })
+
     expect(result).toEqual({
-      status: 'available', installed: '0.3.1', candidate: { version: '0.4.1', registry: REGISTRY },
+      status: 'available',
+      installed: SELF_VERSION,
+      candidate: { version: '0.4.1', registry: REGISTRY },
     })
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+      PACKUMENT_URL,
+      'https://cdn.jsdelivr.net/npm/@monozx/dsh-sidechat-enhancements@0.4.1/support.json',
+    ])
+    expect(manager.listBundles).toHaveBeenCalledOnce()
   })
 
-  it('distinguishes no matching release from an unavailable updater', async () => {
-    const none = await checkSelfUpdate(client({
-      listVersions: async () => ({ ok: true as const, value: listed([version({ tags: ['latest'] })]) }),
-    }), '0.4.0-alpha.1')
-    expect(none).toEqual({ status: 'none' })
+  it('returns none when no release supports the running DSH version and does not consult DSH', async () => {
+    const manager = registryManager()
+    const fetch = vi.fn(candidateTransport('0.3.9', '^0.3.0-rc.2'))
 
-    const local = await checkSelfUpdate(client({
-      listVersions: async () => ({
+    const result = await checkSelfUpdate(client(manager), '0.4.0-alpha.1', { fetch })
+
+    expect(result).toEqual({ status: 'none', latestVersion: '0.3.9' })
+    expect(manager.listBundles).not.toHaveBeenCalled()
+  })
+
+  it('turns npm transport and metadata failures into an error without consulting DSH', async () => {
+    const manager = registryManager()
+    const fetch: ReleaseFetch = async () => { throw new Error('network down') }
+
+    const result = await checkSelfUpdate(client(manager), '0.4.0-alpha.1', { fetch })
+
+    expect(result).toEqual({ status: 'error', reason: expect.stringContaining('network down') })
+    expect(manager.listBundles).not.toHaveBeenCalled()
+  })
+
+  it('does not offer automatic update for a local or non-registry installation', async () => {
+    const manager = {
+      listBundles: vi.fn(async () => ({
         ok: true as const,
-        value: { status: 'refused', problem: 'not-updatable', reason: 'installed from a local link' },
-      }),
-    }), '0.4.0-alpha.1')
-    expect(local).toEqual({ status: 'unavailable', reason: 'installed from a local link' })
+        value: [{ name: SELF_PACKAGE, source: 'file:/tmp/sidechat.tgz' }],
+      })),
+    }
 
-    const missing = await checkSelfUpdate(client(undefined), '0.4.0-alpha.1')
-    expect(missing.status).toBe('unavailable')
+    const result = await checkSelfUpdate(client(manager), '0.4.0-alpha.1', { fetch: candidateTransport() })
+
+    expect(result).toEqual({
+      status: 'unavailable',
+      reason: 'this installation is not updatable from the npm registry',
+    })
+    expect(manager.listBundles).toHaveBeenCalledOnce()
   })
 
-  it('turns registry errors and rejections into an unavailable update action', async () => {
-    const refused = await checkSelfUpdate(client({
-      listVersions: async () => ({
-        ok: false as const,
-        error: { code: 'gateway/internal', message: 'offline' },
-      }),
-    }), '0.4.0-alpha.1')
-    expect(refused).toEqual({ status: 'error', reason: 'offline' })
+  it('reports unavailable when Plugin Manager cannot confirm updatability', async () => {
+    const missing = await checkSelfUpdate(client(undefined), '0.4.0-alpha.1', { fetch: candidateTransport() })
+    expect(missing).toEqual({ status: 'unavailable', reason: 'Plugin Manager is unavailable' })
 
-    const thrown = await checkSelfUpdate(client({
-      listVersions: async () => { throw new Error('transport down') },
-    }), '0.4.0-alpha.1')
-    expect(thrown).toEqual({ status: 'error', reason: 'transport down' })
+    const refused = await checkSelfUpdate(client({
+      listBundles: async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'offline' } }),
+    }), '0.4.0-alpha.1', { fetch: candidateTransport() })
+    expect(refused).toEqual({ status: 'unavailable', reason: 'offline' })
+  })
+
+  it('reports invalid DSH versions as detection errors', async () => {
+    const result = await checkSelfUpdate(client(registryManager()), 'not-a-version', { fetch: candidateTransport() })
+    expect(result).toEqual({ status: 'error', reason: expect.stringContaining('invalid DSH version') })
   })
 })
 
@@ -111,7 +130,7 @@ describe('installSelfUpdate', () => {
     const updateBundle = vi.fn(async () => ({
       ok: true as const,
       value: {
-        from: '0.3.1', to: '0.4.1', step: 'install' as const,
+        from: SELF_VERSION, to: '0.4.1', step: 'install' as const,
         result: { changed: true, application: 'applied' as const, stage: 'install' as const, target: SELF_PACKAGE },
       },
     }))
@@ -125,7 +144,7 @@ describe('installSelfUpdate', () => {
       updateBundle: async () => ({
         ok: true as const,
         value: {
-          from: '0.3.1', to: '0.4.1', step: 'install' as const,
+          from: SELF_VERSION, to: '0.4.1', step: 'install' as const,
           result: {
             changed: true, application: 'restart-required' as const, stage: 'install' as const,
             target: SELF_PACKAGE, restartReason: 'no-hmr' as const,
@@ -141,7 +160,7 @@ describe('installSelfUpdate', () => {
       updateBundle: async () => ({
         ok: true as const,
         value: {
-          from: '0.3.1', to: '0.4.1', step: 'install' as const,
+          from: SELF_VERSION, to: '0.4.1', step: 'install' as const,
           result: {
             changed: false, application: 'failed' as const, stage: 'install' as const,
             target: SELF_PACKAGE, error: { code: 'incompatible-version', diagnostic: 'registry rejected 0.4.1' },
