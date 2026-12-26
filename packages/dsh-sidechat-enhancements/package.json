@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-sidechat-enhancements",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "description": "Side chat enhancements: automatic session titles after the first user message, official-plugin installation and version checks, wider right-sidebar tabs, and a macOS Web shortcut migration.",
   "license": "MIT",
