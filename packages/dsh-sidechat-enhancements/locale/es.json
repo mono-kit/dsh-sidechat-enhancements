@@ -68,7 +68,17 @@
     "installPromptPending": "El plugin oficial de conversaciones laterales está habilitado pero aún no está activo",
     "installGuideEnableTitle": "Habilitar el plugin oficial de conversaciones laterales",
     "installGuideUpdateTitle": "Actualizar el plugin oficial de conversaciones laterales",
-    "installGuideActivateTitle": "Activar el plugin oficial de conversaciones laterales"
+    "installGuideActivateTitle": "Activar el plugin oficial de conversaciones laterales",
+    "activityWaiting": "Requiere atención",
+    "activityRunning": "En ejecución",
+    "activityFailed": "La respuesta falló; sin leer",
+    "activityUnread": "Respuesta sin leer",
+    "activityTabFailed": "La respuesta falló; sin leer",
+    "activityTabUnread": "Respuesta nueva; sin leer",
+    "sidechatFallbackTitle": "Conversación lateral",
+    "activityApproval": "Esperando aprobación",
+    "activityPlanReview": "Plan pendiente de revisión",
+    "activityAnswer": "Esperando respuesta"
   },
   "notices": {
     "unavailable": "Algunas mejoras de las conversaciones laterales no están disponibles en esta versión de DSH.",

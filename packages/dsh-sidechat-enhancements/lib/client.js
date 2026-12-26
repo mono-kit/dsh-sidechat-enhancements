@@ -155,9 +155,64 @@ window.__ModuleLoader__.load({
 		}
 		function sidebarRightCheck(value) {
 			if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
-			const methods = methodsCheck("sidebarRight", value, ["openResourceIn", "openTabIn"])();
-			if (methods !== true) return methods;
 			return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
+		}
+		function resolveCapability(ctx, path) {
+			const parts = path.split(".");
+			if (parts.some((part) => part.length === 0)) return {
+				found: false,
+				value: void 0
+			};
+			let current = readService(ctx, parts[0]);
+			for (const part of parts.slice(1)) {
+				if (current === null || current === void 0) return {
+					found: false,
+					value: void 0
+				};
+				if (typeof current !== "object" && typeof current !== "function") return {
+					found: false,
+					value: void 0
+				};
+				if (!(part in current)) return {
+					found: false,
+					value: void 0
+				};
+				current = current[part];
+			}
+			return current === null || current === void 0 ? {
+				found: false,
+				value: void 0
+			} : {
+				found: true,
+				value: current
+			};
+		}
+		function checkCapabilityGroup(ctx, shapes, optional) {
+			if (shapes === void 0) return true;
+			for (const [path, methods] of Object.entries(shapes)) {
+				const resolved = resolveCapability(ctx, path);
+				if (!resolved.found) {
+					if (optional) continue;
+					return `${path}: required capability is missing`;
+				}
+				const value = resolved.value;
+				if (value === null || typeof value !== "object" && typeof value !== "function") return `${path}: ${optional ? "optional" : "required"} capability has an unexpected shape`;
+				for (const method of methods) {
+					const member = value[method];
+					if (member === void 0) {
+						if (optional) continue;
+						return `${path}.${method}: required method is missing`;
+					}
+					if (typeof member !== "function") return `${path}.${method}: ${optional ? "optional" : "required"} method is not a function`;
+				}
+			}
+			return true;
+		}
+		function checkCapabilities(ctx, capabilities) {
+			if (capabilities === void 0) return true;
+			const required = checkCapabilityGroup(ctx, capabilities.required, false);
+			if (required !== true) return required;
+			return checkCapabilityGroup(ctx, capabilities.optional, true);
 		}
 		function modulesCheck(value) {
 			if (value === null || typeof value !== "object") return "service is missing";
@@ -289,13 +344,15 @@ window.__ModuleLoader__.load({
 		function featureRequirements(feature) {
 			return feature.requires ?? [];
 		}
-		function checkRequirements(ctx, requires) {
+		function checkRequirements(ctx, requires, capabilities) {
 			for (const name of requires) {
 				const value = readService(ctx, name);
 				if (value === void 0 || value === null) return `${name}: service is missing`;
 				const result = checkSurface(name, value);
 				if (result !== true) return `${name}: ${result}`;
 			}
+			const capability = checkCapabilities(ctx, capabilities);
+			if (capability !== true) return capability;
 		}
 		function logCompat(ctx, message) {
 			try {
@@ -414,7 +471,7 @@ window.__ModuleLoader__.load({
 					};
 					fiber = inject(requires, (rawChild) => {
 						const childRaw = rawOf(rawChild);
-						const reason = checkRequirements(childRaw, requires);
+						const reason = checkRequirements(childRaw, requires, feature.capabilities);
 						const child = wrapDshContext(rawChild);
 						if (reason !== void 0) {
 							if (tryFallback(id, feature, reason, child, childRaw)) return void 0;
@@ -454,7 +511,7 @@ window.__ModuleLoader__.load({
 				const coreFiber = inject([...new Set(cores.flatMap(([, feature]) => featureRequirements(feature)))], (rawCoreCtx) => {
 					const coreRaw = rawOf(rawCoreCtx);
 					for (const [id, feature] of cores) {
-						const reason = checkRequirements(coreRaw, featureRequirements(feature));
+						const reason = checkRequirements(coreRaw, featureRequirements(feature), feature.capabilities);
 						if (reason !== void 0) {
 							status?.update(id, {
 								phase: "disabled",
@@ -550,7 +607,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "官方 Side chat 插件已启用，但尚未激活",
 			"installGuideEnableTitle": "启用官方 Side chat 插件",
 			"installGuideUpdateTitle": "更新官方 Side chat 插件",
-			"installGuideActivateTitle": "激活官方 Side chat 插件"
+			"installGuideActivateTitle": "激活官方 Side chat 插件",
+			"activityWaiting": "需要处理",
+			"activityRunning": "运行中",
+			"activityFailed": "回复失败，尚未查看",
+			"activityUnread": "有未读回复",
+			"activityTabFailed": "回复失败，尚未查看",
+			"activityTabUnread": "有新回复，尚未查看",
+			"sidechatFallbackTitle": "侧边对话",
+			"activityApproval": "等待审批",
+			"activityPlanReview": "计划待审",
+			"activityAnswer": "等待回答"
 		};
 		var notices$7 = {
 			"unavailable": "当前 DSH 版本不支持部分侧聊增强功能，已跳过不兼容的功能。",
@@ -559,7 +626,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "正在将侧聊增强更新到 {version}…",
 			"dshUpdateComplete": "已更新到 {version}。如未自动生效，请重启 DSH。",
 			"dshUpdateFailed": "无法将侧聊增强更新到 {version}。可重试，或到 Plugins 手动更新。",
-			"dismiss": "关闭"
+			"dismiss": "关闭",
+			"dshVersionDetail": "当前 DSH：{current} · 支持范围：{supported} · 验证基线：{baseline}",
+			"dshUpdateAvailable": "有可用更新：{version}",
+			"featureAutoTitle": "自动标题",
+			"featureInstallGuide": "插件安装引导",
+			"featureShortcut": "快捷键迁移",
+			"featureClosedHistory": "已关闭侧聊菜单",
+			"featureActivity": "会话活动指示器",
+			"featureNotices": "通知",
+			"phasePending": "等待依赖",
+			"phaseDisabled": "已停用",
+			"phaseFallback": "降级运行"
 		};
 		//#endregion
 		//#region locale/en.json
@@ -628,7 +706,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "The official Side chat plugin is enabled but not active yet",
 			"installGuideEnableTitle": "Enable the official Side chat plugin",
 			"installGuideUpdateTitle": "Update the official Side chat plugin",
-			"installGuideActivateTitle": "Activate the official Side chat plugin"
+			"installGuideActivateTitle": "Activate the official Side chat plugin",
+			"activityWaiting": "Needs input",
+			"activityRunning": "Running",
+			"activityFailed": "Reply failed, unread",
+			"activityUnread": "Unread reply",
+			"activityTabFailed": "Reply failed, unread",
+			"activityTabUnread": "New reply, unread",
+			"sidechatFallbackTitle": "Side conversation",
+			"activityApproval": "Awaiting approval",
+			"activityPlanReview": "Plan review",
+			"activityAnswer": "Waiting for answer"
 		};
 		var notices$6 = {
 			"unavailable": "Some side-chat enhancements are unavailable in this DSH version.",
@@ -637,7 +725,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Updating Side chat enhancements to {version}…",
 			"dshUpdateComplete": "Updated to {version}. Restart DSH if it does not reload.",
 			"dshUpdateFailed": "Could not update Side chat enhancements to {version}. Retry, or update from Plugins.",
-			"dismiss": "Dismiss"
+			"dismiss": "Dismiss",
+			"dshVersionDetail": "Running DSH: {current} · Supported: {supported} · Validated baseline: {baseline}",
+			"dshUpdateAvailable": "Update available: {version}",
+			"featureAutoTitle": "Automatic titles",
+			"featureInstallGuide": "Plugin install guide",
+			"featureShortcut": "Shortcut migration",
+			"featureClosedHistory": "Closed side-chat history",
+			"featureActivity": "Session activity indicators",
+			"featureNotices": "Notices",
+			"phasePending": "Waiting for dependencies",
+			"phaseDisabled": "Disabled",
+			"phaseFallback": "Running in fallback mode"
 		};
 		//#endregion
 		//#region locale/ja.json
@@ -706,7 +805,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "公式 Side chat プラグインは有効ですが、まだアクティブではありません",
 			"installGuideEnableTitle": "公式 Side chat プラグインを有効化",
 			"installGuideUpdateTitle": "公式 Side chat プラグインを更新",
-			"installGuideActivateTitle": "公式 Side chat プラグインをアクティブ化"
+			"installGuideActivateTitle": "公式 Side chat プラグインをアクティブ化",
+			"activityWaiting": "要対応",
+			"activityRunning": "実行中",
+			"activityFailed": "返信に失敗（未読）",
+			"activityUnread": "未読の返信あり",
+			"activityTabFailed": "返信に失敗しました（未読）",
+			"activityTabUnread": "新しい返信があります（未読）",
+			"sidechatFallbackTitle": "サイド会話",
+			"activityApproval": "承認待ち",
+			"activityPlanReview": "計画レビュー待ち",
+			"activityAnswer": "回答待ち"
 		};
 		var notices$5 = {
 			"unavailable": "この DSH バージョンでは一部のサイド会話拡張機能を利用できません。",
@@ -715,7 +824,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "サイド会話拡張を {version} に更新しています…",
 			"dshUpdateComplete": "{version} に更新しました。自動で反映されない場合は DSH を再起動してください。",
 			"dshUpdateFailed": "サイド会話拡張を {version} に更新できませんでした。再試行するか、Plugins から更新してください。",
-			"dismiss": "閉じる"
+			"dismiss": "閉じる",
+			"dshVersionDetail": "実行中の DSH：{current} · 対応範囲：{supported} · 検証済みベースライン：{baseline}",
+			"dshUpdateAvailable": "利用可能な更新：{version}",
+			"featureAutoTitle": "自動タイトル",
+			"featureInstallGuide": "プラグインインストールガイド",
+			"featureShortcut": "ショートカットの移行",
+			"featureClosedHistory": "閉じたサイド会話の履歴",
+			"featureActivity": "セッションのアクティビティ表示",
+			"featureNotices": "通知",
+			"phasePending": "依存関係を待機中",
+			"phaseDisabled": "無効",
+			"phaseFallback": "フォールバックで実行中"
 		};
 		//#endregion
 		//#region locale/es.json
@@ -784,7 +904,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "El plugin oficial de conversaciones laterales está habilitado pero aún no está activo",
 			"installGuideEnableTitle": "Habilitar el plugin oficial de conversaciones laterales",
 			"installGuideUpdateTitle": "Actualizar el plugin oficial de conversaciones laterales",
-			"installGuideActivateTitle": "Activar el plugin oficial de conversaciones laterales"
+			"installGuideActivateTitle": "Activar el plugin oficial de conversaciones laterales",
+			"activityWaiting": "Requiere atención",
+			"activityRunning": "En ejecución",
+			"activityFailed": "La respuesta falló; sin leer",
+			"activityUnread": "Respuesta sin leer",
+			"activityTabFailed": "La respuesta falló; sin leer",
+			"activityTabUnread": "Respuesta nueva; sin leer",
+			"sidechatFallbackTitle": "Conversación lateral",
+			"activityApproval": "Esperando aprobación",
+			"activityPlanReview": "Plan pendiente de revisión",
+			"activityAnswer": "Esperando respuesta"
 		};
 		var notices$4 = {
 			"unavailable": "Algunas mejoras de las conversaciones laterales no están disponibles en esta versión de DSH.",
@@ -793,7 +923,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Actualizando las mejoras de conversaciones laterales a {version}…",
 			"dshUpdateComplete": "Actualizado a {version}. Reinicia DSH si no se recarga.",
 			"dshUpdateFailed": "No se pudieron actualizar las mejoras de conversaciones laterales a {version}. Reintenta o actualiza desde Plugins.",
-			"dismiss": "Cerrar"
+			"dismiss": "Cerrar",
+			"dshVersionDetail": "DSH en ejecución: {current} · Compatible: {supported} · Base validada: {baseline}",
+			"dshUpdateAvailable": "Actualización disponible: {version}",
+			"featureAutoTitle": "Títulos automáticos",
+			"featureInstallGuide": "Guía de instalación de plugins",
+			"featureShortcut": "Migración de atajos",
+			"featureClosedHistory": "Historial de chats laterales cerrados",
+			"featureActivity": "Indicadores de actividad de sesiones",
+			"featureNotices": "Avisos",
+			"phasePending": "Esperando dependencias",
+			"phaseDisabled": "Desactivado",
+			"phaseFallback": "Ejecución en modo alternativo"
 		};
 		//#endregion
 		//#region locale/fr.json
@@ -862,7 +1003,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "Le plugin officiel des conversations latérales est activé mais pas encore actif",
 			"installGuideEnableTitle": "Activer le plugin officiel des conversations latérales",
 			"installGuideUpdateTitle": "Mettre à jour le plugin officiel des conversations latérales",
-			"installGuideActivateTitle": "Réactiver le plugin officiel des conversations latérales"
+			"installGuideActivateTitle": "Réactiver le plugin officiel des conversations latérales",
+			"activityWaiting": "Action requise",
+			"activityRunning": "En cours",
+			"activityFailed": "La réponse a échoué ; non lue",
+			"activityUnread": "Réponse non lue",
+			"activityTabFailed": "Échec de la réponse ; non lue",
+			"activityTabUnread": "Nouvelle réponse ; non lue",
+			"sidechatFallbackTitle": "Conversation latérale",
+			"activityApproval": "En attente d'approbation",
+			"activityPlanReview": "Plan en attente d'examen",
+			"activityAnswer": "En attente de réponse"
 		};
 		var notices$3 = {
 			"unavailable": "Certaines améliorations des conversations latérales ne sont pas disponibles dans cette version de DSH.",
@@ -871,7 +1022,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Mise à jour des améliorations des conversations latérales vers {version}…",
 			"dshUpdateComplete": "Mis à jour vers {version}. Redémarrez DSH si le rechargement ne se fait pas.",
 			"dshUpdateFailed": "Impossible de mettre à jour les améliorations des conversations latérales vers {version}. Réessayez ou mettez-les à jour depuis Plugins.",
-			"dismiss": "Fermer"
+			"dismiss": "Fermer",
+			"dshVersionDetail": "DSH en cours : {current} · Pris en charge : {supported} · Référence validée : {baseline}",
+			"dshUpdateAvailable": "Mise à jour disponible : {version}",
+			"featureAutoTitle": "Titres automatiques",
+			"featureInstallGuide": "Guide d'installation des plugins",
+			"featureShortcut": "Migration des raccourcis",
+			"featureClosedHistory": "Historique des conversations latérales fermées",
+			"featureActivity": "Indicateurs d'activité des sessions",
+			"featureNotices": "Notifications",
+			"phasePending": "En attente des dépendances",
+			"phaseDisabled": "Désactivé",
+			"phaseFallback": "Exécution en mode de secours"
 		};
 		//#endregion
 		//#region locale/de.json
@@ -940,7 +1102,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "Das offizielle Seitengespräche-Plugin ist aktiviert, aber noch nicht aktiv",
 			"installGuideEnableTitle": "Offizielles Seitengespräche-Plugin aktivieren",
 			"installGuideUpdateTitle": "Offizielles Seitengespräche-Plugin aktualisieren",
-			"installGuideActivateTitle": "Offizielles Seitengespräche-Plugin erneut aktivieren"
+			"installGuideActivateTitle": "Offizielles Seitengespräche-Plugin erneut aktivieren",
+			"activityWaiting": "Aktion erforderlich",
+			"activityRunning": "Läuft",
+			"activityFailed": "Antwort fehlgeschlagen; ungelesen",
+			"activityUnread": "Ungelesene Antwort",
+			"activityTabFailed": "Antwort fehlgeschlagen; ungelesen",
+			"activityTabUnread": "Neue Antwort; ungelesen",
+			"sidechatFallbackTitle": "Seitengespräch",
+			"activityApproval": "Wartet auf Genehmigung",
+			"activityPlanReview": "Plan wartet auf Überprüfung",
+			"activityAnswer": "Wartet auf Antwort"
 		};
 		var notices$2 = {
 			"unavailable": "Einige Seitenchat-Erweiterungen sind in dieser DSH-Version nicht verfügbar.",
@@ -949,7 +1121,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Seitenchat-Erweiterungen werden auf {version} aktualisiert…",
 			"dshUpdateComplete": "Auf {version} aktualisiert. Starte DSH neu, falls es nicht automatisch neu lädt.",
 			"dshUpdateFailed": "Die Seitenchat-Erweiterungen konnten nicht auf {version} aktualisiert werden. Versuche es erneut oder aktualisiere über Plugins.",
-			"dismiss": "Schließen"
+			"dismiss": "Schließen",
+			"dshVersionDetail": "Ausgeführtes DSH: {current} · Unterstützt: {supported} · Geprüfte Basis: {baseline}",
+			"dshUpdateAvailable": "Verfügbares Update: {version}",
+			"featureAutoTitle": "Automatische Titel",
+			"featureInstallGuide": "Plugin-Installationshilfe",
+			"featureShortcut": "Tastenkürzel-Migration",
+			"featureClosedHistory": "Verlauf geschlossener Seitengespräche",
+			"featureActivity": "Sitzungsaktivitätsanzeigen",
+			"featureNotices": "Hinweise",
+			"phasePending": "Wartet auf Abhängigkeiten",
+			"phaseDisabled": "Deaktiviert",
+			"phaseFallback": "Eingeschränkter Modus"
 		};
 		//#endregion
 		//#region locale/ru.json
@@ -1018,7 +1201,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "Официальный плагин боковых разговоров включён, но ещё не активен",
 			"installGuideEnableTitle": "Включить официальный плагин боковых разговоров",
 			"installGuideUpdateTitle": "Обновить официальный плагин боковых разговоров",
-			"installGuideActivateTitle": "Активировать официальный плагин боковых разговоров"
+			"installGuideActivateTitle": "Активировать официальный плагин боковых разговоров",
+			"activityWaiting": "Требуется внимание",
+			"activityRunning": "Выполняется",
+			"activityFailed": "Ответ не удался, не прочитан",
+			"activityUnread": "Непрочитанный ответ",
+			"activityTabFailed": "Ошибка ответа; не прочитано",
+			"activityTabUnread": "Новый ответ; не прочитано",
+			"sidechatFallbackTitle": "Боковой разговор",
+			"activityApproval": "Ожидает одобрения",
+			"activityPlanReview": "План ждёт проверки",
+			"activityAnswer": "Ожидает ответа"
 		};
 		var notices$1 = {
 			"unavailable": "Некоторые улучшения боковых разговоров недоступны в этой версии DSH.",
@@ -1027,7 +1220,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Обновление улучшений боковых разговоров до версии {version}…",
 			"dshUpdateComplete": "Обновлено до версии {version}. Перезапустите DSH, если обновление не применилось автоматически.",
 			"dshUpdateFailed": "Не удалось обновить улучшения боковых разговоров до версии {version}. Повторите попытку или обновитесь через Plugins.",
-			"dismiss": "Закрыть"
+			"dismiss": "Закрыть",
+			"dshVersionDetail": "Запущен DSH: {current} · Поддерживается: {supported} · Проверенная версия: {baseline}",
+			"dshUpdateAvailable": "Доступно обновление: {version}",
+			"featureAutoTitle": "Автоматические заголовки",
+			"featureInstallGuide": "Мастер установки плагина",
+			"featureShortcut": "Миграция горячих клавиш",
+			"featureClosedHistory": "История закрытых боковых диалогов",
+			"featureActivity": "Индикаторы активности сессий",
+			"featureNotices": "Уведомления",
+			"phasePending": "Ожидание зависимостей",
+			"phaseDisabled": "Отключено",
+			"phaseFallback": "Работа в резервном режиме"
 		};
 		//#endregion
 		//#region locale/pt.json
@@ -1096,7 +1300,17 @@ window.__ModuleLoader__.load({
 			"installPromptPending": "O plugin oficial de conversas laterais está ativado, mas ainda não está ativo",
 			"installGuideEnableTitle": "Ativar o plugin oficial de conversas laterais",
 			"installGuideUpdateTitle": "Atualizar o plugin oficial de conversas laterais",
-			"installGuideActivateTitle": "Ativar o plugin oficial de conversas laterais"
+			"installGuideActivateTitle": "Ativar o plugin oficial de conversas laterais",
+			"activityWaiting": "Precisa de atenção",
+			"activityRunning": "Em execução",
+			"activityFailed": "Resposta falhou; não lida",
+			"activityUnread": "Resposta não lida",
+			"activityTabFailed": "Resposta falhou; não lida",
+			"activityTabUnread": "Nova resposta; não lida",
+			"sidechatFallbackTitle": "Conversa lateral",
+			"activityApproval": "Aguardando aprovação",
+			"activityPlanReview": "Plano aguardando revisão",
+			"activityAnswer": "Aguardando resposta"
 		};
 		var notices = {
 			"unavailable": "Algumas melhorias das conversas laterais não estão disponíveis nesta versão do DSH.",
@@ -1105,7 +1319,18 @@ window.__ModuleLoader__.load({
 			"dshUpdateBusy": "Atualizando as melhorias de conversas laterais para {version}…",
 			"dshUpdateComplete": "Atualizado para {version}. Reinicie o DSH se não recarregar.",
 			"dshUpdateFailed": "Não foi possível atualizar as melhorias de conversas laterais para {version}. Tente novamente ou atualize em Plugins.",
-			"dismiss": "Fechar"
+			"dismiss": "Fechar",
+			"dshVersionDetail": "DSH em execução: {current} · Compatível: {supported} · Base validada: {baseline}",
+			"dshUpdateAvailable": "Atualização disponível: {version}",
+			"featureAutoTitle": "Títulos automáticos",
+			"featureInstallGuide": "Guia de instalação de plugins",
+			"featureShortcut": "Migração de atalhos",
+			"featureClosedHistory": "Histórico de conversas laterais fechadas",
+			"featureActivity": "Indicadores de atividade das sessões",
+			"featureNotices": "Avisos",
+			"phasePending": "Aguardando dependências",
+			"phaseDisabled": "Desativado",
+			"phaseFallback": "Executando em modo alternativo"
 		};
 		//#endregion
 		//#region src/client/locales.ts
@@ -2974,6 +3199,214 @@ window.__ModuleLoader__.load({
 			}
 		}
 		//#endregion
+		//#region src/client/sidechat/activity-model.ts
+		/** Interactive request kinds DSH presents as attention-needed on a Session row. */
+		const SIDECHAT_WAITING_KINDS = /* @__PURE__ */ new Set([
+			"approval",
+			"plan-review",
+			"question"
+		]);
+		const EMPTY_ACTIVITY_SNAPSHOT = {
+			sessionStates: /* @__PURE__ */ new Map(),
+			rows: /* @__PURE__ */ new Map(),
+			addTab: /* @__PURE__ */ new Map(),
+			visible: /* @__PURE__ */ new Set()
+		};
+		const ACTIVITY_RANK = {
+			idle: 0,
+			done: 1,
+			error: 2,
+			ongoing: 3,
+			warning: 4
+		};
+		const DOT_RANK = {
+			idle: 0,
+			done: 1,
+			error: 2,
+			ongoing: 3
+		};
+		const WAITING_RANK = {
+			question: 1,
+			"plan-review": 2,
+			approval: 3
+		};
+		const SIDECHAT_ADDRESS$1 = "dsh-resource://sidechat/session/";
+		/**
+		* Stable key for one sidebar tab selection.
+		* @param sessionId - owning On-screen Session.
+		* @param tabId - tab identity within that Session.
+		* @returns a map key.
+		*/
+		function activityTabKey(sessionId, tabId) {
+			return `${sessionId}\u0000${tabId}`;
+		}
+		/**
+		* Extract the child Session identity from a side-chat resource address.
+		* @param contentId - sidebar tab resource address.
+		* @returns the child Session id, or undefined for a foreign/malformed address.
+		*/
+		function activitySideChatId(contentId) {
+			if (!contentId.startsWith(SIDECHAT_ADDRESS$1)) return void 0;
+			const encoded = contentId.slice(32);
+			if (encoded === "" || /[/?#]/u.test(encoded)) return void 0;
+			try {
+				return decodeURIComponent(encoded);
+			} catch {
+				return;
+			}
+		}
+		/** Resolve the pending-interaction kind this UI presents as attention-needed. */
+		function activityWaitingKindOf(status) {
+			const kind = status?.pendingInteraction?.kind;
+			return typeof kind === "string" && SIDECHAT_WAITING_KINDS.has(kind) ? kind : void 0;
+		}
+		function pickWaitingKind(current, candidate) {
+			if (candidate === void 0) return current;
+			if (current === void 0) return candidate;
+			return WAITING_RANK[candidate] > WAITING_RANK[current] ? candidate : current;
+		}
+		function dotStateOf(status, fallbackRunning, hideUnread) {
+			if (activityWaitingKindOf(status) !== void 0) return "idle";
+			if ((status?.running ?? fallbackRunning) === true) return "ongoing";
+			if (status?.completionUnread === true && !hideUnread) return status.completionFailed === true ? "error" : "done";
+			return "idle";
+		}
+		/** Combine dot states with loading higher priority than either unread dot. */
+		function combineActivityDotStates(states) {
+			let result = "idle";
+			for (const state of states) if (DOT_RANK[state] > DOT_RANK[result]) result = state;
+			return result;
+		}
+		/**
+		* Resolve one Session's displayed state with the same precedence as the
+		* official workspace row: interaction, live activity, failure, unread success.
+		* @param status - official Session status, when the service has an entry.
+		* @param fallbackRunning - Session-list running flag used before status arrives.
+		* @param hideUnread - suppress a reminder for a message already visible to the user.
+		* @returns the state that should be rendered.
+		*/
+		function activityStateOf(status, fallbackRunning, hideUnread = false) {
+			if (activityWaitingKindOf(status) !== void 0) return "warning";
+			return dotStateOf(status, fallbackRunning, hideUnread);
+		}
+		/**
+		* Combine several displayed states using the official row precedence.
+		* @param states - states of a Session's side chats.
+		* @returns the highest-precedence state, or idle when there are none.
+		*/
+		function combineActivityStates(states) {
+			let result = "idle";
+			for (const state of states) if (ACTIVITY_RANK[state] > ACTIVITY_RANK[result]) result = state;
+			return result;
+		}
+		/**
+		* Identify side chats selected in a visible right-sidebar tab of the on-screen Session.
+		* @param openTabs - right-sidebar tab inventory.
+		* @param visibleTabs - keys of tabs selected in a visible pane.
+		* @param mountedSessionId - Session currently shown in the main column.
+		* @returns the visible side-chat Session ids.
+		*/
+		function visibleActivitySideChats(openTabs, visibleTabs, mountedSessionId) {
+			const visible = /* @__PURE__ */ new Set();
+			if (mountedSessionId === void 0) return visible;
+			for (const tab of openTabs) {
+				if (tab.kind !== "sidechat" || tab.sessionId !== mountedSessionId) continue;
+				if (!visibleTabs.has(activityTabKey(tab.sessionId, tab.tabId))) continue;
+				const child = activitySideChatId(tab.contentId);
+				if (child !== void 0) visible.add(child);
+			}
+			return visible;
+		}
+		/**
+		* Build all indicator maps from one set of service snapshots.
+		* @param input - Session, reading, archive, open-tab and visibility snapshots.
+		* @returns the aggregated state used by all three surfaces.
+		*/
+		function buildActivitySnapshot(input) {
+			const archived = new Set(input.archived);
+			const suppressed = input.suppressedUnread ?? /* @__PURE__ */ new Set();
+			const openSideChats = /* @__PURE__ */ new Set();
+			for (const tab of input.openTabs) {
+				if (tab.kind !== "sidechat") continue;
+				const child = activitySideChatId(tab.contentId);
+				if (child !== void 0) openSideChats.add(child);
+			}
+			const visible = visibleActivitySideChats(input.openTabs, input.visibleTabs, input.mountedSessionId);
+			const hiddenUnread = (id) => {
+				const status = input.statuses.get(id);
+				return suppressed.has(id) && status?.completionUnread === true && status.running !== true;
+			};
+			const effectiveStatuses = /* @__PURE__ */ new Map();
+			for (const id of /* @__PURE__ */ new Set([...input.statuses.keys(), ...Object.keys(input.sessions.byId)])) {
+				const status = input.statuses.get(id);
+				effectiveStatuses.set(id, hiddenUnread(id) ? {
+					...status,
+					completionUnread: false,
+					completionFailed: false
+				} : status);
+			}
+			const sessionIds = /* @__PURE__ */ new Set([
+				...Object.keys(input.sessions.byId),
+				...input.statuses.keys(),
+				...Object.keys(input.sessions.projectionsBySession)
+			]);
+			const sessionStates = /* @__PURE__ */ new Map();
+			for (const id of sessionIds) sessionStates.set(id, activityStateOf(effectiveStatuses.get(id), input.sessions.byId[id]?.running === true, visible.has(id)));
+			const rows = /* @__PURE__ */ new Map();
+			const addTab = /* @__PURE__ */ new Map();
+			for (const id of sessionIds) {
+				const status = effectiveStatuses.get(id);
+				const own = sessionStates.get(id) ?? "idle";
+				const ownDot = dotStateOf(status, input.sessions.byId[id]?.running === true, false);
+				let hint = activityWaitingKindOf(status);
+				const ids = input.sessions.projectionsBySession[id]?.values?.sideConversations ?? [];
+				const all = [];
+				const childDots = [];
+				const closed = [];
+				for (const child of ids) {
+					if (archived.has(child)) continue;
+					const childStatus = effectiveStatuses.get(child);
+					const childRunning = input.sessions.byId[child]?.running === true;
+					const state = sessionStates.get(child) ?? activityStateOf(childStatus, childRunning, visible.has(child));
+					all.push(state);
+					childDots.push(dotStateOf(childStatus, childRunning, visible.has(child)));
+					hint = pickWaitingKind(hint, activityWaitingKindOf(childStatus));
+					if (!openSideChats.has(child)) closed.push(state);
+				}
+				if (own !== "idle" || ids.length > 0) rows.set(id, {
+					own,
+					sidechats: combineActivityStates(all),
+					dot: combineActivityDotStates([ownDot, ...childDots]),
+					hint
+				});
+				if (ids.length > 0) addTab.set(id, combineActivityStates(closed));
+			}
+			return {
+				sessionStates,
+				rows,
+				addTab,
+				visible
+			};
+		}
+		/** Whether two activity snapshots would render identically. */
+		function sameActivitySnapshot(left, right) {
+			if (left === right) return true;
+			if (left.visible.size !== right.visible.size) return false;
+			for (const id of left.visible) if (!right.visible.has(id)) return false;
+			if (!sameMap(left.sessionStates, right.sessionStates)) return false;
+			if (left.rows.size !== right.rows.size) return false;
+			for (const [id, row] of left.rows) {
+				const other = right.rows.get(id);
+				if (other === void 0 || other.own !== row.own || other.sidechats !== row.sidechats || other.dot !== row.dot || other.hint !== row.hint) return false;
+			}
+			return sameMap(left.addTab, right.addTab);
+		}
+		function sameMap(left, right) {
+			if (left.size !== right.size) return false;
+			for (const [key, value] of left) if (right.get(key) !== value) return false;
+			return true;
+		}
+		//#endregion
 		//#region src/client/sidechat/rename.ts
 		/**
 		* Rename one side conversation through the official `session/rename` Remote.
@@ -3005,12 +3438,6 @@ window.__ModuleLoader__.load({
 		*/
 		/** Address prefix used by the official sidechat resource provider. */
 		const SIDECHAT_ADDRESS = "dsh-resource://sidechat/session/";
-		/** Interactions the sidebar rows and tab titles surface as a warning dot. */
-		const WAITING_KINDS = /* @__PURE__ */ new Set([
-			"approval",
-			"plan-review",
-			"question"
-		]);
 		/**
 		* Canonical resource address for one side-conversation child.
 		* @param childId - sidechat Session identity.
@@ -3059,11 +3486,14 @@ window.__ModuleLoader__.load({
 		* Resolve the leading icon state used by a sidechat tab title, for a menu row.
 		* @param status - the Session's live status, when loaded.
 		* @param running - the Session list's running flag, as a fallback.
-		* @returns warning for a pending interaction, ongoing while running, else idle.
+		* @returns warning for a pending interaction, ongoing while running, done/error
+		* for an unread completion, else idle.
 		*/
 		function sideChatIconState(status, running) {
-			if (status?.pendingInteraction !== void 0 && WAITING_KINDS.has(status.pendingInteraction.kind)) return "warning";
-			return status?.running ?? running ? "ongoing" : "idle";
+			if (status?.pendingInteraction !== void 0 && SIDECHAT_WAITING_KINDS.has(status.pendingInteraction.kind)) return "warning";
+			if (status?.running ?? running) return "ongoing";
+			if (status?.completionUnread === true) return status.completionFailed === true ? "error" : "done";
+			return "idle";
 		}
 		function SideChatGlyph({ state }) {
 			return state === "idle" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconQueueOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, { state });
@@ -3459,6 +3889,459 @@ window.__ModuleLoader__.load({
 			}, ClosedHistoryMenuOverlay)), "side-chat: closed sidechat plus menu overlay");
 		}
 		//#endregion
+		//#region \0dsh-css-module:src/client/sidechat/activity.module.css.mjs
+		var activity_module_css_default = {
+			"leadingMark": "e60zPW_leadingMark",
+			"rowHint": "e60zPW_rowHint",
+			"sidechat-activity-spin": "e60zPW_sidechat-activity-spin",
+			"sidechat-row-spin": "e60zPW_sidechat-row-spin",
+			"titleIcon": "e60zPW_titleIcon",
+			"visuallyHidden": "e60zPW_visuallyHidden"
+		};
+		//#endregion
+		//#region src/client/sidechat/activity.ts
+		/** Locale keys for the aggregate marks on a Session row and the add-tab trigger. */
+		const ACTIVITY_LABEL_KEYS = {
+			warning: "activityWaiting",
+			ongoing: "activityRunning",
+			error: "activityFailed",
+			done: "activityUnread"
+		};
+		/** Locale keys for the single leading dot of a left-sidebar Session row. */
+		const ACTIVITY_ROW_LABEL_KEYS = {
+			ongoing: "activityRunning",
+			error: "activityFailed",
+			done: "activityUnread"
+		};
+		/** Locale keys for the compact attention hint to the right of a row title. */
+		const ACTIVITY_HINT_KEYS = {
+			approval: "activityApproval",
+			"plan-review": "activityPlanReview",
+			question: "activityAnswer"
+		};
+		/** Locale keys for the title of one side-chat tab. */
+		const ACTIVITY_TAB_LABEL_KEYS = {
+			warning: "activityWaiting",
+			ongoing: "activityRunning",
+			error: "activityTabFailed",
+			done: "activityTabUnread"
+		};
+		/** Observable snapshot source consumed by the row and tab-title React entries. */
+		var SidechatActivityStore = class {
+			snapshot = EMPTY_ACTIVITY_SNAPSHOT;
+			listeners = /* @__PURE__ */ new Set();
+			getSnapshot = () => this.snapshot;
+			subscribe = (listener) => {
+				this.listeners.add(listener);
+				return () => {
+					this.listeners.delete(listener);
+				};
+			};
+			/** Replace the snapshot only when the rendered facts changed. */
+			setSnapshot(next) {
+				if (sameActivitySnapshot(this.snapshot, next)) return;
+				this.snapshot = next;
+				for (const listener of [...this.listeners]) listener();
+			}
+		};
+		const HINT_ATTRIBUTE = "data-sidechat-row-hint";
+		const OVERRIDE_ATTRIBUTE = "data-sidechat-row-override";
+		const MAX_MARK_ATTEMPTS = 5;
+		/**
+		* Install the shared status store and return it for slot entries.
+		* @param ctx - Client root with the DSH status and right-sidebar services.
+		* @param t - translator for the bundle's UI dictionary.
+		* @returns the store used by the row, tab-title and add-tab indicators.
+		*/
+		function installSidechatActivity(ctx, t) {
+			const store = new SidechatActivityStore();
+			const services = ctx;
+			ctx.effect(() => {
+				const sessions = services.sessions?.list;
+				const workspaces = services.workspaces?.list;
+				const sidebar = services.sidebarRight;
+				const statusService = services.uiSession?.sessionStatus;
+				if (sessions === void 0 || workspaces === void 0 || sidebar === void 0 || statusService === void 0 || typeof document === "undefined") return () => {};
+				let active = true;
+				let scheduled = false;
+				let timer;
+				let retryTimer;
+				const marking = /* @__PURE__ */ new Set();
+				const markFailures = /* @__PURE__ */ new Map();
+				const suppressedUnread = /* @__PURE__ */ new Set();
+				let baselineCaptured = false;
+				const originalDescriptions = /* @__PURE__ */ new WeakMap();
+				const leadingOriginals = /* @__PURE__ */ new WeakMap();
+				const syncAddTabMarkers = (snapshot) => {
+					for (const control of document.querySelectorAll("[data-dockkit-add-tab]")) {
+						const source = control.closest("[data-sidebar-right-session]")?.getAttribute("data-sidebar-right-session");
+						const state = source === null || source === void 0 ? "idle" : snapshot.addTab.get(source) ?? "idle";
+						if (state === "idle") {
+							control.removeAttribute("data-sidechat-activity");
+							const original = originalDescriptions.get(control);
+							if (original !== void 0) {
+								if (original === null) control.removeAttribute("aria-description");
+								else control.setAttribute("aria-description", original);
+								originalDescriptions.delete(control);
+							}
+							continue;
+						}
+						control.setAttribute("data-sidechat-activity", state);
+						if (!originalDescriptions.has(control)) originalDescriptions.set(control, control.getAttribute("aria-description"));
+						control.setAttribute("aria-description", t(ACTIVITY_LABEL_KEYS[state]));
+					}
+				};
+				const restoreLeading = (span) => {
+					const original = leadingOriginals.get(span);
+					if (original === void 0) return;
+					for (const [name, value] of [
+						["role", original.role],
+						["aria-label", original.ariaLabel],
+						["title", original.title]
+					]) if (value === null) span.removeAttribute(name);
+					else span.setAttribute(name, value);
+					span.removeAttribute(OVERRIDE_ATTRIBUTE);
+					leadingOriginals.delete(span);
+				};
+				const applyLeading = (row, state, archived) => {
+					const leading = row.firstElementChild;
+					if (!(leading instanceof HTMLElement)) return;
+					if (!(!archived && state !== void 0 && state.own !== "idle" && state.own !== state.dot)) {
+						restoreLeading(leading);
+						return;
+					}
+					if (!leadingOriginals.has(leading)) leadingOriginals.set(leading, {
+						role: leading.getAttribute("role"),
+						ariaLabel: leading.getAttribute("aria-label"),
+						title: leading.getAttribute("title")
+					});
+					leading.setAttribute(OVERRIDE_ATTRIBUTE, state.dot);
+					if (state.dot === "idle") {
+						leading.removeAttribute("role");
+						leading.removeAttribute("aria-label");
+						leading.removeAttribute("title");
+					} else {
+						const label = t(ACTIVITY_ROW_LABEL_KEYS[state.dot]);
+						leading.setAttribute("role", "img");
+						leading.setAttribute("aria-label", label);
+						leading.setAttribute("title", label);
+					}
+				};
+				const syncRowIndicators = (snapshot, archived) => {
+					for (const row of document.querySelectorAll("[data-row-key^=\"session:\"]")) {
+						const id = (row.getAttribute("data-row-key") ?? "").slice(8);
+						const state = snapshot.rows.get(id);
+						const rowArchived = archived.has(id);
+						applyLeading(row, state, rowArchived);
+						let hint;
+						for (const child of Array.from(row.children)) if (child instanceof HTMLElement && child.hasAttribute(HINT_ATTRIBUTE)) {
+							hint = child;
+							break;
+						}
+						const kind = rowArchived ? void 0 : state?.hint;
+						if (kind === void 0) {
+							hint?.remove();
+							continue;
+						}
+						if (hint === void 0) {
+							const title = row.firstElementChild?.nextElementSibling;
+							if (!(title instanceof HTMLElement)) continue;
+							hint = row.ownerDocument.createElement("span");
+							hint.className = activity_module_css_default.rowHint;
+							hint.setAttribute(HINT_ATTRIBUTE, "");
+							row.insertBefore(hint, title.nextSibling);
+						}
+						const text = t(ACTIVITY_HINT_KEYS[kind]);
+						if (hint.textContent !== text) hint.textContent = text;
+						hint.setAttribute("data-sidechat-waiting", kind);
+						hint.setAttribute("title", text);
+					}
+				};
+				const scheduleRetry = (failures) => {
+					if (retryTimer !== void 0) return;
+					const delay = Math.min(250 * 2 ** Math.max(0, failures - 1), 8e3);
+					retryTimer = setTimeout(() => {
+						retryTimer = void 0;
+						if (active) schedule();
+					}, delay);
+				};
+				const acknowledgeVisible = (snapshot) => {
+					const mark = statusService.mark;
+					if (mark === void 0) return;
+					const statuses = statusService.getSnapshot();
+					for (const [id] of markFailures) if (!snapshot.visible.has(id) || statuses.get(id)?.completionUnread !== true) markFailures.delete(id);
+					if (snapshot.visible.size === 0) return;
+					for (const id of snapshot.visible) {
+						if (statuses.get(id)?.completionUnread !== true || marking.has(id)) continue;
+						marking.add(id);
+						Promise.resolve().then(() => mark.call(statusService, id, false)).then(() => {
+							markFailures.delete(id);
+						}).catch((error) => {
+							if (!active) return;
+							const failures = (markFailures.get(id) ?? 0) + 1;
+							markFailures.set(id, failures);
+							if (failures === 1 || failures === MAX_MARK_ATTEMPTS) ctx.logger.warn(`dsh-sidechat-enhancements: sidechat read acknowledgement failed: ${String(error)}`);
+							if (failures < MAX_MARK_ATTEMPTS) scheduleRetry(failures);
+						}).finally(() => {
+							marking.delete(id);
+						});
+					}
+				};
+				const sync = () => {
+					if (!active) return;
+					const sessionsSnapshot = sessions.getSnapshot();
+					const archived = workspaces.getSnapshot().archivedSessionIds;
+					const statuses = statusService.getSnapshot();
+					const openTabs = sidebar.openTabs?.getSnapshot() ?? [];
+					const mounted = sidebar.mounted?.getSnapshot();
+					const visibleTabs = visibleActivityTabKeys(openTabs, mounted, mounted !== void 0 && sidebar.isExpanded?.() === true ? sidebar.active?.() : void 0);
+					const ready = statusService.readingReady?.getSnapshot() ?? true;
+					for (const id of [...suppressedUnread]) {
+						const status = statuses.get(id);
+						if (status === void 0 || status.completionUnread !== true || status.running === true) suppressedUnread.delete(id);
+					}
+					const listReady = sessionsSnapshot.phase === void 0 || sessionsSnapshot.phase === "ready";
+					if (!baselineCaptured && ready && listReady) {
+						baselineCaptured = true;
+						const children = /* @__PURE__ */ new Set();
+						for (const [id, row] of Object.entries(sessionsSnapshot.byId)) if (row?.origin === "side") children.add(id);
+						for (const projection of Object.values(sessionsSnapshot.projectionsBySession)) for (const child of projection?.values?.sideConversations ?? []) children.add(child);
+						for (const child of children) {
+							const status = statuses.get(child);
+							if (status?.completionUnread === true && status.running !== true) suppressedUnread.add(child);
+						}
+					}
+					const next = buildActivitySnapshot({
+						sessions: sessionsSnapshot,
+						archived,
+						statuses,
+						openTabs,
+						visibleTabs,
+						mountedSessionId: mounted,
+						suppressedUnread
+					});
+					store.setSnapshot(next);
+					syncRowIndicators(next, new Set(archived));
+					syncAddTabMarkers(next);
+					acknowledgeVisible(next);
+				};
+				const schedule = () => {
+					if (!active || scheduled) return;
+					scheduled = true;
+					const run = () => {
+						scheduled = false;
+						timer = void 0;
+						if (active) sync();
+					};
+					if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+					else timer = setTimeout(run, 0);
+				};
+				const pointerListener = () => {
+					schedule();
+				};
+				const offSessions = sessions.subscribe(schedule);
+				const offWorkspaces = workspaces.subscribe(schedule);
+				const offTabs = sidebar.openTabs?.subscribe(schedule) ?? (() => {});
+				const offMounted = sidebar.mounted?.subscribe(schedule) ?? (() => {});
+				const offStatus = statusService.subscribe(schedule);
+				const offReady = statusService.readingReady?.subscribe(schedule) ?? (() => {});
+				document.addEventListener("click", pointerListener, true);
+				document.addEventListener("keydown", pointerListener, true);
+				document.addEventListener("focusin", pointerListener, true);
+				window.addEventListener("focus", pointerListener);
+				window.addEventListener("blur", pointerListener);
+				document.addEventListener("visibilitychange", pointerListener);
+				const observer = typeof MutationObserver === "undefined" || document.body === null ? void 0 : new MutationObserver(schedule);
+				observer?.observe(document.body, {
+					subtree: true,
+					childList: true,
+					attributes: true,
+					attributeFilter: [
+						"aria-selected",
+						"data-dockkit-pane-active",
+						"data-dockkit-float-active",
+						"data-dockkit-tab",
+						"hidden"
+					]
+				});
+				sync();
+				return () => {
+					active = false;
+					if (timer !== void 0) clearTimeout(timer);
+					if (retryTimer !== void 0) clearTimeout(retryTimer);
+					offSessions();
+					offWorkspaces();
+					offTabs();
+					offMounted();
+					offStatus();
+					offReady();
+					document.removeEventListener("click", pointerListener, true);
+					document.removeEventListener("keydown", pointerListener, true);
+					document.removeEventListener("focusin", pointerListener, true);
+					window.removeEventListener("focus", pointerListener);
+					window.removeEventListener("blur", pointerListener);
+					document.removeEventListener("visibilitychange", pointerListener);
+					observer?.disconnect();
+					for (const control of document.querySelectorAll("[data-dockkit-add-tab]")) {
+						control.removeAttribute("data-sidechat-activity");
+						const original = originalDescriptions.get(control);
+						if (original === void 0) continue;
+						if (original === null) control.removeAttribute("aria-description");
+						else control.setAttribute("aria-description", original);
+					}
+					for (const hint of document.querySelectorAll(`[${HINT_ATTRIBUTE}]`)) hint.remove();
+					for (const leading of document.querySelectorAll(`[${OVERRIDE_ATTRIBUTE}]`)) restoreLeading(leading);
+					store.setSnapshot(EMPTY_ACTIVITY_SNAPSHOT);
+				};
+			}, "sidechat activity: status aggregation");
+			return store;
+		}
+		function cssEscape(value) {
+			if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(value);
+			return value.replace(/["\\]/gu, "\\$&");
+		}
+		/**
+		* Read which side-chat tabs are selected in a visible right-sidebar pane.
+		* The pinned DSH 0.3.0-rc.2 dock keeps its selected tab on `aria-selected` and
+		* exposes both the Session owner and the tab identity as data attributes.
+		* When the structural service is available, its active tab is used as a
+		* fallback for runtimes whose dock DOM differs.
+		* @param openTabs - inventory of tabs open in the right sidebar.
+		* @param mountedSessionId - main-column Session currently on screen.
+		* @param activeTab - active right-sidebar tab from `sidebarRight.active()`, when exposed.
+		* @returns keys accepted by {@link buildActivitySnapshot}.
+		*/
+		function visibleActivityTabKeys(openTabs, mountedSessionId, activeTab) {
+			const visible = /* @__PURE__ */ new Set();
+			if (typeof document === "undefined" || typeof window === "undefined" || mountedSessionId === void 0) return visible;
+			if (document.visibilityState !== void 0 && document.visibilityState !== "visible") return visible;
+			if (typeof document.hasFocus === "function" && !document.hasFocus()) return visible;
+			const owners = document.querySelectorAll(`[data-sidebar-right-session="${cssEscape(mountedSessionId)}"]`);
+			if (owners.length > 0) for (const tab of openTabs) {
+				if (tab.kind !== "sidechat" || tab.sessionId !== mountedSessionId) continue;
+				let selectedVisible = false;
+				for (const owner of owners) {
+					for (const chip of owner.querySelectorAll(`[data-dockkit-tab="${cssEscape(tab.tabId)}"]`)) {
+						if (chip.getAttribute("aria-selected") !== "true") continue;
+						const rect = chip.getBoundingClientRect();
+						if (rect.width <= 0 || rect.height <= 0) continue;
+						if (rect.bottom <= 0 || rect.right <= 0) continue;
+						if (rect.top >= window.innerHeight || rect.left >= window.innerWidth) continue;
+						selectedVisible = true;
+						break;
+					}
+					if (selectedVisible) break;
+				}
+				if (selectedVisible) visible.add(activityTabKey(tab.sessionId, tab.tabId));
+			}
+			if (activeTab?.kind === "sidechat" && typeof activeTab.contentId === "string") {
+				const child = activitySideChatId(activeTab.contentId);
+				if (child !== void 0) {
+					for (const tab of openTabs) if (tab.kind === "sidechat" && tab.sessionId === mountedSessionId && activitySideChatId(tab.contentId) === child) visible.add(activityTabKey(tab.sessionId, tab.tabId));
+				}
+			}
+			return visible;
+		}
+		//#endregion
+		//#region src/client/sidechat/activity-ui.tsx
+		/** Left-sidebar row marks and the side-chat tab title with unread state. */
+		/** Locale namespace owned by the activity indicators. */
+		const ACTIVITY_NS = "sideChatActivity";
+		function stateLabel(state, keys, t) {
+			return state === "idle" ? void 0 : t(keys[state]);
+		}
+		function StatusMark({ state, label, className }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className,
+				role: "img",
+				"aria-label": label,
+				title: label,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, { state })
+			});
+		}
+		/**
+		* Side-chat aggregate mark in the leading status cell of a main Session row.
+		* The official row only mounts this seat while its own state is idle.
+		* @param props - Session id, shared status store and translator.
+		* @returns a state mark, or null when no side chat has something to show.
+		*/
+		function SidechatRowLeadingMark({ sessionId, store, t }) {
+			const state = (0, react.useSyncExternalStore)(store.subscribe, store.getSnapshot).rows.get(sessionId)?.dot ?? "idle";
+			const label = stateLabel(state, ACTIVITY_ROW_LABEL_KEYS, t);
+			if (state === "idle" || label === void 0) return null;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(StatusMark, {
+				state,
+				label,
+				className: activity_module_css_default.leadingMark
+			});
+		}
+		/**
+		* Replacement title for official side-chat tabs: warning, ongoing, unread
+		* success and unread failure are all visible in the tab's leading 16px box.
+		* It shadows the rc.2 keyed title slot for the `sidechat` tab kind only.
+		* @param props - tab info, Session list selector, shared status store and translator.
+		* @returns tab mark, title and screen-reader status.
+		*/
+		function SidechatTabTitleWithActivity({ useTabInfo, useSessions, store, t }) {
+			const { tab } = useTabInfo();
+			const id = activitySideChatId(tab.contentId);
+			const title = useSessions((value) => id === void 0 ? void 0 : value.byId[id]?.displayTitle) ?? t("sidechatFallbackTitle");
+			const snapshot = (0, react.useSyncExternalStore)(store.subscribe, store.getSnapshot);
+			const state = id === void 0 ? "idle" : snapshot.sessionStates.get(id) ?? "idle";
+			const label = stateLabel(state, ACTIVITY_TAB_LABEL_KEYS, t);
+			const icon = state === "idle" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconQueueOutlineRegular, { size: 16 }) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, { state });
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [
+				/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					className: activity_module_css_default.titleIcon,
+					"aria-hidden": "true",
+					children: icon
+				}),
+				title,
+				label === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					className: activity_module_css_default.visuallyHidden,
+					children: label
+				})
+			] });
+		}
+		/**
+		* Register the shared activity store and all three indicator surfaces.
+		* @param ctx - Client root with the rc.2 sidebar, Session, status and slot services.
+		* @param t - translator bound to the activity dictionary.
+		*/
+		function startSidechatActivity(ctx, t) {
+			let started = false;
+			const start = (scope) => {
+				if (started) return;
+				const status = scope.uiSession?.sessionStatus;
+				if (status === void 0 || typeof status.getSnapshot !== "function" || typeof status.subscribe !== "function") return;
+				started = true;
+				const store = installSidechatActivity(scope, t);
+				scope.effect(() => scope.slots.inject("sidebar.session.row.leading", () => scope.slots.register({
+					name: "sidebar.session.row.leading",
+					id: "monozx-sidechat-enhancements.activity-leading",
+					order: 20,
+					inject: () => ({
+						store,
+						t
+					})
+				}, SidechatRowLeadingMark)), "sidechat activity: sidebar row leading mark");
+				for (const key of ["@deepseek-ai/dsh-client-ui-sidechat", "sidechat"]) scope.effect(() => scope.slots.inject("sidebar.right.pane.tab.title", () => scope.slots.register({
+					name: "sidebar.right.pane.tab.title",
+					key,
+					priority: -1,
+					inject: () => ({
+						store,
+						t
+					})
+				}, SidechatTabTitleWithActivity)), `sidechat activity: ${key} tab title`);
+			};
+			const inject = ctx.inject;
+			if (typeof inject === "function") {
+				inject(["uiSession", "uiSession.sessionStatus"], start);
+				inject(["uiSession", "uiSession:sessionStatus"], start);
+			} else start(ctx);
+		}
+		//#endregion
 		//#region src/client/mounts.ts
 		/**
 		* Mount the install guide panel with its own localized copy scope.
@@ -3478,11 +4361,49 @@ window.__ModuleLoader__.load({
 			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(CLOSED_HISTORY_NS, locale, dictionary), `dsh-sidechat-enhancements: closed-history ${locale} copy`);
 			installClosedHistoryMenu(ctx, ctx.locale.bind(CLOSED_HISTORY_NS));
 		}
+		/**
+		* Mount side-chat status on the left Session rows, side-chat tabs and the
+		* right-sidebar add-tab trigger, with its own copy scope.
+		* @compat-feature activity
+		*/
+		function mountSidechatActivity(ctx) {
+			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(ACTIVITY_NS, locale, dictionary), `dsh-sidechat-enhancements: activity ${locale} copy`);
+			startSidechatActivity(ctx, ctx.locale.bind(ACTIVITY_NS));
+		}
 		//#endregion
 		//#region src/client/compat-status.ts
 		/** Render-free compat status for the Side chat bundle. */
 		/** The bundle-wide compat status store; a separate artifact gets its own instance. */
 		const compatStatus = createCompatStatusStore();
+		/** Locale keys for the user-facing names of the bundle's optional features. */
+		const COMPAT_FEATURE_KEYS = {
+			"auto-title": "featureAutoTitle",
+			"install-guide": "featureInstallGuide",
+			"shortcut": "featureShortcut",
+			"closed-history": "featureClosedHistory",
+			"activity": "featureActivity",
+			"notices": "featureNotices"
+		};
+		/** Locale keys for the phases a feature can be in when it deserves a notice. */
+		const COMPAT_PHASE_KEYS = {
+			pending: "phasePending",
+			disabled: "phaseDisabled",
+			fallback: "phaseFallback"
+		};
+		/**
+		* Format compat issues as visible, localized detail lines for the notice body.
+		* @param issues - issues collected from the compat status store.
+		* @param t - notice translator.
+		* @returns one line per affected feature, with its phase and technical reason.
+		*/
+		function formatCompatIssues(issues, t) {
+			return issues.map((issue) => {
+				const featureKey = COMPAT_FEATURE_KEYS[issue.feature];
+				const feature = featureKey === void 0 ? issue.feature : t(featureKey);
+				const phase = t(COMPAT_PHASE_KEYS[issue.phase]);
+				return issue.detail.trim() === "" ? `${feature} — ${phase}` : `${feature} — ${phase} (${issue.detail})`;
+			}).join("\n");
+		}
 		/**
 		* Project statuses into the states a user can act on: a missing required
 		* service, an unavailable contract, or a feature that runs through a fallback.
@@ -3982,6 +4903,8 @@ window.__ModuleLoader__.load({
 		var notices_module_css_default = {
 			"notice": "l82VVq_notice",
 			"noticeAction": "l82VVq_noticeAction",
+			"noticeBody": "l82VVq_noticeBody",
+			"noticeDetail": "l82VVq_noticeDetail",
 			"noticeError": "l82VVq_noticeError",
 			"noticeIcon": "l82VVq_noticeIcon",
 			"noticeIconError": "l82VVq_noticeIconError",
@@ -4145,9 +5068,15 @@ window.__ModuleLoader__.load({
 					title: notice.title,
 					children: [
 						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-							className: notices_module_css_default.noticeText,
-							children: notice.message
+						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+							className: notices_module_css_default.noticeBody,
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: notices_module_css_default.noticeText,
+								children: notice.message
+							}), notice.title === void 0 || notice.title.trim() === "" ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: notices_module_css_default.noticeDetail,
+								children: notice.title
+							})]
 						}),
 						notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 							type: "button",
@@ -4269,9 +5198,45 @@ window.__ModuleLoader__.load({
 			let compatTimer;
 			let compatId;
 			let compatSignature = "";
+			let compatDetail = "";
 			let versionTimer;
 			let versionId;
 			let updating = false;
+			let updatePhase = "idle";
+			let availableUpdate;
+			let versionEmitted = false;
+			const currentVersion = readDshVersion(ctx);
+			const versionDismissed = currentVersion !== void 0 && isDshWarningDismissed({
+				dshVersion: currentVersion,
+				pluginVersion: SELF_VERSION
+			});
+			const versionOutOfRange = currentVersion !== void 0 && !isDshVersionSupported(currentVersion);
+			const versionShouldWarn = versionOutOfRange && !versionDismissed;
+			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
+			const versionDetail = currentVersion === void 0 ? "" : t("dshVersionDetail").replaceAll("{current}", currentVersion).replaceAll("{supported}", SUPPORTED_DSH_RANGE).replaceAll("{baseline}", DSH_BASELINE);
+			function publishVersionWarning() {
+				if (disposed || currentVersion === void 0 || !versionShouldWarn || updatePhase !== "idle") return;
+				const id = dshVersionNoticeId(currentVersion);
+				const title = [
+					versionDetail,
+					compatDetail,
+					availableUpdate === void 0 ? "" : withVersion("dshUpdateAvailable", availableUpdate.version)
+				].filter((line) => line !== "").join("\n");
+				noticeCenter.upsert({
+					id,
+					message: t("dshVersionUnsupported"),
+					tone: "warning",
+					priority: NOTICE_PRIORITY.version,
+					title,
+					...availableUpdate === void 0 ? {} : { action: {
+						label: withVersion("dshUpdateAction", availableUpdate.version),
+						onClick: () => {
+							runSelfUpdate(id, availableUpdate);
+						}
+					} }
+				});
+				versionId = id;
+			}
 			const clearCompat = () => {
 				if (compatTimer !== void 0) {
 					clearTimeout(compatTimer);
@@ -4282,13 +5247,16 @@ window.__ModuleLoader__.load({
 					compatId = void 0;
 				}
 				compatSignature = "";
+				compatDetail = "";
 			};
 			const syncCompat = () => {
 				if (disposed) return;
 				const issues = collectCompatIssues(compatStatus.getSnapshot());
 				const signature = issues.map((issue) => `${issue.feature}:${issue.phase}:${issue.detail}`).join("|");
 				if (signature === "") {
+					const hadDetail = compatDetail !== "";
 					clearCompat();
+					if (hadDetail && versionEmitted && updatePhase === "idle") publishVersionWarning();
 					return;
 				}
 				if (signature === compatSignature) return;
@@ -4301,7 +5269,11 @@ window.__ModuleLoader__.load({
 					compatId = void 0;
 				}
 				compatSignature = signature;
-				const detail = issues.map((issue) => `${issue.feature} (${issue.phase}): ${issue.detail}`).join("\n");
+				compatDetail = formatCompatIssues(issues, t);
+				if (versionOutOfRange) {
+					if (versionEmitted && updatePhase === "idle") publishVersionWarning();
+					return;
+				}
 				compatTimer = setTimeout(() => {
 					compatTimer = void 0;
 					if (disposed || compatSignature !== signature) return;
@@ -4310,7 +5282,7 @@ window.__ModuleLoader__.load({
 						message: t("unavailable"),
 						tone: "warning",
 						priority: NOTICE_PRIORITY.compat,
-						title: detail
+						title: compatDetail
 					});
 					compatId = `compat:${signature}`;
 				}, SETTLE_DELAY_MS);
@@ -4328,7 +5300,6 @@ window.__ModuleLoader__.load({
 				window.addEventListener("pagehide", onPageHide);
 				window.addEventListener("pageshow", onPageShow);
 			}
-			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
 			const receipt = consumeUpdateReceipt();
 			if (receipt !== void 0) if (SELF_VERSION === receipt.to) noticeCenter.upsert({
 				id: `self-update:${receipt.to}`,
@@ -4347,6 +5318,7 @@ window.__ModuleLoader__.load({
 			async function runSelfUpdate(id, candidate) {
 				if (disposed || updating) return;
 				updating = true;
+				updatePhase = "busy";
 				writeUpdateReceipt(SELF_VERSION, candidate.version);
 				noticeCenter.upsert({
 					id,
@@ -4360,6 +5332,7 @@ window.__ModuleLoader__.load({
 				updating = false;
 				if (disposed) return;
 				if (outcome.ok) {
+					updatePhase = "done";
 					noticeCenter.upsert({
 						id,
 						message: withVersion("dshUpdateComplete", candidate.version),
@@ -4369,6 +5342,7 @@ window.__ModuleLoader__.load({
 					});
 					return;
 				}
+				updatePhase = "done";
 				clearUpdateReceipt();
 				noticeCenter.upsert({
 					id,
@@ -4384,40 +5358,17 @@ window.__ModuleLoader__.load({
 					}
 				});
 			}
-			const currentVersion = readDshVersion(ctx);
-			const versionDismissed = currentVersion !== void 0 && isDshWarningDismissed({
-				dshVersion: currentVersion,
-				pluginVersion: SELF_VERSION
-			});
-			if (currentVersion !== void 0 && !versionDismissed && !isDshVersionSupported(currentVersion)) {
+			if (currentVersion !== void 0 && versionShouldWarn) {
 				const id = dshVersionNoticeId(currentVersion);
 				versionTimer = setTimeout(() => {
 					versionTimer = void 0;
 					if (disposed) return;
-					const base = {
-						id,
-						tone: "warning",
-						priority: NOTICE_PRIORITY.version,
-						title: `DSH ${currentVersion}; supported ${SUPPORTED_DSH_RANGE}; baseline ${DSH_BASELINE}`
-					};
-					noticeCenter.upsert({
-						...base,
-						message: t("dshVersionUnsupported")
-					});
-					versionId = id;
+					versionEmitted = true;
+					publishVersionWarning();
 					checkSelfUpdate(ctx, currentVersion).then((check) => {
-						if (disposed || versionId !== id || updating || check.status !== "available") return;
-						noticeCenter.upsert({
-							...base,
-							message: t("dshVersionUnsupported"),
-							title: `${base.title}; update ${check.candidate.version}`,
-							action: {
-								label: withVersion("dshUpdateAction", check.candidate.version),
-								onClick: () => {
-									runSelfUpdate(id, check.candidate);
-								}
-							}
-						});
+						if (disposed || versionId !== id || updating || updatePhase !== "idle" || check.status !== "available") return;
+						availableUpdate = check.candidate;
+						publishVersionWarning();
 					}).catch(() => {});
 				}, SETTLE_DELAY_MS);
 			}
@@ -4549,7 +5500,21 @@ window.__ModuleLoader__.load({
 					"sessions",
 					"workspaces",
 					"contextMenus"
-				]
+				],
+				capabilities: { "required": { "sidebarRight": ["openResourceIn", "openTabIn"] } }
+			},
+			"activity": {
+				policy: "optional",
+				mount: mountSidechatActivity,
+				requires: [
+					"slots",
+					"locale",
+					"sidebarRight",
+					"sessions",
+					"workspaces",
+					"uiSession"
+				],
+				capabilities: { "required": { "sidebarRight.mounted": ["getSnapshot", "subscribe"] } }
 			},
 			"notices": {
 				policy: "optional",
@@ -4586,7 +5551,8 @@ window.__ModuleLoader__.load({
 		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
 		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;--dsh-scrollbar-width:4px;--dsh-scrollbar-track-margin:4px;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowWithActions{padding-right:64px}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;gap:2px;padding:0 2px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%)}.TuelXa_rowActions:hover,.TuelXa_rowActions:focus-within{opacity:1;pointer-events:auto}.TuelXa_row:hover,.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row:hover button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row[data-hover-suppressed]:hover{background:0 0}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}@media (hover:hover){.TuelXa_rowActions{pointer-events:auto}}@media (hover:none){.TuelXa_rowActions{opacity:1;pointer-events:auto}}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
 		"src/client/sidechat/add-tab-menu.module.css": { text: () => ".mseE9a_menuList{width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}.mseE9a_injectedAddTab{width:28px;height:28px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;line-height:1;display:flex}.mseE9a_injectedAddTab>svg{pointer-events:none}@media (hover:hover){.mseE9a_injectedAddTab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}}.mseE9a_injectedAddTab:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover);outline:none}" },
-		"src/client/notices/notices.module.css": { text: () => ".l82VVq_noticeStack{z-index:1100;pointer-events:none;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(640px,100vw - 48px);display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.l82VVq_notice{box-sizing:border-box;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:fit-content;max-width:100%;color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out l82VVq_notices-in;display:flex}.l82VVq_noticeText{min-width:0}.l82VVq_noticeAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.l82VVq_noticeAction:hover{opacity:.8}.l82VVq_noticeIcon{flex:none;place-items:center;display:grid}.l82VVq_noticeIconSuccess{color:var(--dsw-alias-state-success-primary)}.l82VVq_noticeIconError{color:var(--dsw-alias-state-error-primary)}.l82VVq_noticeIconWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}.l82VVq_noticeSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.l82VVq_noticeError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}.l82VVq_noticeWarning{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 35%, transparent)}@keyframes l82VVq_notices-in{0%{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@media (prefers-reduced-motion:reduce){.l82VVq_notice{animation:none}}" },
+		"src/client/sidechat/activity.module.css": { text: () => ".e60zPW_titleIcon{flex-shrink:0;justify-content:center;align-items:center;width:16px;height:16px;display:inline-flex}.e60zPW_visuallyHidden{clip:rect(0, 0, 0, 0);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.e60zPW_leadingMark{flex:none;justify-content:center;align-items:center;width:16px;height:20px;display:inline-flex}[data-sidechat-row-override]>*{display:none!important}[data-sidechat-row-override=done]:before,[data-sidechat-row-override=error]:before{content:\"\";background:var(--dsw-alias-state-success-primary);border-radius:50%;width:6px;height:6px;display:block}[data-sidechat-row-override=error]:before{background:var(--dsw-alias-state-error-primary)}[data-sidechat-row-override=ongoing]:before{content:\"\";box-sizing:border-box;border:1.5px solid var(--dsw-alias-label-tertiary);border-top-color:var(--dsw-alias-label-primary);border-radius:50%;width:12px;height:12px;animation:1.2s linear infinite e60zPW_sidechat-row-spin;display:block}@keyframes e60zPW_sidechat-row-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){[data-sidechat-row-override=ongoing]:before{animation:none}}.e60zPW_rowHint{background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);height:18px;color:var(--dsw-alias-state-warn-primary);white-space:nowrap;pointer-events:none;border-radius:999px;flex:none;align-items:center;margin:0 6px 0 -6px;padding:0 6px;font-size:11px;font-weight:500;line-height:16px;display:inline-flex}[data-dockkit-add-tab][data-sidechat-activity]{position:relative}[data-dockkit-add-tab][data-sidechat-activity]:after{content:\"\";box-sizing:border-box;pointer-events:none;background:var(--dsw-alias-state-success-primary,#22c55e);width:7px;height:7px;box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base,#fff));border-radius:50%;position:absolute;top:3px;right:3px}[data-dockkit-add-tab][data-sidechat-activity=warning]:after{background:var(--dsw-alias-state-warn-primary,#f59e0b)}[data-dockkit-add-tab][data-sidechat-activity=error]:after{background:var(--dsw-alias-state-error-primary,#ef4444)}[data-dockkit-add-tab][data-sidechat-activity=ongoing]:after{border:1.5px solid var(--dsw-alias-label-tertiary,#9ca3af);border-top-color:var(--dsw-alias-label-primary,#6b7280);width:9px;height:9px;box-shadow:none;background:0 0;animation:1.2s linear infinite e60zPW_sidechat-activity-spin;top:2px;right:2px}@keyframes e60zPW_sidechat-activity-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){[data-dockkit-add-tab][data-sidechat-activity=ongoing]:after{animation:none}}" },
+		"src/client/notices/notices.module.css": { text: () => ".l82VVq_noticeStack{z-index:1100;pointer-events:none;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(640px,100vw - 48px);display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.l82VVq_notice{box-sizing:border-box;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:fit-content;max-width:100%;color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out l82VVq_notices-in;display:flex}.l82VVq_noticeBody{flex-direction:column;gap:2px;min-width:0;display:flex}.l82VVq_noticeText{min-width:0}.l82VVq_noticeDetail{min-width:0;color:color-mix(in srgb, var(--dsw-alias-toast-label) 76%, transparent);white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:18px}.l82VVq_noticeAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.l82VVq_noticeAction:hover{opacity:.8}.l82VVq_noticeIcon{flex:none;place-items:center;display:grid}.l82VVq_noticeIconSuccess{color:var(--dsw-alias-state-success-primary)}.l82VVq_noticeIconError{color:var(--dsw-alias-state-error-primary)}.l82VVq_noticeIconWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}.l82VVq_noticeSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.l82VVq_noticeError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}.l82VVq_noticeWarning{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 35%, transparent)}@keyframes l82VVq_notices-in{0%{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@media (prefers-reduced-motion:reduce){.l82VVq_notice{animation:none}}" },
 		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" }
 	} })
 });

@@ -68,7 +68,17 @@
     "installPromptPending": "Das offizielle Seitengespräche-Plugin ist aktiviert, aber noch nicht aktiv",
     "installGuideEnableTitle": "Offizielles Seitengespräche-Plugin aktivieren",
     "installGuideUpdateTitle": "Offizielles Seitengespräche-Plugin aktualisieren",
-    "installGuideActivateTitle": "Offizielles Seitengespräche-Plugin erneut aktivieren"
+    "installGuideActivateTitle": "Offizielles Seitengespräche-Plugin erneut aktivieren",
+    "activityWaiting": "Aktion erforderlich",
+    "activityRunning": "Läuft",
+    "activityFailed": "Antwort fehlgeschlagen; ungelesen",
+    "activityUnread": "Ungelesene Antwort",
+    "activityTabFailed": "Antwort fehlgeschlagen; ungelesen",
+    "activityTabUnread": "Neue Antwort; ungelesen",
+    "sidechatFallbackTitle": "Seitengespräch",
+    "activityApproval": "Wartet auf Genehmigung",
+    "activityPlanReview": "Plan wartet auf Überprüfung",
+    "activityAnswer": "Wartet auf Antwort"
   },
   "notices": {
     "unavailable": "Einige Seitenchat-Erweiterungen sind in dieser DSH-Version nicht verfügbar.",

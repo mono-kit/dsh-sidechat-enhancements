@@ -68,7 +68,17 @@
     "installPromptPending": "The official Side chat plugin is enabled but not active yet",
     "installGuideEnableTitle": "Enable the official Side chat plugin",
     "installGuideUpdateTitle": "Update the official Side chat plugin",
-    "installGuideActivateTitle": "Activate the official Side chat plugin"
+    "installGuideActivateTitle": "Activate the official Side chat plugin",
+    "activityWaiting": "Needs input",
+    "activityRunning": "Running",
+    "activityFailed": "Reply failed, unread",
+    "activityUnread": "Unread reply",
+    "activityTabFailed": "Reply failed, unread",
+    "activityTabUnread": "New reply, unread",
+    "sidechatFallbackTitle": "Side conversation",
+    "activityApproval": "Awaiting approval",
+    "activityPlanReview": "Plan review",
+    "activityAnswer": "Waiting for answer"
   },
   "notices": {
     "unavailable": "Some side-chat enhancements are unavailable in this DSH version.",

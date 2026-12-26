@@ -68,7 +68,17 @@
     "installPromptPending": "Официальный плагин боковых разговоров включён, но ещё не активен",
     "installGuideEnableTitle": "Включить официальный плагин боковых разговоров",
     "installGuideUpdateTitle": "Обновить официальный плагин боковых разговоров",
-    "installGuideActivateTitle": "Активировать официальный плагин боковых разговоров"
+    "installGuideActivateTitle": "Активировать официальный плагин боковых разговоров",
+    "activityWaiting": "Требуется внимание",
+    "activityRunning": "Выполняется",
+    "activityFailed": "Ответ не удался, не прочитан",
+    "activityUnread": "Непрочитанный ответ",
+    "activityTabFailed": "Ошибка ответа; не прочитано",
+    "activityTabUnread": "Новый ответ; не прочитано",
+    "sidechatFallbackTitle": "Боковой разговор",
+    "activityApproval": "Ожидает одобрения",
+    "activityPlanReview": "План ждёт проверки",
+    "activityAnswer": "Ожидает ответа"
   },
   "notices": {
     "unavailable": "Некоторые улучшения боковых разговоров недоступны в этой версии DSH.",

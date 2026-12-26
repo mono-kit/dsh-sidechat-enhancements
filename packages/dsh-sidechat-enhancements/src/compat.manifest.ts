@@ -27,6 +27,20 @@ export default defineDshCompatManifest({
       'closed-history': {
         policy: 'optional',
         requires: ['remote', 'remote.session', 'slots', 'locale', 'sidebarRight', 'sessions', 'workspaces', 'contextMenus'],
+        capabilities: {
+          required: {
+            sidebarRight: ['openResourceIn', 'openTabIn'],
+          },
+        },
+      },
+      activity: {
+        policy: 'optional',
+        requires: ['slots', 'locale', 'sidebarRight', 'sessions', 'workspaces', 'uiSession'],
+        capabilities: {
+          required: {
+            'sidebarRight.mounted': ['getSnapshot', 'subscribe'],
+          },
+        },
       },
       'notices': {
         policy: 'optional',

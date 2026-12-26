@@ -3,6 +3,7 @@ import type { ClientContext } from './context.ts'
 import { NS, dictionaries } from './locales.ts'
 import { startInstallGuideFeature } from './install-guide/index.ts'
 import { CLOSED_HISTORY_NS, installClosedHistoryMenu } from './sidechat/closed-history-menu.tsx'
+import { ACTIVITY_NS, startSidechatActivity } from './sidechat/activity-ui.tsx'
 
 /**
  * Mount the install guide panel with its own localized copy scope.
@@ -28,4 +29,17 @@ export function mountClosedHistory(ctx: ClientContext): void {
   }
   const t = ctx.locale.bind(CLOSED_HISTORY_NS) as (key: string) => string
   installClosedHistoryMenu(ctx, t)
+}
+
+/**
+ * Mount side-chat status on the left Session rows, side-chat tabs and the
+ * right-sidebar add-tab trigger, with its own copy scope.
+ * @compat-feature activity
+ */
+export function mountSidechatActivity(ctx: ClientContext): void {
+  for (const [locale, dictionary] of Object.entries(dictionaries)) {
+    ctx.effect(() => ctx.locale.register(ACTIVITY_NS, locale, dictionary), `dsh-sidechat-enhancements: activity ${locale} copy`)
+  }
+  const t = ctx.locale.bind(ACTIVITY_NS) as (key: string) => string
+  startSidechatActivity(ctx, t)
 }

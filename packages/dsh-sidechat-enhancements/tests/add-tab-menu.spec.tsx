@@ -224,12 +224,16 @@ describe('row actions', () => {
 })
 
 describe('sideChatIconState', () => {
-  it('maps waiting interactions to warning, running to ongoing, and the rest to idle', () => {
+  it('maps pending, running, unread completion, and idle states for rows', () => {
     for (const kind of ['approval', 'plan-review', 'question']) {
       expect(sideChatIconState({ pendingInteraction: { kind } }, false)).toBe('warning')
     }
     expect(sideChatIconState({ running: true }, false)).toBe('ongoing')
     expect(sideChatIconState(undefined, true)).toBe('ongoing')
+    expect(sideChatIconState({ completionUnread: true }, false)).toBe('done')
+    expect(sideChatIconState({ completionUnread: true, completionFailed: true }, false)).toBe('error')
+    expect(sideChatIconState({ completionUnread: true, completionFailed: true, running: true }, false)).toBe('ongoing')
+    expect(sideChatIconState({ completionUnread: false }, false)).toBe('idle')
     expect(sideChatIconState(undefined, false)).toBe('idle')
   })
 })

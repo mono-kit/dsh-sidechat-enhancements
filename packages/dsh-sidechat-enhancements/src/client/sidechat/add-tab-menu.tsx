@@ -11,14 +11,12 @@ import type { PropsRuntime, SessionId, SessionListState } from '../../../types';
 import type { ClientContext } from '../context.ts';
 import { PopupMenuList, type PopupMenuRow } from '../popup-menu/index.ts';
 import { archiveSideChatFromMenu, type SideChatMenuTarget } from './menu-actions.ts';
+import { SIDECHAT_WAITING_KINDS } from './activity-model.ts';
 import { renameSideChat } from './rename.ts';
 import './add-tab-menu.module.css';
 
 /** Address prefix used by the official sidechat resource provider. */
 const SIDECHAT_ADDRESS = 'dsh-resource://sidechat/session/';
-
-/** Interactions the sidebar rows and tab titles surface as a warning dot. */
-const WAITING_KINDS: ReadonlySet<string> = new Set(['approval', 'plan-review', 'question']);
 
 /** Runtime inputs injected by the shell overlay that hosts the popup. */
 export interface SideChatAddMenuInjected {
@@ -51,7 +49,7 @@ export interface SidechatSummary {
   readonly running: boolean;
 }
 
-type SideChatIconState = 'warning' | 'ongoing' | 'idle';
+type SideChatIconState = 'warning' | 'ongoing' | 'done' | 'error' | 'idle';
 
 const NO_SIDECHATS: readonly SessionId[] = [];
 
@@ -107,11 +105,19 @@ function sideChatMenuTarget(entry: SidechatSummary): SideChatMenuTarget {
  * Resolve the leading icon state used by a sidechat tab title, for a menu row.
  * @param status - the Session's live status, when loaded.
  * @param running - the Session list's running flag, as a fallback.
- * @returns warning for a pending interaction, ongoing while running, else idle.
+ * @returns warning for a pending interaction, ongoing while running, done/error
+ * for an unread completion, else idle.
  */
-export function sideChatIconState(status: { readonly pendingInteraction?: { readonly kind: string }; readonly running?: boolean } | undefined, running: boolean): SideChatIconState {
-  if (status?.pendingInteraction !== undefined && WAITING_KINDS.has(status.pendingInteraction.kind)) return 'warning';
-  return (status?.running ?? running) ? 'ongoing' : 'idle';
+export function sideChatIconState(status: {
+  readonly pendingInteraction?: { readonly kind: string }
+  readonly running?: boolean
+  readonly completionUnread?: boolean
+  readonly completionFailed?: boolean
+} | undefined, running: boolean): SideChatIconState {
+  if (status?.pendingInteraction !== undefined && SIDECHAT_WAITING_KINDS.has(status.pendingInteraction.kind)) return 'warning';
+  if (status?.running ?? running) return 'ongoing';
+  if (status?.completionUnread === true) return status.completionFailed === true ? 'error' : 'done';
+  return 'idle';
 }
 
 function SideChatGlyph({ state }: { readonly state: SideChatIconState }): ReactElement {

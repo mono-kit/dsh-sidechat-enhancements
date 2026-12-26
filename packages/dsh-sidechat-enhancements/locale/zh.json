@@ -68,7 +68,17 @@
     "installPromptPending": "官方 Side chat 插件已启用，但尚未激活",
     "installGuideEnableTitle": "启用官方 Side chat 插件",
     "installGuideUpdateTitle": "更新官方 Side chat 插件",
-    "installGuideActivateTitle": "激活官方 Side chat 插件"
+    "installGuideActivateTitle": "激活官方 Side chat 插件",
+    "activityWaiting": "需要处理",
+    "activityRunning": "运行中",
+    "activityFailed": "回复失败，尚未查看",
+    "activityUnread": "有未读回复",
+    "activityTabFailed": "回复失败，尚未查看",
+    "activityTabUnread": "有新回复，尚未查看",
+    "sidechatFallbackTitle": "侧边对话",
+    "activityApproval": "等待审批",
+    "activityPlanReview": "计划待审",
+    "activityAnswer": "等待回答"
   },
   "notices": {
     "unavailable": "当前 DSH 版本不支持部分侧聊增强功能，已跳过不兼容的功能。",

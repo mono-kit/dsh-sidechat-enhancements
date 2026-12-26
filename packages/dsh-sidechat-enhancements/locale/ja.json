@@ -68,7 +68,17 @@
     "installPromptPending": "公式 Side chat プラグインは有効ですが、まだアクティブではありません",
     "installGuideEnableTitle": "公式 Side chat プラグインを有効化",
     "installGuideUpdateTitle": "公式 Side chat プラグインを更新",
-    "installGuideActivateTitle": "公式 Side chat プラグインをアクティブ化"
+    "installGuideActivateTitle": "公式 Side chat プラグインをアクティブ化",
+    "activityWaiting": "要対応",
+    "activityRunning": "実行中",
+    "activityFailed": "返信に失敗（未読）",
+    "activityUnread": "未読の返信あり",
+    "activityTabFailed": "返信に失敗しました（未読）",
+    "activityTabUnread": "新しい返信があります（未読）",
+    "sidechatFallbackTitle": "サイド会話",
+    "activityApproval": "承認待ち",
+    "activityPlanReview": "計画レビュー待ち",
+    "activityAnswer": "回答待ち"
   },
   "notices": {
     "unavailable": "この DSH バージョンでは一部のサイド会話拡張機能を利用できません。",

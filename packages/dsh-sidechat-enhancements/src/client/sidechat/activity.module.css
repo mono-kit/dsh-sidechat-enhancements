@@ -1,0 +1,149 @@
+/* Side-chat tab title: same 16px leading box as the official rc.2 title. */
+.titleIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Occupant of the official left-sidebar leading seat while the official row is idle. */
+.leadingMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.leadingMark {
+  width: 16px;
+  height: 20px;
+}
+
+/*
+ * When the official row paints its own primary dot but the combined state
+ * differs (most often a running sidechat overriding the row's unread dot, or
+ * a pending warning that must become an inline hint), the sync marks the
+ * leading cell and these rules draw the single replacement dot in place.
+ */
+:global([data-sidechat-row-override]) > * {
+  display: none !important;
+}
+
+:global([data-sidechat-row-override='done'])::before,
+:global([data-sidechat-row-override='error'])::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+}
+
+:global([data-sidechat-row-override='error'])::before {
+  background: var(--dsw-alias-state-error-primary);
+}
+
+:global([data-sidechat-row-override='ongoing'])::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--dsw-alias-label-tertiary);
+  border-top-color: var(--dsw-alias-label-primary);
+  border-radius: 50%;
+  animation: sidechat-row-spin 1.2s linear infinite;
+}
+
+@keyframes sidechat-row-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global([data-sidechat-row-override='ongoing'])::before {
+    animation: none;
+  }
+}
+
+/* Codex-style pending hint immediately to the right of the Session title. */
+.rowHint {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin: 0 6px 0 -6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Unread/attention marker on the official right-sidebar add-tab trigger.
+   The rc.2 control has no public badge slot, so the state is carried by a
+   data attribute and drawn by this plugin's stylesheet. */
+:global([data-dockkit-add-tab][data-sidechat-activity]) {
+  position: relative;
+}
+
+:global([data-dockkit-add-tab][data-sidechat-activity]::after) {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary, #22c55e);
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff));
+}
+
+:global([data-dockkit-add-tab][data-sidechat-activity='warning']::after) {
+  background: var(--dsw-alias-state-warn-primary, #f59e0b);
+}
+
+:global([data-dockkit-add-tab][data-sidechat-activity='error']::after) {
+  background: var(--dsw-alias-state-error-primary, #ef4444);
+}
+
+:global([data-dockkit-add-tab][data-sidechat-activity='ongoing']::after) {
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  background: transparent;
+  border: 1.5px solid var(--dsw-alias-label-tertiary, #9ca3af);
+  border-top-color: var(--dsw-alias-label-primary, #6b7280);
+  box-shadow: none;
+  animation: sidechat-activity-spin 1.2s linear infinite;
+}
+
+@keyframes sidechat-activity-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global([data-dockkit-add-tab][data-sidechat-activity='ongoing']::after) {
+    animation: none;
+  }
+}
