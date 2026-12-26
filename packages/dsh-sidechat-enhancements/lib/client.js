@@ -3541,6 +3541,118 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
+		//#region src/client/notices/updater.ts
+		/** Package whose compatible release is offered by the DSH version warning. */
+		const SELF_PACKAGE = "@monozx/dsh-sidechat-enhancements";
+		function managerOf(ctx) {
+			try {
+				return ctx.get.bind(ctx)("remote.pluginManager");
+			} catch {
+				return;
+			}
+		}
+		function problemText(problem) {
+			const text = problem?.diagnostic?.trim() || problem?.message?.trim() || problem?.code?.trim();
+			return text === void 0 || text.length === 0 ? void 0 : text;
+		}
+		function errorText(error) {
+			return error instanceof Error && error.message.trim().length > 0 ? error.message : String(error);
+		}
+		/**
+		* Derive the npm dist-tag that marks releases for a DSH release line.
+		* @param dshVersion - running DSH release version.
+		* @returns `dsh-<major>.<minor>`, or undefined when the version is not valid.
+		*/
+		function releaseTagForDsh(dshVersion) {
+			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(dshVersion.trim());
+			if (match === null) return void 0;
+			return `dsh-${Number(match[1])}.${Number(match[2])}`;
+		}
+		/**
+		* Pick the newest stable, non-deprecated bundle tagged for the running DSH line.
+		* DSH already omits versions that are not newer than the installed release.
+		* @param list - result of DSH's registry version listing.
+		* @param dshVersion - running DSH release version.
+		* @returns the installable candidate, or undefined when none matches.
+		*/
+		function selectSelfUpdate(list, dshVersion) {
+			if (list.status !== "listed") return void 0;
+			const tag = releaseTagForDsh(dshVersion);
+			if (tag === void 0) return void 0;
+			const version = list.versions.find((candidate) => candidate.version !== list.installed && candidate.bundle && !candidate.prerelease && candidate.deprecated === void 0 && candidate.incompatible === void 0 && candidate.tags.includes(tag));
+			return version === void 0 ? void 0 : {
+				version: version.version,
+				registry: list.registry
+			};
+		}
+		/**
+		* Ask DSH's Plugin Manager whether the registry offers a compatible newer build.
+		* Non-registry installs are not updatable through this path and report unavailable.
+		* @param ctx - Client context carrying `remote.pluginManager`.
+		* @param dshVersion - running DSH release version.
+		* @returns classified lookup result; failures never throw.
+		*/
+		async function checkSelfUpdate(ctx, dshVersion) {
+			const manager = managerOf(ctx);
+			if (manager === void 0) return {
+				status: "unavailable",
+				reason: "Plugin Manager is unavailable"
+			};
+			try {
+				const answer = await manager.listVersions(SELF_PACKAGE, {});
+				if (!answer.ok) return {
+					status: "error",
+					reason: problemText(answer.error) ?? "Plugin Manager request failed"
+				};
+				const list = answer.value;
+				if (list.status === "refused") return {
+					status: list.problem === "not-updatable" ? "unavailable" : "error",
+					reason: list.reason
+				};
+				const candidate = selectSelfUpdate(list, dshVersion);
+				return candidate === void 0 ? { status: "none" } : {
+					status: "available",
+					installed: list.installed,
+					candidate
+				};
+			} catch (error) {
+				return {
+					status: "error",
+					reason: errorText(error)
+				};
+			}
+		}
+		/**
+		* Install the chosen release through the Plugin Manager from the registry that
+		* supplied the version list. DSH replaces the installed bundle and rolls back
+		* its own removal if the target installation fails.
+		* @param ctx - Client context carrying `remote.pluginManager`.
+		* @param candidate - version and registry returned by {@link checkSelfUpdate}.
+		* @returns whether the update was applied and whether it needs a restart.
+		*/
+		async function installSelfUpdate(ctx, candidate) {
+			const failed = (error) => ({
+				ok: false,
+				restartRequired: false,
+				error
+			});
+			const manager = managerOf(ctx);
+			if (manager === void 0) return failed("Plugin Manager is unavailable");
+			try {
+				const answer = await manager.updateBundle(SELF_PACKAGE, candidate.version, { registry: candidate.registry });
+				if (!answer.ok) return failed(problemText(answer.error) ?? "Plugin Manager request failed");
+				const { step, result } = answer.value;
+				if (step !== "install") return failed(problemText(result.error) ?? `Update stopped at ${step}`);
+				if (result.application === "failed" || result.application === "cancelled" || result.application === "overridden") return failed(problemText(result.error) ?? `Update ${result.application}`);
+				return {
+					ok: true,
+					restartRequired: result.application === "restart-required"
+				};
+			} catch (error) {
+				return failed(errorText(error));
+			}
+		}
+		//#endregion
 		//#region src/client/notices/index.tsx
 		/** Locale namespace owned by the bundle notices. */
 		const NOTICES_NS = "sideChatNotices";
@@ -3549,41 +3661,73 @@ window.__ModuleLoader__.load({
 			zh: {
 				unavailable: "当前 DSH 版本不支持部分侧聊增强功能，已跳过不兼容的功能。",
 				dshVersionUnsupported: "当前 DSH 版本不在本侧聊增强的支持范围内，部分功能可能无法正常工作。",
+				dshUpdateAction: "更新到 {version}",
+				dshUpdateBusy: "正在将侧聊增强更新到 {version}…",
+				dshUpdateComplete: "已更新到 {version}。如未自动生效，请重启 DSH。",
+				dshUpdateFailed: "无法将侧聊增强更新到 {version}。可重试，或到 Plugins 手动更新。",
 				dismiss: "关闭"
 			},
 			en: {
 				unavailable: "Some side-chat enhancements are unavailable in this DSH version.",
 				dshVersionUnsupported: "This DSH version is outside the support range of this side-chat enhancement build; some features may not work correctly.",
+				dshUpdateAction: "Update to {version}",
+				dshUpdateBusy: "Updating Side chat enhancements to {version}…",
+				dshUpdateComplete: "Updated to {version}. Restart DSH if it does not reload.",
+				dshUpdateFailed: "Could not update Side chat enhancements to {version}. Retry, or update from Plugins.",
 				dismiss: "Dismiss"
 			},
 			ja: {
 				unavailable: "この DSH バージョンでは一部のサイド会話拡張機能を利用できません。",
 				dshVersionUnsupported: "この DSH バージョンはこのサイド会話拡張のサポート範囲外です。一部の機能が正しく動作しない可能性があります。",
+				dshUpdateAction: "バージョン {version} に更新",
+				dshUpdateBusy: "サイド会話拡張を {version} に更新しています…",
+				dshUpdateComplete: "{version} に更新しました。自動で反映されない場合は DSH を再起動してください。",
+				dshUpdateFailed: "サイド会話拡張を {version} に更新できませんでした。再試行するか、Plugins から更新してください。",
 				dismiss: "閉じる"
 			},
 			es: {
 				unavailable: "Algunas mejoras de las conversaciones laterales no están disponibles en esta versión de DSH.",
 				dshVersionUnsupported: "Esta versión de DSH está fuera del rango de soporte de esta mejora de conversaciones laterales; algunas funciones podrían no funcionar correctamente.",
+				dshUpdateAction: "Actualizar a {version}",
+				dshUpdateBusy: "Actualizando las mejoras de conversaciones laterales a {version}…",
+				dshUpdateComplete: "Actualizado a {version}. Reinicia DSH si no se recarga.",
+				dshUpdateFailed: "No se pudieron actualizar las mejoras de conversaciones laterales a {version}. Reintenta o actualiza desde Plugins.",
 				dismiss: "Cerrar"
 			},
 			fr: {
 				unavailable: "Certaines améliorations des conversations latérales ne sont pas disponibles dans cette version de DSH.",
 				dshVersionUnsupported: "Cette version de DSH est hors de la plage prise en charge par cette amélioration des conversations latérales ; certaines fonctionnalités peuvent ne pas fonctionner correctement.",
+				dshUpdateAction: "Mettre à jour vers {version}",
+				dshUpdateBusy: "Mise à jour des améliorations des conversations latérales vers {version}…",
+				dshUpdateComplete: "Mis à jour vers {version}. Redémarrez DSH si le rechargement ne se fait pas.",
+				dshUpdateFailed: "Impossible de mettre à jour les améliorations des conversations latérales vers {version}. Réessayez ou mettez-les à jour depuis Plugins.",
 				dismiss: "Fermer"
 			},
 			de: {
 				unavailable: "Einige Seitenchat-Erweiterungen sind in dieser DSH-Version nicht verfügbar.",
 				dshVersionUnsupported: "Diese DSH-Version liegt außerhalb des Unterstützungsbereichs dieser Seitenchat-Erweiterung; einige Funktionen funktionieren möglicherweise nicht richtig.",
+				dshUpdateAction: "Auf {version} aktualisieren",
+				dshUpdateBusy: "Seitenchat-Erweiterungen werden auf {version} aktualisiert…",
+				dshUpdateComplete: "Auf {version} aktualisiert. Starte DSH neu, falls es nicht automatisch neu lädt.",
+				dshUpdateFailed: "Die Seitenchat-Erweiterungen konnten nicht auf {version} aktualisiert werden. Versuche es erneut oder aktualisiere über Plugins.",
 				dismiss: "Schließen"
 			},
 			ru: {
 				unavailable: "Некоторые улучшения боковых разговоров недоступны в этой версии DSH.",
 				dshVersionUnsupported: "Эта версия DSH выходит за пределы поддерживаемого диапазона этого расширения боковых разговоров; некоторые функции могут работать неправильно.",
+				dshUpdateAction: "Обновить до версии {version}",
+				dshUpdateBusy: "Обновление улучшений боковых разговоров до версии {version}…",
+				dshUpdateComplete: "Обновлено до версии {version}. Перезапустите DSH, если обновление не применилось автоматически.",
+				dshUpdateFailed: "Не удалось обновить улучшения боковых разговоров до версии {version}. Повторите попытку или обновитесь через Plugins.",
 				dismiss: "Закрыть"
 			},
 			pt: {
 				unavailable: "Algumas melhorias das conversas laterais não estão disponíveis nesta versão do DSH.",
 				dshVersionUnsupported: "Esta versão do DSH está fora do intervalo de suporte desta melhoria de conversas laterais; algumas funções podem não funcionar corretamente.",
+				dshUpdateAction: "Atualizar para {version}",
+				dshUpdateBusy: "Atualizando as melhorias de conversas laterais para {version}…",
+				dshUpdateComplete: "Atualizado para {version}. Reinicie o DSH se não recarregar.",
+				dshUpdateFailed: "Não foi possível atualizar as melhorias de conversas laterais para {version}. Tente novamente ou atualize em Plugins.",
 				dismiss: "Fechar"
 			}
 		};
@@ -3604,6 +3748,7 @@ window.__ModuleLoader__.load({
 			let compatSignature = "";
 			let versionTimer;
 			let versionId;
+			let updating = false;
 			const clearCompat = () => {
 				if (compatTimer !== void 0) {
 					clearTimeout(compatTimer);
@@ -3649,20 +3794,76 @@ window.__ModuleLoader__.load({
 			};
 			const unsubscribe = compatStatus.subscribe(syncCompat);
 			syncCompat();
+			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
+			async function runSelfUpdate(id, candidate) {
+				if (disposed || updating) return;
+				updating = true;
+				noticeCenter.upsert({
+					id,
+					message: withVersion("dshUpdateBusy", candidate.version),
+					tone: "warning",
+					priority: NOTICE_PRIORITY.version,
+					title: `Installing ${SELF_PACKAGE}@${candidate.version}`,
+					dismissible: false
+				});
+				const outcome = await installSelfUpdate(ctx, candidate);
+				updating = false;
+				if (disposed) return;
+				if (outcome.ok) {
+					noticeCenter.upsert({
+						id,
+						message: withVersion("dshUpdateComplete", candidate.version),
+						tone: "success",
+						priority: NOTICE_PRIORITY.version,
+						title: `Updated ${SELF_PACKAGE} to ${candidate.version}` + (outcome.restartRequired ? "; restart DSH to load it" : "; reloading")
+					});
+					return;
+				}
+				noticeCenter.upsert({
+					id,
+					message: withVersion("dshUpdateFailed", candidate.version),
+					tone: "error",
+					priority: NOTICE_PRIORITY.version,
+					title: outcome.error ?? "update failed",
+					action: {
+						label: withVersion("dshUpdateAction", candidate.version),
+						onClick: () => {
+							runSelfUpdate(id, candidate);
+						}
+					}
+				});
+			}
 			const currentVersion = readDshVersion(ctx);
 			if (currentVersion !== void 0 && !isDshVersionSupported(currentVersion)) {
 				const id = `dsh-version:${currentVersion}`;
 				versionTimer = setTimeout(() => {
 					versionTimer = void 0;
 					if (disposed) return;
-					noticeCenter.upsert({
+					const base = {
 						id,
-						message: t("dshVersionUnsupported"),
 						tone: "warning",
 						priority: NOTICE_PRIORITY.version,
 						title: `DSH ${currentVersion}; supported ${SUPPORTED_DSH_RANGE}; baseline ${DSH_BASELINE}`
+					};
+					noticeCenter.upsert({
+						...base,
+						message: t("dshVersionUnsupported")
 					});
 					versionId = id;
+					checkSelfUpdate(ctx, currentVersion).then((check) => {
+						if (disposed || versionId !== id || updating || check.status !== "available") return;
+						noticeCenter.upsert({
+							...base,
+							message: t("dshVersionUnsupported"),
+							title: `${base.title}; update ${check.candidate.version}`,
+							action: {
+								label: withVersion("dshUpdateAction", check.candidate.version),
+								onClick: () => {
+									runSelfUpdate(id, check.candidate);
+								}
+							}
+						});
+					}).catch(() => {});
 				}, SETTLE_DELAY_MS);
 			}
 			return () => {

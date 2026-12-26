@@ -95,6 +95,7 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 - 本 bundle 不声明 `engines.dsh`，也不声明 DSH peer dependency 范围。Host 和 Client 入口把每个内部功能放在各自的注入作用域中，启动时探测该功能的 API 表面。
 - 某个功能因缺少服务而等待、接口形状不受支持或正在使用 fallback 时，本 bundle 会在启动稳定后显示一条可关闭的提示。状态记录来自共享的 `@monozx/dsh-compat` 状态 store；安装反馈、compat 与 DSH 版本检查这些提示统一由 `@monozx/dsh-notices` 的 NoticeCenter 管理，并渲染在同一个浮层栈中；文案由本包自己维护。
 - 本包还会从 Client modules manifest 读取当前 DSH 发布版本；若 Host 没有提供版本标识则不显示版本提示。当前版本超出 [`support.json`](support.json) 中 `dsh.supportedRange` 时，启动稳定后会显示一条可关闭的版本提示。这只是建议性提示，不阻止功能挂载，compat 探测也不会比较 DSH 版本号。
+  提示会通过 DSH 的 Plugin Manager 查询带有当前 DSH 版本线 npm dist-tag `dsh-<major>.<minor>`（例如 `dsh-0.4`）的更新版本。若存在最新的稳定、未废弃且声明为 bundle 的匹配版本，提示会提供安装操作；安装进度、需要重启及失败重试都复用同一条提示。该 tag 是本包自己的发布元数据，因此不需要声明 `engines.dsh`。`link:` 本地安装和 Git 安装不会被 DSH 列为可自动更新，仍只显示没有安装操作的警告。
 - 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
 - 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 是仅在需要安装或更新时使用的 Catalog 目标版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板将它作为下限校验，而不是要求精确匹配。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
@@ -150,6 +151,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 1. 更新 [`support.json`](support.json) 中的 `dsh.baseline` 与 `dsh.supportedRange` 至新的 DSH 版本线，并将 `types.config.json` 中的包版本更新至同一发布（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
 2. 将 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
+4. 发布后，在仓库根目录运行 `pnpm run release:tag:sidechat`。脚本会读取包版本与 `support.json` 中的 `dsh.baseline`，再为该 DSH 版本线运行 `npm dist-tag add @monozx/dsh-sidechat-enhancements@<version> dsh-<major>.<minor>`。使用 `-- --dry-run` 只打印 npm 命令，不修改 registry。如果同一发布版本之后在 `dsh.supportedRange` 接受的另一条 DSH 主/次版本线上验证通过，可用 `pnpm run release:tag:sidechat -- --line <major.minor>` 补上那条线；`--line` 可以重复传入以标记多条版本线。在包目录内运行 `pnpm run release:tag` 会执行同一个脚本。DSH 版本不受支持时的警告只会推荐带有当前 DSH 版本线 tag 的版本；没有对应 tag 时警告保持不可操作。
 
 0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。[`support.json`](support.json) 保存本包的运行时策略：`requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 是对官方 Side chat 包的最低要求（官方包在运行时检测，不列入 `dsh.client.inject`）；`dsh.baseline` 记录本构建验证时的 DSH 版本，`dsh.supportedRange` 控制建议性的版本提示。
 
