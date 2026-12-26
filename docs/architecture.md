@@ -20,6 +20,7 @@ packages/dsh-enhancements            optional management UI for real bundles
 libs/dsh-runtime-checks                  runtime API checks for DSH plugins
 libs/dsh-compat                      DSH-shaped context wrapper + build helper
 libs/dsh-notices                     render-free notice center (toasts + sticky warnings)
+libs/dsh-release-check               npm/support.json release compatibility lookup
 tools/*                              standalone CLI/tool packages
 ```
 

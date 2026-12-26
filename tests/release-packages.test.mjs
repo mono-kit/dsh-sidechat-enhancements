@@ -16,13 +16,14 @@ test('discovers all publishable packages in dependency order', () => {
   const packages = discoverReleasePackages(process.cwd())
   assert.deepEqual(packages.map(packageInfo => packageInfo.name), [
     '@monozx/dsh-notices',
+    '@monozx/dsh-release-check',
     '@monozx/dsh-runtime-checks',
     '@monozx/dsh-compat',
     '@monozx/dsh-enhancements',
     '@monozx/dsh-sidechat-enhancements',
     '@monozx/dsh-typegen',
   ])
-  assert.equal(packages.length, 6)
+  assert.equal(packages.length, 7)
   const index = name => packages.findIndex(packageInfo => packageInfo.name === name)
   assert.ok(index('@monozx/dsh-runtime-checks') < index('@monozx/dsh-compat'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-enhancements'))

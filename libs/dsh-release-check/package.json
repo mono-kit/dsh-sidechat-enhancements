@@ -1,0 +1,50 @@
+{
+  "name": "@monozx/dsh-release-check",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Resolve the newest npm release of a DSH plugin that supports the running DSH version, using each release's own support.json.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-enhancements.git",
+    "directory": "libs/dsh-release-check"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "npm",
+    "release",
+    "compatibility"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "sideEffects": false
+}

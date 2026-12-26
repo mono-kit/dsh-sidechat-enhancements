@@ -31,7 +31,8 @@ without a compat checker, and `check:upstream` for the gap ledger.
 
 ### 1. Shared library contracts
 
-`libs/dsh-runtime-checks`, `libs/dsh-compat` and `tools/dsh-typegen` have no
+`libs/dsh-runtime-checks`, `libs/dsh-compat`, `libs/dsh-release-check` and
+`tools/dsh-typegen` have no
 DSH bundle lifecycle. Their tests cover the generic mechanics that every plugin
 depends on:
 
@@ -42,6 +43,8 @@ depends on:
   core-feature blocking, and disposer cleanup;
 - Remote namespace filtering when a method disappears from an adapted service;
 - build-entry generation and type-generator CLI/config behavior.
+- npm packument and support.json release selection, prerelease range matching,
+  metadata-origin fallback, timeouts and cancellation for release checks.
 
 These tests must run without a real DSH process and must not import product
 features. They are the first place to add a test when a shared behavior changes.
@@ -74,6 +77,7 @@ Current dedicated capability suites:
 | `packages/dsh-enhancements` | manager panel: catalog state, install/enable/disable/uninstall calls, unavailable Remote | `tests/manager-logic.spec.ts`, `tests/manager-ui.spec.tsx`, `tests/apply.spec.ts` |
 | `libs/dsh-runtime-checks` | generic checks/guards | `tests/kit.spec.ts` |
 | `libs/dsh-compat` | transparent context wrapper, feature gate, build helper | `tests/compat.spec.ts`, `tests/define-compat.spec.ts`, `tests/build.spec.ts` |
+| `libs/dsh-release-check` | npm/support.json compatible-release lookup | `tests/release-check.spec.ts`, `tests/semver.spec.ts` |
 | `tools/dsh-typegen` | shared type generator CLI/config/declarations/locked installs | `tests/args.spec.ts`, `tests/config.spec.ts`, `tests/declarations.spec.ts`, `tests/generator.spec.ts` |
 
 Tests that cover several features (manifest completeness, locale dictionaries,

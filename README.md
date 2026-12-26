@@ -51,6 +51,9 @@ toggle that product capability independently.
 - [@monozx/dsh-notices](libs/dsh-notices/README.md) — a render-free notice center for
   transient operation feedback and sticky, deduplicated compatibility warnings. Plugin
   bundles own their notice instance, localized copy and overlay renderer.
+- [@monozx/dsh-release-check](libs/dsh-release-check/README.md) — resolves the newest npm
+  release of a DSH plugin whose own `support.json` accepts the running DSH version.
+  It reads npm metadata and package files directly, without DSH or its Plugin Manager.
 
 ### Tools
 
