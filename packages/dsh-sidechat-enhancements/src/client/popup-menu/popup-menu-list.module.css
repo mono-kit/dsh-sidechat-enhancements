@@ -34,6 +34,10 @@
   position: relative;
 }
 
+.rowWithActions {
+  padding-right: 64px;
+}
+
 .rowIcon {
   display: inline-flex;
   flex: 0 0 auto;
@@ -51,39 +55,37 @@
   display: flex;
   gap: 2px;
   opacity: 0;
-  padding: 0 2px 0 14px;
+  padding: 0 2px;
   pointer-events: none;
-  background: var(--dsw-alias-interactive-bg-hover-solid);
-  border-radius: var(--dsw-radius-md);
   transform: translateY(-50%);
   transition: opacity 100ms ease;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px);
-  mask-image: linear-gradient(to right, transparent, #000 14px);
 }
 
-.row:hover .rowActions,
-.row:focus-within:not(:has([data-dsh-automatic-focus])) .rowActions {
+.rowActions:hover,
+.rowActions:focus-within {
   opacity: 1;
   pointer-events: auto;
 }
 
-/* The base row button is no longer hovered when the pointer moves onto this
-   overlay. Keep the whole row highlighted for that state. */
-.row:has(.rowActions:hover),
+.row:hover,
 .row:has(.rowActions:focus-within) {
   background: var(--dsw-alias-interactive-bg-hover-solid);
   border-radius: var(--dsw-radius-md);
 }
 
+.row:hover :global(button[role="menuitem"]:not([data-popup-menu-action]):hover) {
+  background: transparent;
+}
+
 /* A success confirmed with Enter should look reset even if the pointer is
    still parked on the row. Pointer movement releases this state. */
+.row[data-hover-suppressed]:hover {
+  background: transparent;
+}
+
 .row[data-hover-suppressed] .rowActions {
   opacity: 0;
   pointer-events: none;
-}
-
-.row[data-hover-suppressed] :global(button[role="menuitem"]:not([data-popup-menu-action]):hover) {
-  background: transparent;
 }
 
 /* focusWithoutRing marks restored focus as automatic. DSH's Menu still
@@ -121,6 +123,19 @@
 .rowAction:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+@media (hover: hover) {
+  .rowActions {
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .label {

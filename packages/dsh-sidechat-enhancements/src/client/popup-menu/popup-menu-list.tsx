@@ -408,9 +408,10 @@ export function PopupMenuList({ rows }: PopupMenuListProps): ReactElement | null
             );
           }
           const displayedLabel = optimisticTitle?.rowId === row.id ? optimisticTitle.title : row.label;
+          const hasActions = row.rename !== undefined || row.actions.length > 0;
           return (
             <div
-              key={row.id} className={css.row} data-popup-menu-row={row.id}
+              key={row.id} className={`${css.row}${hasActions ? ` ${css.rowWithActions}` : ''}`} data-popup-menu-row={row.id}
               data-hover-suppressed={hoverSuppressedRowId === row.id ? '' : undefined}
               onPointerEnter={() => { releaseHoverSuppression(row.id); }}
               onPointerMove={() => { releaseHoverSuppression(row.id); }}
@@ -422,28 +423,30 @@ export function PopupMenuList({ rows }: PopupMenuListProps): ReactElement | null
               >
                 <span className={css.label} title={displayedLabel} data-popup-menu-label={displayedLabel}>{displayedLabel}</span>
               </MenuItemButton>
-              <span className={css.rowActions}>
-                {row.rename !== undefined && (
-                  <button
-                    type="button" role="menuitem" className={css.rowAction}
-                    data-popup-menu-action="rename"
-                    aria-label={row.rename.label} title={row.rename.tooltip ?? row.rename.label}
-                    onClick={(event) => { event.stopPropagation(); beginRenaming(row); }}
-                  >
-                    {row.rename.icon}
-                  </button>
-                )}
-                {row.actions.map(action => (
-                  <button
-                    key={action.id} type="button" role="menuitem" className={css.rowAction}
-                    data-popup-menu-action={action.id}
-                    aria-label={action.label} title={action.tooltip ?? action.label}
-                    onClick={(event) => { event.stopPropagation(); action.onSelect(); }}
-                  >
-                    {action.icon}
-                  </button>
-                ))}
-              </span>
+              {hasActions && (
+                <span className={css.rowActions}>
+                  {row.rename !== undefined && (
+                    <button
+                      type="button" role="menuitem" className={css.rowAction}
+                      data-popup-menu-action="rename"
+                      aria-label={row.rename.label} title={row.rename.tooltip ?? row.rename.label}
+                      onClick={(event) => { event.stopPropagation(); beginRenaming(row); }}
+                    >
+                      {row.rename.icon}
+                    </button>
+                  )}
+                  {row.actions.map(action => (
+                    <button
+                      key={action.id} type="button" role="menuitem" className={css.rowAction}
+                      data-popup-menu-action={action.id}
+                      aria-label={action.label} title={action.tooltip ?? action.label}
+                      onClick={(event) => { event.stopPropagation(); action.onSelect(); }}
+                    >
+                      {action.icon}
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
           );
         })}
