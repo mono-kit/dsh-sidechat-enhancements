@@ -6,6 +6,16 @@ Entries are generated from Conventional Commits by `pnpm release dsh-compat`. Ol
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/mono-kit/dsh-enhancements/compare/dsh-compat@0.1.1-alpha.0...dsh-compat@0.2.0) - 2026-12-26
+
+### Added
+
+- Add feature capability checks to compat ([4bb41d4](https://github.com/mono-kit/dsh-enhancements/commit/4bb41d492d09f98c1a954fe76ce08664de87b19a))
+
+### Changed
+
+- Consolidate DSH plugin runtime libraries ([dab49f8](https://github.com/mono-kit/dsh-enhancements/commit/dab49f8e963fe0a37add8329b3648eff077615a9))
+
 ## [0.1.1-alpha.0](https://github.com/mono-kit/dsh-enhancements/releases/tag/dsh-compat@0.1.1-alpha.0) - 2026-12-26
 
 ### Added
