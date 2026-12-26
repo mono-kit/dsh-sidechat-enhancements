@@ -45,6 +45,7 @@
     "watch": "tsdown --config tsdown.client.config.ts --watch",
     "typecheck": "dsh-typegen --package . && node scripts/write-css-module-shim.mjs && tsc -p tsconfig.client-check.json && tsc -p tsconfig.host.json",
     "test": "vitest run",
+    "release:tag": "node scripts/tag-release.mjs",
     "gen:types": "dsh-typegen --package .",
     "check:types": "dsh-typegen --package . --check"
   },

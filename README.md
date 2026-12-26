@@ -78,6 +78,7 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm run gen:compat` | Generate the Host/Client compat wiring from each package's single `src/compat.manifest.ts` manifest and `@compat-feature` markers. |
 | `pnpm run check:compat` | Fail when the generated compat wiring is missing or stale. |
 | `pnpm upstream:status` | Show verified versions, package pins, and the published `@deepseek-ai/dsh` dist-tags. |
+| `pnpm run release:tag:sidechat` | After publishing, add `dsh-<major>.<minor>` npm dist-tags for the side-chat enhancement from its `support.json` baseline (`--dry-run` and `--line` supported). |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | Summarize changed upstream target packages and which ledger entries need review. |
 
 Target one package with pnpm's filter:
