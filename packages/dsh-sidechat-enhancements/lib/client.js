@@ -3606,7 +3606,7 @@ window.__ModuleLoader__.load({
 		};
 		//#endregion
 		//#region package.json
-		var version = "0.3.1";
+		var version = "0.3.2";
 		//#endregion
 		//#region src/client/notices/updater.ts
 		/** Discover and install a newer sidechat build published for the running DSH line. */
