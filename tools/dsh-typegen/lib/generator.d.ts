@@ -10,6 +10,7 @@ export interface GeneratorLayout {
     readonly npmCache: string;
     readonly stagingDir: string;
     readonly manifestFile: string;
+    readonly lockFile: string;
 }
 /**
  * Derive all output/cache paths from a package directory.

@@ -136,7 +136,7 @@ When there are no closed side conversations the click is not consumed and the sh
 ## Development
 
 Node.js and pnpm are required. Run these commands from the repository root; they apply to the workspace packages. To run one for only this package, prefix it with `pnpm --filter @monozx/dsh-sidechat-enhancements`.
-The type generator downloads official declaration packages on its first run.
+The type generator installs the pinned official declaration graph from `types.lock.json` on its first run.
 See [the automatic-title architecture note](docs/auto-title-architecture.md) for the sequence, state machine, and DSH constraints behind the Host feature.
 
 | Command | What it does |
@@ -146,8 +146,9 @@ See [the automatic-title architecture note](docs/auto-title-architecture.md) for
 | `pnpm run typecheck` | Generate types, write the CSS shim, then type-check Client, tests, and Host. |
 | `pnpm test` | Run this package's complete capability suite (vitest; no empty-suite pass). |
 | `pnpm run watch` | Rebuild `lib/client.js` in watch mode. |
-| `pnpm run gen:types` | Regenerate `types/` from `types.config.json`. |
-| `pnpm run check:types` | Regenerate into a temporary tree and compare it with `types/`. |
+| `pnpm run gen:types` | Regenerate `types/` from `types.config.json` using the committed `types.lock.json` through `npm ci`. |
+| `pnpm run gen:types:lock` | Resolve fresh upstream versions from the registry, update `types.lock.json`, then regenerate `types/`. |
+| `pnpm run check:types` | Install the lockfile into a temporary tree, regenerate types, and compare with `types/`. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](../../upstream-ledger/README.md); fails when a target version changed since its entry was verified. |
 
 `lib/` is committed so the repository can be installed directly.
@@ -182,8 +183,8 @@ Its state classification and presentation remain within that directory, so chang
 ### Build and type generation
 
 - `pnpm run gen:types` runs `dsh-typegen --package .` from the shared [`@monozx/dsh-typegen`](../../tools/dsh-typegen/README.md) tool.
-  The tool is developed in TypeScript under `src/` and its `bin` runs the built `lib/` artifact. It reads this package's `types.config.json`, installs those packages with npm into a temporary project at `.cache/types-work`, copies the declaration closure to `types/node_modules/`, and writes a facade at `types/index.d.ts` plus the resolution manifest at `types/versions.json`.
-  `types/` and `.cache/` are gitignored; another package can keep its own config and pins.
+  The tool is developed in TypeScript under `src/` and its `bin` runs the built `lib/` artifact. It reads this package's `types.config.json` and committed `types.lock.json`, installs the lockfile with `npm ci` into a temporary project at `.cache/types-work`, copies the declaration closure to `types/node_modules/`, and writes a facade at `types/index.d.ts` plus the resolution manifest at `types/versions.json`.
+  `types/` and `.cache/` are gitignored; another package can keep its own config, pins and lockfile. A missing or stale lockfile fails normal generation instead of silently resolving new transitive versions. Use `pnpm run gen:types:lock` only after intentionally changing `types.config.json`; review and commit the updated `types.lock.json` with the pin change.
 - The generated `types/` also drive TypeScript checking of every official surface the bundle uses.
   `tests/stubs/primitives-client.ts` stands in for the browser-provided Primitives module in Node tests.
   `src/client/locales.ts` and all CSS Modules feed the Client build; the CSS Modules plugin (`tsdown.css-modules.ts`) emits hashed class names and the stylesheet metadata the renderer installs.
@@ -194,7 +195,7 @@ Its state classification and presentation remain within that directory, so chang
 1. Update `dsh.baseline` and `dsh.supportedRange` in [`support.json`](support.json) for the new DSH release line, and bump the versions in `types.config.json` to the same release (`@deepseek-ai/dsh-*` packages normally share the DSH version; `@deepseek-ai/cordis` follows its own line).
    Update any matching dev dependency in `package.json`, such as `@deepseek-ai/dsh-client-ui-primitives`.
 2. Set `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` in [`support.json`](support.json) to the lowest official Side chat version this build supports.
-3. Run `pnpm run gen:types`, `pnpm run typecheck`, and `pnpm test`; resolve any resulting type or test-mock changes, then run `pnpm run build`.
+3. Run `pnpm run gen:types:lock` after changing the pins so the coordinated upstream graph and `types.lock.json` refresh together. Then run `pnpm run typecheck` and `pnpm test`; resolve any resulting type or test-mock changes, then run `pnpm run build`.
 
 Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compatibility is decided by each feature's runtime probe. [`support.json`](support.json) holds this bundle's runtime policy: `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` is the policy gate for the official Side chat package, detected at runtime rather than declared in `dsh.client.inject`; `dsh.baseline` records the release the build was validated against and `dsh.supportedRange` controls the advisory version warning.
 
