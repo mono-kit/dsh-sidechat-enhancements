@@ -43,6 +43,7 @@
     "typecheck": "dsh-typegen --package . && node scripts/write-css-module-shim.mjs && tsc -p tsconfig.client-check.json && tsc -p tsconfig.host.json",
     "test": "vitest run",
     "gen:types": "dsh-typegen --package .",
+    "gen:types:lock": "dsh-typegen --package . --update-lock",
     "check:types": "dsh-typegen --package . --check"
   },
   "publishConfig": {

@@ -47,6 +47,7 @@
     "test": "vitest run",
     "release:tag": "node scripts/tag-release.mjs",
     "gen:types": "dsh-typegen --package .",
+    "gen:types:lock": "dsh-typegen --package . --update-lock",
     "check:types": "dsh-typegen --package . --check"
   },
   "publishConfig": {

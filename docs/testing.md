@@ -74,7 +74,7 @@ Current dedicated capability suites:
 | `packages/dsh-enhancements` | manager panel: catalog state, install/enable/disable/uninstall calls, unavailable Remote | `tests/manager-logic.spec.ts`, `tests/manager-ui.spec.tsx`, `tests/apply.spec.ts` |
 | `libs/dsh-runtime-checks` | generic checks/guards | `tests/kit.spec.ts` |
 | `libs/dsh-compat` | transparent context wrapper, feature gate, build helper | `tests/compat.spec.ts`, `tests/define-compat.spec.ts`, `tests/build.spec.ts` |
-| `tools/dsh-typegen` | shared type generator CLI/config/declarations | `tests/args.spec.ts`, `tests/config.spec.ts`, `tests/declarations.spec.ts` |
+| `tools/dsh-typegen` | shared type generator CLI/config/declarations/locked installs | `tests/args.spec.ts`, `tests/config.spec.ts`, `tests/declarations.spec.ts`, `tests/generator.spec.ts` |
 
 Tests that cover several features (manifest completeness, locale dictionaries,
 apply wiring) stay in package-level shared files; a feature's dedicated

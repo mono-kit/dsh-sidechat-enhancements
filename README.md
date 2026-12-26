@@ -58,7 +58,7 @@ toggle that product capability independently.
   one package's own `types.config.json` and generates its `types/`. It is developed in
   TypeScript under `src/`; its executable entry is the separate built `lib/` output.
   Shared dev-tool versions live in the pnpm `catalog:` at the workspace root, while
-  each plugin keeps its own `types.config.json`.
+  each plugin keeps its own `types.config.json` and committed `types.lock.json`.
 
 ## Development
 
@@ -71,7 +71,7 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm test` | Verify every package has a test script and `tests/` suites, then run every package's tests. |
 | `pnpm test:affected` | Run tests for changed packages and their transitive dependents (`--base <ref>` for branch comparison, `--list` to preview). |
 | `pnpm run build` | Build the type generator, then every package. |
-| `pnpm run check:types` | Verify each package's generated `types/` matches its config. |
+| `pnpm run check:types` | Install each package's committed `types.lock.json` with `npm ci`, regenerate types, and verify they match `types.config.json`. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
 | `pnpm run test:ledger` | Validate the ledger gate itself: UX contracts, keep decisions, and retirement evidence rules against temporary fixtures. |
 | `pnpm run check:api` | Scan plugin sources with the TypeScript AST and report DSH API names without a compat checker. |
