@@ -103,7 +103,6 @@ async function verifyRegistryTags(packageInfo, version, publishTag) {
   await waitFor(async () => {
     const tags = await registryDistTags(packageInfo.name)
     return tags[publishTag] === version
-      && (publishTag === 'latest' || tags.latest !== version)
       && (dshTag === undefined || tags[dshTag] === version)
   }, dshTag === undefined
     ? `${packageInfo.name}@${version} to carry ${publishTag}`

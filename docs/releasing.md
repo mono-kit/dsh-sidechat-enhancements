@@ -16,7 +16,7 @@ pnpm release <package> patch --dry-run   # preview only
 
 Keyword bumps use that package's newest reachable release tag when it is stable. If the manifest has already been prepared to the same target version, it is reused. An exact version is also accepted; a package with no tag yet may first release its current manifest version.
 
-Prerelease versions must be passed explicitly, for example `pnpm release dsh-compat 0.1.1-alpha.0`. They publish to the npm dist-tag named by the first prerelease identifier (`alpha` in that example) and do not move `latest` or a sidechat `dsh-*` tag. Keyword bumps require a stable base version; after a prerelease, pass the final stable version explicitly (for example `0.1.1`). A package with no tag may start with a prerelease of its current manifest core version, such as `0.4.0-alpha.0` for manifest `0.4.0`.
+Prerelease versions must be passed explicitly, for example `pnpm release dsh-compat 0.1.1-alpha.0`. They publish to the npm dist-tag named by the first prerelease identifier (`alpha` in that example); the release tooling does not explicitly update `latest` or a sidechat `dsh-*` tag. npm may still set `latest` to the first version of a brand-new package when no stable release exists yet. Keyword bumps require a stable base version; after a prerelease, pass the final stable version explicitly (for example `0.1.1`). A package with no tag may start with a prerelease of its current manifest core version, such as `0.4.0-alpha.0` for manifest `0.4.0`.
 
 The command:
 
