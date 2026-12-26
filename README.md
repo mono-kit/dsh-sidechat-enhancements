@@ -74,11 +74,14 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm run check:types` | Install each package's committed `types.lock.json` with `npm ci`, regenerate types, and verify they match `types.config.json`. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |
 | `pnpm run test:ledger` | Validate the ledger gate itself: UX contracts, keep decisions, and retirement evidence rules against temporary fixtures. |
+| `pnpm run test:release` | Test release planning, version resolution, and changelog helpers. |
 | `pnpm run check:api` | Scan plugin sources with the TypeScript AST and report DSH API names without a compat checker. |
 | `pnpm run gen:compat` | Generate the Host/Client compat wiring from each package's single `src/compat.manifest.ts` manifest and `@compat-feature` markers. |
 | `pnpm run check:compat` | Fail when the generated compat wiring is missing or stale. |
 | `pnpm upstream:status` | Show verified versions, package pins, and the published `@deepseek-ai/dsh` dist-tags. |
 | `pnpm run release:tag:sidechat` | After publishing, add `dsh-<major>.<minor>` npm dist-tags for the side-chat enhancement from its `support.json` baseline (`--dry-run` and `--line` supported). |
+| `pnpm release <package> <patch\|minor\|major\|x.y.z>` | Bump one publishable workspace package, regenerate its changelog, run release checks and build, commit, tag `<package>@<version>`, and push (`--dry-run` previews without editing). |
+| `pnpm run release:publish <package>@<version>` | Publish the tagged package version if missing from npm, run its tag-release hook, verify registry dist-tags, and check a clean npm install. |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | Summarize changed upstream target packages and which ledger entries need review. |
 
 Target one package with pnpm's filter:

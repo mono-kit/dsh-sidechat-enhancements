@@ -132,6 +132,18 @@ location.reload()
 
 不使用调试入口时，也可以在浏览器的存储面板中删除 `sidechat-enhancements:dsh-warning-dismissal` 这个 key 并刷新。手动验证时，先关闭警告并刷新一次，确认提示不再出现；再把记录里的 `dshVersion`（或 `pluginVersion`）改成另一个值后刷新，确认提示重新出现。在 Plugins 中停用再启用本 bundle，也应当通过卸载清理使记录失效并重新提示。
 
+### 发布本包
+
+发布使用 monorepo 根目录的统一命令；changelog、tag 和 Trusted Publisher 的细节见[工作区发布指南](../../docs/releasing.md)。在干净且与 `origin/main` 同步的 `main` 上运行：
+
+```sh
+pnpm release dsh-sidechat-enhancements patch   # 或 minor / major / 精确 x.y.z；加 --dry-run 只预览
+```
+
+命令会更新 `package.json` 和 `CHANGELOG.md`，跑发布检查和构建，提交本包改动，创建带注释的包级 tag `dsh-sidechat-enhancements@<version>`，并把 `main` 和 tag 原子推送。第一次使用新格式时只会把旧的 `v0.3.x` 侧聊 tag 当作迁移基线；之后所有新发布都使用包级 tag 格式。
+
+推送的 tag 会触发 [`.github/workflows/release.yml`](../../.github/workflows/release.yml)：发布该包版本，设置 DSH 版本线 dist-tag，做干净 registry 安装校验，并用生成的 changelog 段落创建或更新 GitHub Release。
+
 ### 目录
 
 ```

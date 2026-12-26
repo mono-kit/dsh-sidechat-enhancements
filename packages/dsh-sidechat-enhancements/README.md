@@ -169,6 +169,18 @@ location.reload()
 
 Without the helper, remove the same `sidechat-enhancements:dsh-warning-dismissal` key from `localStorage` in the browser's storage inspector and reload. Dismiss the warning, reload once to confirm it stays hidden, then edit the record's `dshVersion` (or `pluginVersion`) and reload to confirm it returns. Disabling and re-enabling the bundle in Plugins should also clear the record through bundle teardown.
 
+### Releasing the package
+
+Releases use the monorepo-level command from the repository root; see [the workspace release guide](../../docs/releasing.md) for the changelog, tag, and Trusted Publisher details. Run from a clean `main` that is in sync with `origin/main`:
+
+```sh
+pnpm release dsh-sidechat-enhancements patch   # or minor / major / exact x.y.z; add --dry-run to preview
+```
+
+The command updates `package.json` and `CHANGELOG.md`, runs release checks and build, commits the package changes, creates the package-scoped tag `dsh-sidechat-enhancements@<version>`, and pushes `main` plus the tag atomically. Its first run uses the legacy `v0.3.x` sidechat tag only as the migration baseline; all new releases use the package-scoped tag format.
+
+The pushed tag runs [`.github/workflows/release.yml`](../../.github/workflows/release.yml), which publishes that package version, sets the DSH line dist-tag, verifies a clean registry install, and creates or updates the GitHub Release from the generated changelog section.
+
 ### Project layout
 
 ```

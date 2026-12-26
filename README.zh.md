@@ -49,11 +49,14 @@
 | `pnpm run check:types` | 按各包提交的 `types.lock.json` 使用 `npm ci` 安装、重新生成类型，并校验与 `types.config.json` 一致。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
 | `pnpm run test:ledger` | 用临时夹具校验 ledger 门禁本身：体验承诺、保留理由与退役证据规则。 |
+| `pnpm run test:release` | 测试发布规划、版本推导与 changelog 辅助逻辑。 |
 | `pnpm run check:api` | 用 TypeScript AST 扫描插件源码，报告还没有 compat checker 的 DSH API 名称。 |
 | `pnpm run gen:compat` | 根据每个包唯一的 `src/compat.manifest.ts` manifest 和 `@compat-feature` 标记，生成 Host/Client 的 compat 接线文件。 |
 | `pnpm run check:compat` | 检查生成的 compat 文件是否缺失或过期。 |
 | `pnpm upstream:status` | 显示 ledger 的复核版本、包版本 pin 以及 npm 上 `@deepseek-ai/dsh` 的 dist-tags。 |
 | `pnpm run release:tag:sidechat` | 发布后按 `support.json` 基线为侧聊增强添加 `dsh-<major>.<minor>` npm dist-tag（支持 `--dry-run` 与 `--line`）。 |
+| `pnpm release <package> <patch\|minor\|major\|x.y.z>` | 升级一个可发布 workspace 包、生成其 changelog、跑发布检查和构建、提交、打 `<package>@<version>` tag 并推送（`--dry-run` 只预览不改文件）。 |
+| `pnpm run release:publish <package>@<version>` | 发布该 tag 对应且尚未上 npm 的包版本，运行它的 tag-release 钩子，校验 registry dist-tag，并做干净安装校验。 |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | 比较两个 DSH Git ref，列出改动的 target 包和需要复核的 ledger 条目。 |
 
 只操作一个包时用 pnpm 的 filter：
