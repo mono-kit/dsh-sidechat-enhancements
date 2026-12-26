@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-enhancements",
-  "version": "0.4.0",
+  "version": "0.4.0-alpha.0",
   "type": "module",
   "description": "A small control panel for optional DSH enhancement bundles: see what is installed, install or remove individual bundles, and enable or disable them.",
   "license": "MIT",
