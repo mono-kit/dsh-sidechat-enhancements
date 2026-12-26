@@ -49,6 +49,15 @@ depends on:
 These tests must run without a real DSH process and must not import product
 features. They are the first place to add a test when a shared behavior changes.
 
+### Real-DSH compatibility matrix
+
+The unit layers above use declared shapes. A separate real-client layer checks
+each enhancement package's current build against the DSH versions its own
+`support.json` accepts, using an isolated `DSH_HOME`, the exact versioned CLI,
+official companion plugins and headless Chrome. See
+[docs/compatibility-testing.md](compatibility-testing.md) for the runner,
+scenario contract, support-policy resolution, CI schedule and PR evidence flow.
+
 ### 2. Package capability suites
 
 Every workspace package under `packages/`, `libs/` and `tools/` owns a

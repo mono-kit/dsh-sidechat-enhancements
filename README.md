@@ -57,6 +57,11 @@ toggle that product capability independently.
 
 ### Tools
 
+- [@monozx/dsh-compat-matrix](tools/dsh-compat-matrix/README.md) — real-DSH
+  compatibility test runner and PR evidence publisher. It resolves each
+  package's `support.json`, boots isolated versioned DSH Web clients, runs
+  Playwright scenarios against a deterministic local model, and publishes the
+  result summary to pull requests.
 - [@monozx/dsh-typegen](tools/dsh-typegen/README.md) — shared developer CLI that reads
   one package's own `types.config.json` and generates its `types/`. It is developed in
   TypeScript under `src/`; its executable entry is the separate built `lib/` output.
@@ -73,6 +78,8 @@ Node.js and pnpm are required. Run these from the repository root:
 | `pnpm run typecheck` | Type-check every package. |
 | `pnpm test` | Verify every package has a test script and `tests/` suites, then run every package's tests. |
 | `pnpm test:affected` | Run tests for changed packages and their transitive dependents (`--base <ref>` for branch comparison, `--list` to preview). |
+| `pnpm run test:matrix` | Unit-test the real-DSH compatibility matrix resolver, report renderer and PR evidence helpers. |
+| `pnpm run test:dsh-compat` | Run package-owned scenarios against real DSH Web clients (PR profile by default; see [compatibility testing](docs/compatibility-testing.md)). |
 | `pnpm run build` | Build the type generator, then every package. |
 | `pnpm run check:types` | Install each package's committed `types.lock.json` with `npm ci`, regenerate types, and verify they match `types.config.json`. |
 | `pnpm run check:upstream` | Validate the [upstream gap ledger](upstream-ledger/README.md). |

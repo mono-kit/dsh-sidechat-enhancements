@@ -34,6 +34,7 @@
 
 ### 工具
 
+- [@monozx/dsh-compat-matrix](tools/dsh-compat-matrix/README.md) — 真实 DSH 兼容性测试运行器与 PR 证据发布器。它读取各包自己的 `support.json`，启动隔离的对应版本 DSH Web 客户端，用本地确定性模型运行 Playwright 场景，并把结果摘要贴到 PR。
 - [@monozx/dsh-typegen](tools/dsh-typegen/README.md) — 开发期共享 CLI：读取某个包自己的 `types.config.json` 并生成该包的 `types/`。源码用 TypeScript 写在 `src/`，可执行入口指向单独构建的 `lib/` 产物。共享开发工具的版本放在仓库根 `pnpm-workspace.yaml` 的 `catalog:` 中，每个插件继续维护自己的 `types.config.json` 与提交到仓库的 `types.lock.json`。
 
 ## 开发
@@ -46,6 +47,8 @@
 | `pnpm run typecheck` | 对所有包进行类型检查。 |
 | `pnpm test` | 先校验每个包都有测试脚本和 `tests/` 用例，再运行所有包的测试。 |
 | `pnpm test:affected` | 只运行受改动影响的包及其传递依赖包的测试（`--base <ref>` 比较分支，`--list` 只预览）。 |
+| `pnpm run test:matrix` | 单元测试真实 DSH 兼容矩阵的版本解析、报告生成和 PR 证据发布辅助逻辑。 |
+| `pnpm run test:dsh-compat` | 用真实 DSH Web 客户端运行各包自己的兼容性场景（默认 PR profile；详见[兼容性测试](docs/compatibility-testing.md)）。 |
 | `pnpm run build` | 先构建类型生成器，再构建所有包。 |
 | `pnpm run check:types` | 按各包提交的 `types.lock.json` 使用 `npm ci` 安装、重新生成类型，并校验与 `types.config.json` 一致。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](upstream-ledger/README.md)。 |
