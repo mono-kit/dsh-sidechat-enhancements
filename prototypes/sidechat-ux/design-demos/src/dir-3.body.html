@@ -1,0 +1,88 @@
+<div class="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span class="brand-name">DeepSeek <span>Harness</span></span>
+      </div>
+      <span class="icon-btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg></span>
+    </div>
+    <div class="new-session">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      New session <span>⌘N</span>
+    </div>
+    <nav class="side-nav" aria-label="功能">
+      <button class="nav-row is-active" type="button" aria-current="page">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.7A1.7 1.7 0 0 1 4.7 3h6.6A1.7 1.7 0 0 1 13 4.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2l-2.8 2v-2A1.7 1.7 0 0 1 3 9.3V4.7Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+        侧聊
+        <span class="nav-count" aria-label="1 个侧聊需要处理">1</span>
+      </button>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.2 1.8a1 1 0 0 1 1.45.35l.42.8-1.02 2.02 1.35.72 2.02-1.02.8.42A1 1 0 0 1 13.9 7.1l-.72 1.3-2.3.8.9 1.55-1.25 2.1-1.52-.8-.78-2.3-2.3.78-.8-1.52 2.1-1.25.8-2.3L9.2 1.8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="4" cy="11.8" r="1.35" stroke="currentColor" stroke-width="1.1"/></svg>
+        Plugins
+      </span>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.8V8l2.2 1.25" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Automation tasks
+      </span>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="9" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/></svg>
+        More
+      </span>
+    </nav>
+    <div class="side-rule"></div>
+    <div class="ws-head"><span>Workspaces</span><span aria-hidden="true">＋</span></div>
+    <div class="ws-root">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4.3A1.3 1.3 0 0 1 3.3 3h2.5l1.2 1.3h5.7A1.3 1.3 0 0 1 14 5.6v6.1a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 11.7V4.3Z" stroke="currentColor" stroke-width="1.1"/></svg>
+      Default workspace
+    </div>
+    <div class="session-list" aria-label="会话">
+      <span class="session-row is-current">准备 v0.4 发布<span class="session-time">now</span></span>
+      <span class="session-row">重构设置页<span class="session-time">1h</span></span>
+      <span class="session-row">设计评审<span class="session-time">2h</span></span>
+      <span class="session-row">整理发布说明<span class="session-time">3d</span></span>
+    </div>
+    <div class="side-foot">
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="13" cy="8" r="1.1" fill="currentColor"/></svg>
+        More
+      </span>
+    </div>
+  </aside>
+
+  <main class="inbox" aria-label="侧聊收件箱">
+    <div class="inbox-inner">
+      <header class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">今天 · 12月26日 周五</div>
+          <h1>侧聊</h1>
+          <p>需要你回应的，和还在继续的。</p>
+        </div>
+        <label class="search-box">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.1" stroke="currentColor" stroke-width="1.3"/><path d="m10.2 10.2 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="search" placeholder="搜索标题、来源或最近活动" aria-label="搜索侧聊" autocomplete="off" spellcheck="false">
+          <kbd>⌘F</kbd>
+        </label>
+      </header>
+      <nav class="filter-tabs" id="filters" aria-label="按状态筛选" role="tablist"></nav>
+      <div class="inbox-list" id="inboxList"></div>
+      <div class="inbox-foot"><span id="inboxCount"></span><span>示意数据 · 与真实会话无关</span></div>
+    </div>
+  </main>
+
+  <div class="reader-scrim" id="readerScrim" hidden></div>
+  <aside class="reader" id="reader" aria-hidden="true" aria-label="侧聊预览">
+    <div class="reader-top">
+      <span class="reader-kicker">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.7A1.7 1.7 0 0 1 4.7 3h6.6A1.7 1.7 0 0 1 13 4.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2l-2.8 2v-2A1.7 1.7 0 0 1 3 9.3V4.7Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+        侧聊预览
+      </span>
+      <button class="reader-close" id="readerClose" type="button" aria-label="关闭侧聊预览">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3.5 3.5 7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="reader-scroll" id="readerScroll"></div>
+    <div class="reader-bottom" id="readerBottom"></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-dot" aria-hidden="true"></span><span id="toastText"></span></div>

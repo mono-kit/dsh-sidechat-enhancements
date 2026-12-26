@@ -1,0 +1,112 @@
+/* Lightweight revision of direction 1, layered over dir-1.css. */
+
+/* A single status dot is the only new thing on the trigger. */
+.plus-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d18a22;
+  box-shadow: 0 0 0 1.5px #fff;
+  pointer-events: none;
+}
+
+/* Keep the popup a popup: same compact footprint, lighter elevation. */
+.rightbar .lite-menu {
+  top: 47px;
+  right: 8px;
+  width: 276px;
+  border-color: #e3e6eb;
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(15, 17, 21, .13), 0 2px 6px rgba(15, 17, 21, .05);
+}
+.lite-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 11px 4px 13px;
+}
+.lite-head .menu-heading strong { font-size: 13px; }
+.lite-head .menu-heading span { font-size: 12px; }
+
+.lite-menu .lite-list {
+  max-height: none;
+  overflow: visible;
+  padding: 1px 4px 5px;
+}
+.lite-row {
+  --row-bg: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 9px;
+  border-radius: 8px;
+}
+.lite-row:hover,
+.lite-row:focus-visible { background: var(--row-bg); }
+.lite-row[data-status="attention"] {
+  --row-bg: #fdf8ee;
+  background: var(--row-bg);
+}
+.lite-row[data-status="attention"]:hover,
+.lite-row[data-status="attention"]:focus-visible { --row-bg: #fbf4e6; }
+
+.lite-row .row-status {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+}
+.lite-row .row-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lite-row .row-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.lite-row .row-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: #6f7782;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lite-row:hover .row-time,
+.lite-row:focus-within .row-time { opacity: 0; }
+.lite-row .row-actions {
+  right: 4px;
+  padding: 2px 2px 2px 14px;
+  background: var(--row-bg);
+}
+.lite-archived .row-title { color: #4d5661; }
+
+.restore-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 25px;
+  padding: 0 6px;
+  color: #2f5ac8;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.restore-link:hover { background: var(--blue-bg); }
+
+.lite-footer {
+  padding: 6px 8px 7px 10px;
+}
+.lite-footer .footer-btn {
+  height: 29px;
+  font-size: 12.5px;
+}

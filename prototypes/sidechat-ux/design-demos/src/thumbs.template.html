@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>侧聊增强 · 六个方向</title>
+  <style>
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --serif: ui-serif, "Iowan Old Style", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: #201e1a; background: #e9e6df;
+      font-family: var(--sans); -webkit-font-smoothing: antialiased;
+    }
+    .sheet { width: 1440px; margin: 0 auto; padding: 34px 36px 34px; }
+    .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 0 3px 22px; border-bottom: 1px solid #cfcac0; }
+    .sheet-title { margin: 0; font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.25; letter-spacing: .01em; }
+    .sheet-sub { margin: 8px 0 0; color: #645e54; font-size: 13px; line-height: 1.65; }
+    .sheet-note { flex: none; text-align: right; color: #777065; font-size: 12px; line-height: 1.7; }
+    .sheet-note strong { color: #35312b; font-weight: 550; }
+    .grid { display: grid; grid-template-columns: repeat(3, 440px); column-gap: 24px; row-gap: 22px; justify-content: space-between; padding-top: 22px; }
+    .cell { min-width: 0; }
+    .cell.selected { text-decoration: none; color: inherit; display: block; }
+    .frame { position: relative; overflow: hidden; width: 440px; height: 275px; background: #fff; border: 1px solid rgba(48, 42, 32, .14); border-radius: 11px; box-shadow: 0 5px 18px rgba(43, 34, 21, .08), 0 1px 2px rgba(43, 34, 21, .05); }
+    .cell.selected .frame { transition: transform 150ms ease, box-shadow 150ms ease; }
+    .cell.selected:hover .frame { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(43, 34, 21, .12), 0 1px 2px rgba(43, 34, 21, .05); }
+    .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .caption { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 3px 0; }
+    .caption-main { min-width: 0; }
+    .caption-title { display: flex; align-items: baseline; gap: 7px; color: #24211c; font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .caption-title .num { color: #8e8578; font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .01em; }
+    .caption-desc { margin: 3px 0 0; color: #655e54; font-size: 12.5px; line-height: 1.55; }
+    .pill { flex: none; display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border: 1px solid #c5beb1; border-radius: 5px; color: #625b50; font-size: 11px; line-height: 1; white-space: nowrap; }
+    .pill.live { color: #295b47; background: #e6eee9; border-color: #b9cfc3; }
+    .row-note { padding: 9px 3px 0; color: #7c7467; font-size: 12px; }
+    .row-note strong { color: #4f493f; font-weight: 550; }
+
+    /* A2 · 无器之器 — quiet status band, mostly empty */
+    .m-bare { display: flex; width: 440px; height: 275px; background: #fbfaf7; color: #292720; font-family: var(--sans); }
+    .m-bare-side { width: 76px; flex: none; background: #f4f2ee; border-right: 1px solid #e6e1d8; padding: 13px 10px; }
+    .m-bare-mark { width: 15px; height: 15px; border-radius: 4px; background: #26241e; margin-bottom: 16px; }
+    .m-bare-line { height: 4px; margin-bottom: 7px; background: #dcd6cc; border-radius: 2px; }
+    .m-bare-line.short { width: 60%; }
+    .m-bare-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .m-bare-top { height: 28px; display: flex; align-items: center; padding: 0 15px; color: #a19a8e; font-size: 7px; border-bottom: 1px solid #ede9e2; }
+    .m-bare-band { display: flex; align-items: center; gap: 9px; margin: 0; padding: 15px 16px 14px; background: #f8f1e5; color: #76511c; font-size: 12px; border-bottom: 1px solid #efe2cd; }
+    .m-bare-dot { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #b7711b; color: #fffaf0; font-size: 9px; font-weight: 700; }
+    .m-bare-band strong { font-weight: 600; }
+    .m-bare-band .bare-action { margin-left: auto; color: #8b5a18; font-size: 9px; border-bottom: 1px solid #c9a879; padding-bottom: 1px; }
+    .m-bare-content { flex: 1; padding: 30px 22px 16px; }
+    .m-bare-kicker { color: #a29a8d; font-size: 8px; letter-spacing: .04em; }
+    .m-bare-title { margin: 5px 0 12px; font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .01em; }
+    .m-bare-copy { width: 74%; height: 5px; margin-bottom: 7px; border-radius: 3px; background: #e4dfd6; }
+    .m-bare-copy.short { width: 46%; }
+    .m-bare-rows { margin-top: 18px; padding-top: 9px; border-top: 1px solid #ebe6dd; color: #696257; font-size: 9px; }
+    .m-bare-rows div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0ede7; }
+    .m-bare-rows span { color: #a49c90; font-size: 8px; }
+
+    /* C1 · 流带 — diagonal gradient, tilted sidechat cards */
+    .m-flow { position: relative; overflow: hidden; width: 440px; height: 275px; color: #f6f3ff; background: #090d22; }
+    .m-flow::before { content: ""; position: absolute; inset: -90px -40px; background: linear-gradient(128deg, rgba(50, 93, 255, 0) 21%, #264be8 35%, #6d37e9 48%, #d447c3 59%, #ff7253 71%, rgba(255, 114, 83, 0) 82%); filter: blur(2px); transform: rotate(-12deg); opacity: .95; }
+    .m-flow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 7, 22, .2), rgba(4, 7, 22, .56)); }
+    .m-flow-inner { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: 20px 21px; }
+    .m-flow-kicker { color: rgba(240, 238, 255, .68); font-size: 8px; letter-spacing: .14em; }
+    .m-flow-title { margin: 5px 0 0; font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.25; letter-spacing: .02em; text-shadow: 0 2px 18px rgba(6, 8, 28, .25); }
+    .m-flow-rail { display: flex; gap: 8px; margin-top: auto; padding-bottom: 3px; transform: rotate(-3.5deg) translateY(9px); transform-origin: left bottom; }
+    .m-flow-card { width: 137px; flex: none; padding: 10px 11px 11px; color: #f4f3fa; background: rgba(14, 17, 42, .62); border: 1px solid rgba(255, 255, 255, .22); border-radius: 9px; box-shadow: 0 12px 20px rgba(0, 0, 0, .2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .m-flow-card:nth-child(2) { transform: translateY(11px); }
+    .m-flow-card:nth-child(3) { transform: translateY(22px); }
+    .m-flow-card small { display: inline-flex; align-items: center; gap: 4px; color: #ffe2a2; font-size: 7.5px; }
+    .m-flow-card small::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #ffd175; }
+    .m-flow-card strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 13px; font-weight: 600; line-height: 1.35; }
+    .m-flow-card p { margin: 4px 0 0; overflow: hidden; color: rgba(243, 241, 252, .68); font-size: 7.5px; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* C2 · 错位索引 — offset stripes and stacked index slips */
+    .m-offset { position: relative; overflow: hidden; width: 440px; height: 275px; background: #f1e8d8; color: #17130f; }
+    .m-offset::before { content: ""; position: absolute; left: -15px; bottom: -38px; width: 220px; height: 46px; background: #d43d22; transform: rotate(-8deg); }
+    .m-offset-glyph { position: absolute; left: 13px; top: -27px; font-family: "PingFang SC", "Noto Sans SC", var(--sans); font-size: 216px; font-weight: 900; line-height: 1.05; letter-spacing: -.05em; background: repeating-linear-gradient(0deg, #15120e 0 4px, #f1e8d8 4px 7px); -webkit-background-clip: text; background-clip: text; color: transparent; transform: rotate(-4deg); }
+    .m-offset-glyph::after { content: "聊"; position: absolute; left: 4px; top: 4px; z-index: -1; color: #d43d22; }
+    .m-offset-head { position: absolute; left: 21px; top: 16px; z-index: 2; font-size: 9px; font-weight: 600; letter-spacing: .12em; }
+    .m-offset-head span { display: inline-block; margin-left: 5px; padding: 2px 4px; color: #f1e8d8; background: #17130f; font-size: 7px; letter-spacing: .02em; }
+    .m-offset-stack { position: absolute; right: 15px; top: 31px; width: 204px; }
+    .m-offset-slip { position: relative; margin-bottom: 8px; padding: 10px 12px 11px; background: #fbf6eb; border: 1px solid #2a2119; box-shadow: 4px 4px 0 #1d1812; transform: rotate(1.6deg); }
+    .m-offset-slip:nth-child(2) { margin-left: 17px; transform: rotate(-2deg); background: #e9dfcc; }
+    .m-offset-slip:nth-child(3) { margin-left: 5px; transform: rotate(-.7deg); }
+    .m-offset-slip small { display: block; color: #7f2d1d; font-size: 7px; letter-spacing: .07em; }
+    .m-offset-slip strong { display: block; margin-top: 2px; font-family: var(--serif); font-size: 14px; font-weight: 600; }
+    .m-offset-slip span { display: block; margin-top: 2px; color: #776a59; font-size: 8px; }
+    .m-offset-num { position: absolute; right: 17px; bottom: 15px; color: #f1e8d8; font-family: var(--mono); font-size: 13px; z-index: 2; }
+
+    @media (max-width: 1000px) {
+      .sheet { width: auto; padding: 20px; }
+      .grid { grid-template-columns: 1fr; justify-content: initial; gap: 22px; }
+      .cell, .frame, .m-bare, .m-flow, .m-offset { width: 100%; max-width: 440px; margin: 0 auto; }
+      .frame { height: auto; aspect-ratio: 16 / 10; }
+      .sheet-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .sheet-note { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="sheet-head">
+      <div>
+        <h1 class="sheet-title">侧聊增强 · 六个方向，三种取舍</h1>
+        <p class="sheet-sub">同一组示意数据，同一套问题。上面三张是已展开的完整可点击原型；下面三张是保留的备选方向。</p>
+      </div>
+      <div class="sheet-note"><strong>初稿 · 2026.12.26</strong><br>桌面视口 1440 × 900 · 示意数据</div>
+    </header>
+    <div class="grid">
+      <a class="cell selected" href="dir-1.html">
+        <div class="frame"><img src="__SHOT1__" alt="原生就地原型：DSH 浅色三栏界面，右侧栏加号带提醒徽标并展开已关闭侧聊菜单"></div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">01</span>原生就地</div><p class="caption-desc">就地升级加号菜单，状态先于点击可见。</p></div>
+          <span class="pill live">可点击原型</span>
+        </div>
+      </a>
+      <a class="cell selected" href="dir-2.html">
+        <div class="frame"><img src="__SHOT2__" alt="命令台原型：深色 DSH 背景上方覆盖双栏侧聊搜索与预览面板"></div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">02</span>命令台</div><p class="caption-desc">键盘优先的跨来源侧聊切换器。</p></div>
+          <span class="pill live">可点击原型</span>
+        </div>
+      </a>
+      <a class="cell selected" href="dir-3.html">
+        <div class="frame"><img src="__SHOT3__" alt="侧聊收件箱原型：暖纸色独立页面，顶部需要处理的侧聊突出显示"></div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">03</span>侧聊收件箱</div><p class="caption-desc">按注意力组织的常驻 inbox，适合隔段时间回来。</p></div>
+          <span class="pill live">可点击原型</span>
+        </div>
+      </a>
+
+      <div class="cell">
+        <div class="frame">
+          <div class="m-bare">
+            <div class="m-bare-side"><div class="m-bare-mark"></div><div class="m-bare-line"></div><div class="m-bare-line short"></div><div class="m-bare-line"></div><div class="m-bare-line short"></div></div>
+            <div class="m-bare-main">
+              <div class="m-bare-top">准备 v0.4 发布</div>
+              <div class="m-bare-band"><span class="m-bare-dot">!</span><span><strong>1 个侧聊在等你</strong></span><span class="bare-action">去看看</span></div>
+              <div class="m-bare-content">
+                <div class="m-bare-kicker">侧聊 · 今天</div>
+                <div class="m-bare-title">发布前检查清单</div>
+                <div class="m-bare-copy"></div><div class="m-bare-copy short"></div>
+                <div class="m-bare-rows"><div>配色对比<span>2 小时前</span></div><div>发布说明草稿<span>昨天</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">A2</span>无器之器</div><p class="caption-desc">不新增家具，把状态放进环境本身。</p></div>
+          <span class="pill">备选 · 缩略图</span>
+        </div>
+        <p class="row-note"><strong>没选：</strong>太依赖偶然看见，多侧聊时容量不足。</p>
+      </div>
+      <div class="cell">
+        <div class="frame">
+          <div class="m-flow">
+            <div class="m-flow-inner">
+              <div class="m-flow-kicker">SIDE CHAT / FLOW RAIL</div>
+              <h2 class="m-flow-title">并行的事，<br>顺流切换。</h2>
+              <div class="m-flow-rail">
+                <div class="m-flow-card"><small>需要你处理</small><strong>发布前检查清单</strong><p>等待你批准运行兼容性测试</p></div>
+                <div class="m-flow-card"><small>进行中</small><strong>接口兼容性调研</strong><p>正在比对 0.4 的侧栏扩展点</p></div>
+                <div class="m-flow-card"><small>可继续</small><strong>配色对比</strong><p>三套对比已经整理好</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">C1</span>流带</div><p class="caption-desc">横向 rail + 斜切流体渐变带。</p></div>
+          <span class="pill">备选 · 缩略图</span>
+        </div>
+        <p class="row-note"><strong>没选：</strong>视觉压过检索；放进 DSH 需要新的品牌解释。</p>
+      </div>
+      <div class="cell">
+        <div class="frame">
+          <div class="m-offset">
+            <div class="m-offset-head">侧聊索引 <span>05 / 07</span></div>
+            <div class="m-offset-glyph" aria-hidden="true">聊</div>
+            <div class="m-offset-stack">
+              <div class="m-offset-slip"><small>需要你处理 · 刚刚</small><strong>发布前检查清单</strong><span>测试停在等你批准的一步</span></div>
+              <div class="m-offset-slip"><small>进行中 · 2 分钟前</small><strong>接口兼容性调研</strong><span>正在比对 0.4 的侧栏扩展点</span></div>
+              <div class="m-offset-slip"><small>可继续 · 2 小时前</small><strong>配色对比</strong><span>三套配色的对比已经整理好</span></div>
+            </div>
+            <span class="m-offset-num">→ 03</span>
+          </div>
+        </div>
+        <div class="caption">
+          <div class="caption-main"><div class="caption-title"><span class="num">C2</span>错位索引</div><p class="caption-desc">巨字条纹 + 错位叠印的索引签。</p></div>
+          <span class="pill">备选 · 缩略图</span>
+        </div>
+        <p class="row-note"><strong>没选：</strong>对高频工作台太吵，效率让位于造型。</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

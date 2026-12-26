@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>命令台 · 侧聊增强</title>
+<style>
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
+  --base: #151517;
+  --sidebar: #18181a;
+  --surface: #202023;
+  --surface-2: #28282b;
+  --hover: #303034;
+  --selected: #35353a;
+  --text: #f1f2f4;
+  --text-2: #c3c8d0;
+  --muted: #8f96a2;
+  --line: rgba(255, 255, 255, .085);
+  --line-strong: rgba(255, 255, 255, .14);
+  --blue: #7aaaff;
+  --amber: #f0b45a;
+  --amber-bg: rgba(240, 180, 90, .11);
+  --green: #7fd0a1;
+  --danger: #ff9a8f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--base); color: var(--text);
+  font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid rgba(122, 170, 255, .85); outline-offset: 2px; }
+kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+  color: #aeb4be; background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .14);
+  border-bottom-color: rgba(255, 255, 255, .21); border-radius: 5px; font-family: var(--mono);
+  font-size: 11px; line-height: 1;
+}
+
+/* dimmed desktop context */
+.app {
+  display: grid; grid-template-columns: 248px minmax(0, 1fr) 560px; height: 100vh; min-height: 720px;
+  overflow: hidden; background: var(--base);
+}
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 12px 10px 10px; background: var(--sidebar); border-right: 1px solid var(--line); }
+.brand-row { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 6px 12px 8px; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: #303238; color: #f4f5f6; font-size: 11px; font-weight: 700; letter-spacing: -.03em; }
+.brand-name { color: #eceef2; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.brand-name span { color: var(--muted); font-weight: 400; }
+.icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; color: #9ba2ae; background: transparent; border: 0; border-radius: 7px; }
+.icon-btn:hover { color: #f3f4f6; background: rgba(255, 255, 255, .075); }
+.new-session { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 10px; color: #e9ebee; background: #222225; border: 1px solid #34343a; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.new-session span { margin-left: auto; color: #8e95a0; font-size: 12px; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.nav-row { display: flex; align-items: center; gap: 9px; width: 100%; height: 32px; padding: 0 9px; color: var(--text-2); background: transparent; border: 0; border-radius: 8px; font-size: 13px; text-align: left; }
+.nav-row svg { flex: none; color: #8f97a2; }
+.nav-row:hover { background: rgba(255, 255, 255, .06); color: #f4f4f5; }
+.nav-row.deck-nav { color: #f3f4f6; background: rgba(255, 255, 255, .065); }
+.nav-row.deck-nav:hover { background: rgba(255, 255, 255, .1); }
+.nav-row .nav-count { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: auto; padding: 0 4px; color: #3a2608; background: var(--amber); border-radius: 9px; font-size: 10px; font-weight: 700; line-height: 1; }
+.nav-row .nav-shortcut { margin-left: auto; color: #8b93a0; font-size: 11px; letter-spacing: .01em; }
+.side-divider { height: 1px; margin: 12px 6px 2px; background: rgba(255, 255, 255, .07); }
+.ws-head { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 7px; margin-top: 8px; color: #8b93a0; font-size: 12px; }
+.ws-root { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 7px; color: #cfd3da; font-size: 13px; font-weight: 550; }
+.ws-root svg { color: #8f97a2; }
+.session-list { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px 22px; }
+.session-row { display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 8px; color: #aeb4be; font-size: 13px; }
+.session-row.is-current { color: #f2f3f5; background: #2b2b2f; border-radius: 7px; font-weight: 500; }
+.session-time { margin-left: auto; color: #878f9c; font-size: 12px; }
+.side-foot { margin-top: auto; padding-top: 12px; }
+
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #1b1b1e; }
+.main-head { display: flex; align-items: center; justify-content: space-between; flex: none; height: 48px; padding: 0 18px 0 24px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.main-title { color: #edeff2; font-size: 14px; font-weight: 600; }
+.head-actions { display: flex; gap: 2px; }
+.thread { flex: 1; min-height: 0; overflow: auto; padding: 26px 26px 10px; }
+.thread-inner { max-width: 500px; margin: 0 auto; }
+.day-mark { margin-bottom: 16px; color: #868e9b; font-size: 12px; text-align: center; }
+.user-line { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-bottom: 22px; }
+.user-bubble { max-width: 88%; padding: 10px 14px; color: #eceef1; background: #2a2b2f; border-radius: 15px 15px 4px 15px; font-size: 14px; line-height: 1.6; }
+.msg-meta { color: #868e9b; font-size: 12px; }
+.assistant-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #8e95a0; font-size: 12px; }
+.assistant-avatar { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #141416; background: #eef0f2; font-size: 10px; font-weight: 700; }
+.assistant-text { color: #d7dbe1; font-size: 14px; line-height: 1.72; }
+.assistant-text p { margin: 0 0 10px; }
+.check-list { display: flex; flex-direction: column; gap: 7px; margin: 13px 0 15px; padding: 0; list-style: none; }
+.check-list li { display: flex; align-items: flex-start; gap: 9px; color: #cbd0d7; }
+.check-list .bullet { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-top: 3px; border: 1px solid rgba(255, 255, 255, .19); border-radius: 50%; color: #9da4af; font-size: 10px; }
+.assistant-actions { display: flex; gap: 4px; margin-top: 14px; }
+.assistant-actions .icon-btn { width: 26px; height: 26px; }
+.composer { flex: none; margin: 0 24px 14px; background: #232326; border: 1px solid #303035; border-radius: 15px; }
+.composer-input { padding: 11px 13px 5px; color: #8e95a0; font-size: 14px; }
+.composer-tools { display: flex; align-items: center; gap: 8px; padding: 4px 9px 9px; color: #9aa1ac; font-size: 12px; }
+.composer-tools .icon-btn { width: 27px; height: 27px; }
+.tool-pill { display: inline-flex; align-items: center; gap: 6px; height: 27px; padding: 0 7px; border-radius: 7px; }
+.send-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: auto; color: #fff; background: #4d6dcc; border: 0; border-radius: 50%; }
+.composer-caption { margin-top: 8px; color: #858d9a; font-size: 12px; text-align: center; }
+
+.rightbar { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #1d1d20; border-left: 1px solid var(--line); }
+.tabstrip { display: flex; align-items: flex-end; flex: none; height: 45px; padding: 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .065); }
+.tab { display: flex; align-items: center; gap: 7px; height: 35px; padding: 0 9px 0 10px; color: #e7e9ed; background: #28282c; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; position: relative; top: 1px; font-size: 13px; max-width: 230px; }
+.tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close { color: #8f96a2; margin-left: auto; }
+.tab-plus { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 0 7px 3px; color: #aab1bc; border: 0; border-radius: 8px; background: transparent; }
+.tab-plus:hover { background: rgba(255, 255, 255, .08); }
+.pane { flex: 1; min-height: 0; overflow: auto; padding: 24px 26px 0; }
+.pane-inner { max-width: 480px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+.pane-context { display: flex; align-items: center; gap: 6px; color: #808895; font-size: 12px; }
+.pane-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 9px; }
+.pane-title { margin: 0; color: #f0f2f4; font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -.02em; }
+.pane-status { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: 4px; color: #9fa6b1; font-size: 12px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #8f96a2; }
+.dot.warning { background: var(--amber); }
+.dot.running { background: var(--blue); }
+.pane-meta { margin-top: 5px; color: #808895; font-size: 12px; }
+.pane-divider { display: flex; align-items: center; gap: 10px; margin: 20px 0 16px; color: #858d9a; font-size: 12px; }
+.pane-divider::before, .pane-divider::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, .07); }
+.pane-user { align-self: flex-end; max-width: 90%; padding: 9px 12px; color: #e5e7eb; background: #2a2b2f; border-radius: 13px 13px 4px 13px; font-size: 14px; line-height: 1.6; }
+.pane-assistant { color: #d5dae1; font-size: 14px; line-height: 1.72; }
+.pane-assistant p { margin: 0 0 9px; }
+.pane-callout { display: flex; align-items: flex-start; gap: 9px; margin-top: 4px; padding: 10px 11px; color: #e8ba74; background: var(--amber-bg); border: 1px solid rgba(240, 180, 90, .22); border-radius: 9px; font-size: 13px; line-height: 1.55; }
+.inline-code { display: inline-block; padding: 1px 5px; color: #b9d2ff; background: rgba(122, 170, 255, .1); border: 1px solid rgba(122, 170, 255, .16); border-radius: 5px; font-family: var(--mono); font-size: 12px; }
+.pane-messages { display: flex; flex-direction: column; gap: 14px; }
+.pane-composer { margin-top: auto; padding: 18px 0; }
+.pane-composer .composer { margin: 0; }
+
+.warn-mark { display: inline-grid; place-items: center; width: 17px; height: 17px; flex: none; color: #35230a; background: var(--amber); border-radius: 50%; font-size: 11px; font-weight: 800; line-height: 1; }
+.spinner { width: 13px; height: 13px; flex: none; border: 1.6px solid rgba(122, 170, 255, .22); border-top-color: var(--blue); border-radius: 50%; animation: spin 1.1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+.chat-mark { width: 15px; height: 15px; color: #8f96a2; }
+.fresh-dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; background: var(--blue); border-radius: 50%; vertical-align: 1px; }
+.new-label { color: var(--blue); }
+
+/* command deck overlay */
+.overlay {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center;
+  padding: 70px 24px 30px; background: rgba(8, 8, 10, .68); -webkit-backdrop-filter: blur(3px) saturate(.8); backdrop-filter: blur(3px) saturate(.8);
+  animation: veil-in 160ms ease-out both;
+}
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+.deck {
+  width: 900px; max-width: calc(100vw - 48px); height: 724px; max-height: calc(100vh - 94px);
+  display: flex; flex-direction: column; overflow: hidden; color: var(--text);
+  background: #202023; border: 1px solid rgba(255, 255, 255, .13); border-radius: 16px;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, .64), 0 2px 10px rgba(0, 0, 0, .38);
+  animation: deck-in 180ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes deck-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+.search-row { display: flex; align-items: center; gap: 11px; flex: none; height: 62px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); }
+.search-icon { color: #8a929f; flex: none; }
+.search-row input { flex: 1; min-width: 0; height: 100%; padding: 0; color: #f5f6f8; background: transparent; border: 0; outline: none; font-size: 16px; letter-spacing: -.005em; }
+.search-row input::placeholder { color: #8f97a4; }
+.search-row input::-webkit-search-cancel-button { display: none; }
+.search-hint { display: inline-flex; align-items: center; gap: 6px; flex: none; color: #9299a6; font-size: 12px; }
+.search-hint kbd { height: 21px; }
+.deck-body { display: flex; flex: 1; min-height: 0; }
+.deck-side { display: flex; flex-direction: column; flex: none; width: 368px; min-height: 0; border-right: 1px solid var(--line); }
+.filters { display: flex; align-items: center; gap: 3px; flex: none; padding: 9px 12px 5px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; color: #9299a6; background: transparent; border: 1px solid transparent; border-radius: 7px; font-size: 12px; white-space: nowrap; }
+.filter-chip:hover { color: #eef0f3; background: rgba(255, 255, 255, .045); }
+.filter-chip[aria-pressed="true"] { color: #f6f6f8; background: #303034; border-color: rgba(255, 255, 255, .08); }
+.filter-chip .chip-count { color: #8f97a4; font-size: 11px; }
+.filter-chip[aria-pressed="true"] .chip-count { color: #bdc2cb; }
+.deck-list { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; overscroll-behavior: contain; }
+.deck-list::-webkit-scrollbar, .preview-scroll::-webkit-scrollbar { width: 4px; }
+.deck-list::-webkit-scrollbar-thumb, .preview-scroll::-webkit-scrollbar-thumb { background: #4b4c52; border-radius: 4px; }
+.deck-group + .deck-group { margin-top: 1px; }
+.group-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px 4px; color: #878e9b; font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.deck-group.attention .group-label { color: var(--amber); }
+.group-label .count { color: #747b88; font-weight: 400; }
+.deck-group.attention .group-label .count { color: #bc945a; }
+.deck-row {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 47px;
+  padding: 6px 10px; color: inherit; background: transparent; border: 0; border-radius: 9px; text-align: left;
+}
+.deck-row:hover { background: rgba(255, 255, 255, .045); }
+.deck-row[aria-selected="true"] { background: var(--selected); }
+.deck-row[aria-selected="true"]:hover { background: var(--selected); }
+.deck-row[aria-selected="true"] .row-sub { color: #aab2be; }
+.deck-row:focus-visible { outline-offset: -2px; }
+.row-status { display: inline-grid; place-items: center; width: 19px; height: 19px; flex: none; margin-top: 1px; }
+.row-body { flex: 1; min-width: 0; }
+.row-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f2f3f5; font-size: 14px; font-weight: 600; line-height: 1.42; letter-spacing: -.005em; }
+.row-snippet { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; color: #9ca3ae; font-size: 12.5px; line-height: 1.5; }
+.row-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 1px; color: #808895; font-size: 12px; line-height: 1.4; }
+.row-sub .sep { color: #5f6672; }
+.row-sub .new-label { color: #8bb6ff; }
+.row-sub .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; color: #b6c7f4; background: rgba(122, 170, 255, .1); border-radius: 5px; font-size: 11px; }
+.row-sub .tag.warm { color: #e7b56a; background: var(--amber-bg); }
+.deck-empty { padding: 26px 20px; color: #8f96a2; font-size: 13px; line-height: 1.65; }
+.deck-empty strong { display: block; margin-bottom: 4px; color: #e6e8eb; font-size: 14px; }
+.deck-empty button { margin-top: 12px; height: 29px; padding: 0 10px; color: #dfe3e9; background: #2c2c30; border: 1px solid var(--line-strong); border-radius: 7px; font-size: 12px; }
+
+.deck-preview { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: 25px 27px 12px; }
+.preview-crumb { display: flex; align-items: center; gap: 6px; color: #8b929f; font-size: 12px; }
+.preview-crumb svg { flex: none; color: #727986; }
+.preview-crumb strong { color: #b9bfca; font-weight: 500; }
+.preview-head { display: flex; align-items: flex-start; gap: 12px; margin-top: 11px; }
+.preview-title { flex: 1; margin: 0; color: #f5f6f8; font-size: 23px; font-weight: 600; line-height: 1.32; letter-spacing: -.025em; }
+.preview-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 25px; margin-top: 4px; padding: 0 9px; color: #d4d9e1; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .07); border-radius: 999px; font-size: 12px; }
+.preview-badge.warning { color: #eebe7b; background: var(--amber-bg); border-color: rgba(240, 180, 90, .18); }
+.preview-badge.running { color: #9cbfff; background: rgba(122, 170, 255, .1); border-color: rgba(122, 170, 255, .16); }
+.preview-badge .dot { width: 5px; height: 5px; }
+.preview-meta { margin-top: 6px; color: #858d9a; font-size: 12px; }
+.preview-rule { height: 1px; margin: 17px 0 15px; background: var(--line); }
+.preview-kicker { margin: 0 0 11px; color: #8c94a1; font-size: 12px; letter-spacing: .02em; }
+.preview-detail { color: #cfd4dc; font-size: 14px; line-height: 1.72; }
+.preview-detail p { margin: 0 0 11px; }
+.preview-detail strong { color: #eef0f3; font-weight: 600; }
+.preview-callout { display: flex; align-items: flex-start; gap: 10px; margin: 3px 0 13px; padding: 11px 12px; color: #e8bd7d; background: var(--amber-bg); border: 1px solid rgba(240, 180, 90, .2); border-radius: 10px; }
+.preview-callout .warn-mark { margin-top: 2px; }
+.preview-callout strong { color: #f6ce96; }
+.preview-callout code { display: inline-block; margin-top: 4px; padding: 2px 6px; color: #ffdcad; background: rgba(0, 0, 0, .18); border-radius: 5px; font-family: var(--mono); font-size: 12px; }
+.preview-switch { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 8px 10px; color: #a4acb8; background: rgba(255, 255, 255, .035); border-radius: 8px; font-size: 12px; }
+.preview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none; padding: 15px 27px 17px; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .015); }
+.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 37px; padding: 0 14px; color: #17181b; background: #f4f5f7; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; }
+.btn-primary:hover { background: #fff; }
+.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 35px; padding: 0 10px; color: #c8cdd6; background: transparent; border: 1px solid transparent; border-radius: 8px; font-size: 12.5px; }
+.btn-ghost:hover { color: #f3f4f6; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .07); }
+.btn-ghost svg { color: #9aa2ae; }
+.actions-spacer { flex: 1; }
+.deck-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; height: 43px; padding: 0 17px; color: #858d9a; background: #1c1c1f; border-top: 1px solid var(--line); font-size: 12px; }
+.key-hints { display: flex; align-items: center; gap: 15px; }
+.key-hint { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.key-hint kbd { height: 18px; min-width: 19px; padding: 0 4px; font-size: 10px; }
+.footer-brand { display: inline-flex; align-items: center; gap: 6px; color: #858d9a; white-space: nowrap; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 80; display: inline-flex; align-items: center; gap: 9px;
+  max-width: min(520px, calc(100vw - 32px)); padding: 10px 13px; color: #f3f4f6; background: #303036;
+  border: 1px solid rgba(255, 255, 255, .11); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); font-size: 13px;
+  opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity 160ms ease, transform 160ms ease;
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
+.toast.is-error .toast-dot { background: var(--danger); }
+
+@media (max-width: 1180px) {
+  .app { grid-template-columns: 218px minmax(0, 1fr) 480px; }
+}
+@media (max-width: 900px) {
+  .sidebar, .main { display: none; }
+  .app { display: block; height: 100vh; }
+  .rightbar { height: 100vh; border-left: 0; }
+  .overlay { padding: 30px 12px; align-items: flex-start; }
+  .deck { height: min(680px, calc(100vh - 60px)); max-width: none; }
+  .deck-side { width: 42%; }
+  .preview-scroll { padding: 20px 18px 10px; }
+  .preview-actions { padding: 12px 18px 14px; }
+  .key-hints .optional { display: none; }
+}
+@media (max-width: 660px) {
+  .deck-preview { display: none; }
+  .deck-side { width: 100%; border-right: 0; }
+}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span class="brand-name">DeepSeek <span>Harness</span></span>
+      </div>
+      <span class="icon-btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg></span>
+    </div>
+    <div class="new-session">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      New session <span>⌘N</span>
+    </div>
+    <nav class="side-nav" aria-label="功能">
+      <button class="nav-row deck-nav" id="deckNav" type="button" aria-haspopup="dialog" aria-expanded="true" aria-controls="overlay">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.7A1.7 1.7 0 0 1 4.7 3h6.6A1.7 1.7 0 0 1 13 4.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2l-2.8 2v-2A1.7 1.7 0 0 1 3 9.3V4.7Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+        侧聊
+        <span class="nav-count" id="navCount" aria-label="1 个侧聊需要处理">1</span>
+        <span class="nav-shortcut">⌘⇧J</span>
+      </button>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.2 1.8a1 1 0 0 1 1.45.35l.42.8-1.02 2.02 1.35.72 2.02-1.02.8.42A1 1 0 0 1 13.9 7.1l-.72 1.3-2.3.8.9 1.55-1.25 2.1-1.52-.8-.78-2.3-2.3.78-.8-1.52 2.1-1.25.8-2.3L9.2 1.8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="4" cy="11.8" r="1.35" stroke="currentColor" stroke-width="1.1"/></svg>
+        Plugins
+      </span>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.8V8l2.2 1.25" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Automation tasks
+      </span>
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/><rect x="9" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.1"/></svg>
+        More
+      </span>
+    </nav>
+    <div class="side-divider"></div>
+    <div class="ws-head"><span>Workspaces</span><span aria-hidden="true">＋</span></div>
+    <div class="ws-root">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4.3A1.3 1.3 0 0 1 3.3 3h2.5l1.2 1.3h5.7A1.3 1.3 0 0 1 14 5.6v6.1a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 11.7V4.3Z" stroke="currentColor" stroke-width="1.1"/></svg>
+      Default workspace
+    </div>
+    <div class="session-list" aria-label="会话">
+      <span class="session-row is-current">准备 v0.4 发布<span class="session-time">now</span></span>
+      <span class="session-row">重构设置页<span class="session-time">1h</span></span>
+      <span class="session-row">设计评审<span class="session-time">2h</span></span>
+      <span class="session-row">整理发布说明<span class="session-time">3d</span></span>
+    </div>
+    <div class="side-foot">
+      <span class="nav-row">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="13" cy="8" r="1.1" fill="currentColor"/></svg>
+        More
+      </span>
+    </div>
+  </aside>
+
+  <main class="main" aria-label="主对话">
+    <header class="main-head">
+      <div class="main-title">准备 v0.4 发布</div>
+      <div class="head-actions">
+        <span class="icon-btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M3 8h10M3 12h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <span class="icon-btn" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="3.3" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.7" cy="8" r="1" fill="currentColor"/></svg></span>
+      </div>
+    </header>
+    <div class="thread">
+      <div class="thread-inner">
+        <div class="day-mark">今天 · 12:47</div>
+        <div class="user-line"><div class="user-bubble">帮我把 0.4 发布前还要确认的事列一下。</div><div class="msg-meta">12:47</div></div>
+        <div class="assistant-head"><span class="assistant-avatar" aria-hidden="true">D</span><span>DeepSeek</span><span>·</span><span>已读取 3 个文件</span></div>
+        <div class="assistant-text">
+          <p>还差三类确认：</p>
+          <ul class="check-list">
+            <li><span class="bullet" aria-hidden="true">1</span><span>侧聊增强对 0.4 的适配是否完成</span></li>
+            <li><span class="bullet" aria-hidden="true">2</span><span>文档里的版本号与支持范围是否一致</span></li>
+            <li><span class="bullet" aria-hidden="true">3</span><span>干净安装后的引导与更新提示是否可用</span></li>
+          </ul>
+          <p>我可以把检查项拆成几条侧聊，分别确认。</p>
+        </div>
+        <div class="assistant-actions" aria-hidden="true"><span class="icon-btn"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M5 11 5 3l7 4-7 4Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg></span></div>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="composer-input">Message or run a task, / commands, @ files or sessions</div>
+      <div class="composer-tools">
+        <span class="icon-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <span class="tool-pill">Workspace Write</span>
+        <span class="tool-pill" style="margin-left:auto">DeepSeek Flash</span>
+        <span class="send-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 12.3V3.7M4.2 7.2 8 3.4l3.8 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </div>
+    <div class="composer-caption">1 turn · 1 step</div>
+  </main>
+
+  <aside class="rightbar" aria-label="右侧栏">
+    <div class="tabstrip">
+      <div class="tab">
+        <span class="spinner" id="bgTabSpinner" aria-hidden="true"></span>
+        <span class="tab-title" id="bgTabTitle">接口兼容性调研</span>
+        <span class="tab-close" aria-hidden="true">×</span>
+      </div>
+      <span class="tab-plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg></span>
+    </div>
+    <div class="pane" id="bgPane"></div>
+  </aside>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="侧聊命令台">
+    <section class="deck" aria-labelledby="deckTitle">
+      <h2 id="deckTitle" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">搜索侧聊</h2>
+      <div class="search-row">
+        <svg class="search-icon" width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.2" stroke="currentColor" stroke-width="1.45"/><path d="m12.6 12.6 3.8 3.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索侧聊，按标题、来源会话或最近活动…" aria-label="搜索侧聊" autocomplete="off" spellcheck="false">
+        <span class="search-hint"><kbd>esc</kbd></span>
+      </div>
+      <div class="deck-body">
+        <div class="deck-side">
+          <div class="filters" id="filters" role="group" aria-label="按状态筛选"></div>
+          <div class="deck-list" id="deckList" role="listbox" aria-label="侧聊列表"></div>
+        </div>
+        <div class="deck-preview">
+          <div class="preview-scroll" id="previewScroll"></div>
+          <div class="preview-actions" id="previewActions"></div>
+        </div>
+      </div>
+      <div class="deck-footer">
+        <div class="key-hints">
+          <span class="key-hint"><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+          <span class="key-hint"><kbd>↵</kbd> 打开</span>
+          <span class="key-hint optional"><kbd>⌘⇧J</kbd> 重新打开</span>
+          <span class="key-hint optional"><kbd>esc</kbd> 关闭</span>
+        </div>
+        <span class="footer-brand">只列当前工作区</span>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-dot" aria-hidden="true"></span><span id="toastText"></span></div>
+
+<script>
+// Direction 2 · 命令台（dark DSH）— local-only interactive prototype.
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
+  const icons = {
+    chat: '<svg class="chat-mark" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.7A1.7 1.7 0 0 1 4.7 3h6.6A1.7 1.7 0 0 1 13 4.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2l-2.8 2v-2A1.7 1.7 0 0 1 3 9.3V4.7Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>',
+    archive: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.3" y="3" width="11.4" height="3" rx="1" stroke="currentColor" stroke-width="1.15"/><path d="M3.4 6v5.4A1.6 1.6 0 0 0 5 13h6a1.6 1.6 0 0 0 1.6-1.6V6M6.4 8.8h3.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+    sparkle: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 9.4 6l4.2 1.4-4.2 1.4L8 13l-1.4-4.2L2.4 7.4 6.6 6 8 1.8Z" stroke="currentColor" stroke-width="1.05" stroke-linejoin="round"/><path d="M12.2 11.2v2.4M11 12.4h2.4" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/></svg>',
+    arrow: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.8 4.8 12 8l-3.2 3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    folder: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4.3A1.3 1.3 0 0 1 3.3 3h2.5l1.2 1.3h5.7A1.3 1.3 0 0 1 14 5.6v6.1a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 11.7V4.3Z" stroke="currentColor" stroke-width="1.1"/></svg>',
+  };
+
+  const rows = [
+    {
+      id: 'checklist', group: 'attention', status: 'attention', title: '发布前检查清单',
+      source: '准备 v0.4 发布', time: '刚刚', snippet: '等待你批准：运行兼容性测试',
+      badge: '等待你批准', badgeClass: 'warning', primary: '打开并处理',
+      kicker: '测试停在这里', keywords: '测试 批准 兼容性 检查 发布',
+      detail: '<div class="preview-callout"><span class="warn-mark" aria-hidden="true">!</span><div><strong>等待你批准后继续</strong><br>运行兼容性测试<br><code>npm run test:affected</code></div></div><p>批准后我会继续执行，并把结果写回检查清单。现在已经确认了 6 项，还剩测试结果和发布说明两处。</p>',
+    },
+    {
+      id: 'research', group: 'running', status: 'running', title: '接口兼容性调研',
+      source: '准备 v0.4 发布', time: '2 分钟前', snippet: '正在比对 0.4 的侧栏扩展点…',
+      badge: '进行中 · 已打开', badgeClass: 'running', primary: '切换到该标签',
+      kicker: '最近一轮', keywords: '侧栏 扩展点 加号 0.4 兼容性 接口',
+      detail: '<p><strong>你：</strong>0.4 的右侧栏还支持插件往加号菜单里加条目吗？</p><p><strong>侧聊：</strong>支持，0.4 已有 <span class="inline-code">sidebar.right.tab.add.actions</span> 扩展点。旧的 DOM 捕获方案可以退役，真正要补的是状态、搜索和归档恢复。</p>',
+    },
+    {
+      id: 'copy', group: 'running', status: 'running', title: '错误文案重写',
+      source: '准备 v0.4 发布', time: '3 分钟前', snippet: '正在整理 12 条错误提示…',
+      badge: '进行中', badgeClass: 'running', primary: '打开侧聊',
+      kicker: '正在处理', keywords: '错误 提示 文案 重试 重新检测 设置',
+      detail: '<p>正在整理设置页的 12 条错误提示，把「重试」和「重新检测」各自适用的场景分开。</p><p>已处理 7 条，预计下一轮回答里会给出完整的文案表。</p>',
+    },
+    {
+      id: 'palette', group: 'continue', status: 'fresh', title: '配色对比',
+      source: '准备 v0.4 发布', time: '2 小时前', snippet: '三套配色的对比已经整理好',
+      badge: '可继续 · 新进展', badgeClass: '', primary: '打开侧聊',
+      kicker: '2 小时前的新进展', keywords: '配色 颜色 标签 对比度 hover 侧栏',
+      detail: '<p>三套配色的对比已经整理好。差别主要在标签对比度和 hover 状态：</p><p>第一套最接近 DSH 现有界面；第二套的 amber 提示在浅色背景上更清楚；第三套更安静，但侧聊标识太弱。</p>',
+    },
+    {
+      id: 'unnamed', group: 'continue', status: 'generic', title: 'Side conversation (2)',
+      source: '准备 v0.4 发布', time: '昨天', snippet: '自动命名失败，仍是默认标题',
+      badge: '仍是默认标题', badgeClass: '', primary: '打开侧聊', canRename: true,
+      kicker: '首轮生成的标题', keywords: '设置页 提醒 触发条件 默认标题 命名',
+      detail: '<p><strong>你：</strong>设置页改完以后，提醒的触发条件是什么？</p><p><strong>侧聊：</strong>只有保存失败后再次尝试时才提醒；重新进入设置页不会重复触发。</p>',
+    },
+    {
+      id: 'notes', group: 'continue', status: 'idle', title: '发布说明草稿',
+      source: '准备 v0.4 发布', time: '昨天', snippet: '初稿已整理，还差版本号与支持范围',
+      badge: '可继续', badgeClass: '', primary: '打开侧聊',
+      kicker: '上次停在这里', keywords: '发布说明 草稿 版本号 支持范围 文档',
+      detail: '<p>初稿已整理，版本号和支持范围还留着空，等你确认后补上。</p><p>结构已经按「新增 / 变更 / 修复」分好了。</p>',
+    },
+    {
+      id: 'empty', group: 'continue', status: 'fresh', title: '设置页空状态',
+      source: '重构设置页', time: '5 小时前', snippet: '两版空状态文案已经整理好',
+      badge: '可继续 · 新进展', badgeClass: '', primary: '打开侧聊',
+      kicker: '5 小时前的新进展', keywords: '设置页 空状态 文案 友好',
+      detail: '<p>两版空状态文案整理好了：一版偏操作指引，一版偏说明现状。</p><p>我倾向前者，因为它能直接告诉用户下一步该做什么。</p>',
+    },
+    {
+      id: 'old-api', group: 'archived', status: 'archived', title: '旧接口排查', archived: true,
+      source: '准备 v0.4 发布', time: '5 天前归档', snippet: '旧的 session/title 事件字段与 0.4 的差异',
+      badge: '已归档', badgeClass: '', primary: '恢复侧聊', keywords: '旧接口 session title 事件 字段 迁移',
+      kicker: '归档前最后一段',
+      detail: '<p>旧的 session/title 事件字段在 0.4 里仍然兼容，但新的 scoped refresh 还没有公开参数。</p><p>归档原因：已被「接口兼容性调研」的结果取代。</p>',
+    },
+    {
+      id: 'review-v03', group: 'archived', status: 'archived', title: 'v0.3 发布复盘', archived: true,
+      source: '准备 v0.4 发布', time: '12 天前归档', snippet: '发布延迟的两个原因与下次的检查项',
+      badge: '已归档', badgeClass: '', primary: '恢复侧聊', keywords: '复盘 发布 延迟 版本号 引导 检查项',
+      kicker: '归档前最后一段',
+      detail: '<p>发布延迟的两个原因：版本号没有同步，以及干净安装后的首次引导漏测。</p><p>这两项已经进入下一次发布的检查清单。</p>',
+    },
+    {
+      id: 'rain', group: 'archived', status: 'archived', title: '雨天收集方案', archived: true,
+      source: 'Plan a community garden', time: '2 天前归档', snippet: '雨水桶放在后院东南角，先接屋面排水',
+      badge: '已归档', badgeClass: '', primary: '恢复侧聊', keywords: '雨水 收集 花园 排水 后院',
+      kicker: '归档前最后一段',
+      detail: '<p>雨水桶放在后院东南角，先接屋面排水。等确认社区许可后再决定要不要扩容。</p>',
+    },
+  ];
+  const archivedIds = new Set(rows.filter((row) => row.archived).map((row) => row.id));
+  const state = { query: '', filter: 'all', selectedId: 'checklist', overlayOpen: true, backgroundId: 'research' };
+  const ui = {
+    overlay: $('#overlay'), nav: $('#deckNav'), navCount: $('#navCount'), search: $('#searchInput'),
+    filters: $('#filters'), list: $('#deckList'), preview: $('#previewScroll'), actions: $('#previewActions'),
+    bgPane: $('#bgPane'), bgTabTitle: $('#bgTabTitle'), bgTabSpinner: $('#bgTabSpinner'),
+    toast: $('#toast'), toastText: $('#toastText'),
+  };
+  let toastTimer;
+
+  function notify(text, error = false) {
+    ui.toastText.textContent = text;
+    ui.toast.classList.toggle('is-error', error);
+    ui.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ui.toast.classList.remove('is-visible'), 3200);
+  }
+  const activeRows = () => rows.filter((row) => !archivedIds.has(row.id));
+  const counts = () => ({
+    all: activeRows().length,
+    attention: activeRows().filter((row) => row.status === 'attention').length,
+    running: activeRows().filter((row) => row.status === 'running').length,
+    archived: rows.filter((row) => archivedIds.has(row.id)).length,
+  });
+  const selectedRow = () => rows.find((row) => row.id === state.selectedId);
+
+  function matches(row) {
+    if (state.filter === 'archived') { if (!archivedIds.has(row.id)) return false; }
+    else if (archivedIds.has(row.id)) return false;
+    if (state.filter === 'attention' && row.status !== 'attention') return false;
+    if (state.filter === 'running' && row.status !== 'running') return false;
+    const query = state.query.trim().toLowerCase();
+    return !query || `${row.title} ${row.source} ${row.snippet} ${row.keywords ?? ''}`.toLowerCase().includes(query);
+  }
+  function visibleRows() { return rows.filter(matches); }
+  function ensureSelection() {
+    const visible = visibleRows();
+    if (!visible.some((row) => row.id === state.selectedId)) state.selectedId = visible[0]?.id ?? '';
+  }
+  function statusMark(row) {
+    if (row.status === 'attention') return '<span class="warn-mark" aria-hidden="true">!</span>';
+    if (row.status === 'running') return '<span class="spinner" aria-hidden="true"></span>';
+    if (row.status === 'archived') return icons.archive;
+    return icons.chat;
+  }
+  function tagFor(row) {
+    if (row.status === 'fresh') return '<span class="sep">·</span><span class="new-label">新进展</span>';
+    if (row.status === 'generic') return '<span class="sep">·</span><span class="tag warm">待命名</span>';
+    if (row.status === 'archived') return '';
+    if (row.id === state.backgroundId || row.id === 'research') return '<span class="sep">·</span><span class="tag">已打开</span>';
+    return '';
+  }
+  function renderFilters() {
+    const c = counts();
+    const defs = [['all', '全部', c.all], ['attention', '待处理', c.attention], ['running', '进行中', c.running], ['archived', '已归档', c.archived]];
+    ui.filters.innerHTML = defs.map(([id, label, count]) => `<button class="filter-chip" type="button" data-filter="${id}" aria-pressed="${state.filter === id}">${label}<span class="chip-count">${count}</span></button>`).join('');
+  }
+  function renderList() {
+    const visible = visibleRows();
+    if (visible.length === 0) {
+      const emptyHint = state.query ? '换个关键词，或清空搜索后再试。' : '这个筛选下还没有侧聊。';
+      ui.list.innerHTML = `<div class="deck-empty"><strong>没有找到侧聊</strong>${esc(emptyHint)}<br><button type="button" data-reset>清空筛选</button></div>`;
+      return;
+    }
+    const groups = state.filter === 'archived'
+      ? [['archived', '已归档', visible]]
+      : [['attention', '需要你处理', visible.filter((row) => row.group === 'attention')], ['running', '进行中', visible.filter((row) => row.group === 'running')], ['continue', '可继续', visible.filter((row) => row.group === 'continue')]];
+    ui.list.innerHTML = groups.filter(([, , list]) => list.length > 0).map(([group, label, list]) => `
+      <section class="deck-group ${group}" aria-label="${label}">
+        <div class="group-label"><span>${label}</span><span class="count">${list.length}</span></div>
+        ${list.map((row) => `<button class="deck-row" type="button" role="option" aria-selected="${row.id === state.selectedId}" data-row-id="${row.id}">
+          <span class="row-status" aria-hidden="true">${statusMark(row)}</span>
+          <span class="row-body"><span class="row-title">${esc(row.title)}</span><span class="row-snippet">${esc(row.snippet)}</span><span class="row-sub">${tagFor(row)}${tagFor(row) ? '<span class="sep">·</span>' : ''}${esc(row.time)}<span class="sep">·</span>${esc(row.source)}</span></span>
+        </button>`).join('')}
+      </section>`).join('');
+  }
+  function renderPreview() {
+    const row = selectedRow();
+    if (!row || !visibleRows().some((candidate) => candidate.id === row.id)) {
+      ui.preview.innerHTML = '<div class="deck-empty"><strong>选择一个侧聊</strong>左侧列表为空，或还没有选中任何侧聊。清空搜索后试试看。</div>';
+      ui.actions.innerHTML = '';
+      return;
+    }
+    const badgeClass = row.badgeClass ? ` ${row.badgeClass}` : '';
+    ui.preview.innerHTML = `
+      <div class="preview-crumb">${icons.folder}<span>来源会话</span><span>/</span><strong>${esc(row.source)}</strong></div>
+      <div class="preview-head"><h3 class="preview-title">${esc(row.title)}</h3><span class="preview-badge${badgeClass}"><span class="dot" aria-hidden="true"></span>${esc(row.badge)}</span></div>
+      <div class="preview-meta">${esc(row.time)} · 侧聊</div>
+      <div class="preview-rule"></div>
+      <p class="preview-kicker">${esc(row.kicker)}</p>
+      <div class="preview-detail">${row.detail}</div>
+      <div class="preview-switch">${icons.folder}继续之前的工作 <span style="margin-left:auto">来自 ${esc(row.source)}</span></div>
+    `;
+    const rename = row.canRename ? `<button class="btn-ghost" type="button" data-rename>${icons.sparkle}重新生成标题</button>` : '';
+    ui.actions.innerHTML = `<button class="btn-primary" type="button" data-primary>${esc(row.primary)}${icons.arrow}</button>${rename}<span class="actions-spacer"></span><button class="btn-ghost" type="button" data-footer-action="archive" aria-label="归档或查看归档说明">${icons.archive}<span>${row.archived ? '归档说明' : '归档'}</span></button>`;
+  }
+  function renderBackground() {
+    const row = rows.find((candidate) => candidate.id === state.backgroundId) ?? rows.find((candidate) => candidate.id === 'research');
+    if (!row) return;
+    ui.bgTabTitle.textContent = row.title;
+    ui.bgTabSpinner.style.display = row.status === 'running' ? '' : 'none';
+    const dotClass = row.status === 'attention' ? 'warning' : row.status === 'running' ? 'running' : '';
+    ui.bgPane.innerHTML = `<div class="pane-inner">
+      <div class="pane-context">${icons.chat}<span>从「${esc(row.source)}」分叉</span></div>
+      <div class="pane-title-row"><h1 class="pane-title">${esc(row.title)}</h1><span class="pane-status"><span class="dot ${dotClass}" aria-hidden="true"></span>${esc(row.badge)}</span></div>
+      <div class="pane-meta">侧聊 · ${esc(row.time)}</div>
+      <div class="pane-divider">基于主对话继续</div>
+      <div class="pane-messages"><div class="pane-assistant">${row.detail}</div></div>
+      <div class="pane-composer"><div class="composer"><div class="composer-input">继续追问侧聊…</div><div class="composer-tools"><span class="icon-btn" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="send-btn" style="margin-left:auto" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 12.3V3.7M4.2 7.2 8 3.4l3.8 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div></div>
+    </div>`;
+  }
+  function renderAll() {
+    ensureSelection();
+    ui.navCount.textContent = String(counts().attention);
+    ui.navCount.hidden = counts().attention === 0;
+    ui.nav.setAttribute('aria-expanded', String(state.overlayOpen));
+    ui.overlay.hidden = !state.overlayOpen;
+    renderFilters();
+    renderList();
+    renderPreview();
+    renderBackground();
+  }
+  function openOverlay() {
+    state.overlayOpen = true;
+    if (state.filter === 'archived') state.filter = 'all';
+    state.query = '';
+    ui.search.value = '';
+    renderAll();
+    requestAnimationFrame(() => ui.search.focus({ preventScroll: true }));
+  }
+  function closeOverlay(restoreFocus = true) {
+    state.overlayOpen = false;
+    ui.overlay.hidden = true;
+    ui.nav.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) ui.nav.focus({ preventScroll: true });
+  }
+  function select(id) {
+    if (!visibleRows().some((row) => row.id === id)) return;
+    state.selectedId = id;
+    renderList();
+    renderPreview();
+  }
+  function openSelected() {
+    const row = selectedRow();
+    if (!row) return;
+    if (row.archived) { notify(`「${row.title}」已归档，先恢复再继续。`); return; }
+    state.backgroundId = row.id;
+    renderBackground();
+    closeOverlay(false);
+    notify(`已打开「${row.title}」`);
+  }
+  function restoreRow(id) {
+    const row = rows.find((candidate) => candidate.id === id);
+    if (!row || !row.archived) return;
+    archivedIds.delete(id);
+    row.archived = false;
+    row.status = 'idle';
+    row.group = 'continue';
+    row.badge = '已恢复 · 可继续';
+    row.badgeClass = '';
+    row.primary = '打开侧聊';
+    row.time = '刚刚恢复';
+    row.snippet = '已恢复，可以继续上一次的对话';
+    row.kicker = '刚刚恢复';
+    row.detail = '<p>已从归档恢复。可以继续上一次的对话，或把它打开到右侧栏。</p>';
+    row.canRename = false;
+    state.filter = 'all';
+    state.query = '';
+    ui.search.value = '';
+    state.selectedId = id;
+    ensureSelection();
+    renderAll();
+    notify(`已恢复「${row.title}」到可继续`);
+  }
+  function regenerateTitle() {
+    const row = selectedRow();
+    if (!row || !row.canRename) return;
+    const btn = ui.actions.querySelector('[data-rename]');
+    if (btn) { btn.disabled = true; btn.textContent = '正在生成…'; }
+    setTimeout(() => {
+      row.title = '设置页提醒的触发条件';
+      row.status = 'idle';
+      row.badge = '可继续';
+      row.canRename = false;
+      row.snippet = '已根据首条消息生成标题';
+      row.time = '刚刚';
+      row.kicker = '已根据首条消息生成标题';
+      renderAll();
+      notify('已根据首条消息生成标题');
+    }, 560);
+  }
+  function resetFilters() {
+    state.query = '';
+    ui.search.value = '';
+    state.filter = 'all';
+    state.selectedId = '';
+    ensureSelection();
+    renderAll();
+    ui.search.focus({ preventScroll: true });
+  }
+
+  ui.nav.addEventListener('click', () => { if (state.overlayOpen) closeOverlay(); else openOverlay(); });
+  ui.overlay.addEventListener('click', (event) => {
+    const filter = event.target.closest('[data-filter]');
+    if (filter) { state.filter = filter.dataset.filter; state.selectedId = ''; state.query = ''; ui.search.value = ''; ensureSelection(); renderAll(); return; }
+    const row = event.target.closest('[data-row-id]');
+    if (row) { select(row.dataset.rowId); ui.search.focus({ preventScroll: true }); return; }
+    if (event.target.closest('[data-reset]')) { resetFilters(); return; }
+    if (event.target.closest('[data-rename]')) { regenerateTitle(); return; }
+    if (event.target.closest('[data-primary]')) {
+      const selected = selectedRow();
+      if (selected?.archived) restoreRow(selected.id); else openSelected();
+      return;
+    }
+    const footerAction = event.target.closest('[data-footer-action]');
+    if (footerAction) {
+      const selected = selectedRow();
+      if (!selected) return;
+      notify(selected.archived ? '恢复后会重新出现在“全部”里。' : '原型：归档会移除条目，并保留可恢复记录。');
+      return;
+    }
+    if (event.target === ui.overlay) closeOverlay();
+  });
+  ui.search.addEventListener('input', () => {
+    state.query = ui.search.value;
+    state.selectedId = '';
+    ensureSelection();
+    renderList();
+    renderPreview();
+  });
+  document.addEventListener('keydown', (event) => {
+    const combo = (event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'j';
+    if (combo) {
+      event.preventDefault();
+      if (state.overlayOpen) closeOverlay(); else openOverlay();
+      return;
+    }
+    if (!state.overlayOpen) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeOverlay();
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const visible = visibleRows();
+      if (visible.length === 0) return;
+      event.preventDefault();
+      const index = Math.max(0, visible.findIndex((row) => row.id === state.selectedId));
+      const next = event.key === 'ArrowDown' ? Math.min(visible.length - 1, index + (state.selectedId ? 1 : 0)) : Math.max(0, index - 1);
+      state.selectedId = visible[next].id;
+      renderList();
+      renderPreview();
+      const selectedEl = ui.list.querySelector(`[data-row-id="${state.selectedId}"]`);
+      selectedEl?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (event.key === 'Enter' && !event.isComposing) {
+      if (event.target instanceof HTMLElement && event.target.closest('button[data-filter], [data-reset], [data-rename], [data-primary], [data-footer-action], [data-row-id]')) return;
+      event.preventDefault();
+      const selected = selectedRow();
+      if (selected?.archived) restoreRow(selected.id); else openSelected();
+      return;
+    }
+    if (event.key === '/' && document.activeElement !== ui.search) {
+      event.preventDefault();
+      ui.search.focus();
+    }
+  });
+
+  renderAll();
+  requestAnimationFrame(() => ui.search.focus({ preventScroll: true }));
+})();
+
+</script>
+</body>
+</html>
