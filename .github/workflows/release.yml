@@ -61,9 +61,13 @@ jobs:
           PACKAGE="${GITHUB_REF_NAME%@*}"
           VERSION="${GITHUB_REF_NAME##*@}"
           NOTES="$RUNNER_TEMP/release-notes.md"
+          PRERELEASE_FLAG=""
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
           node scripts/release-changelog.mjs --tag "$GITHUB_REF_NAME" > "$NOTES"
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$PACKAGE v$VERSION" --notes-file "$NOTES"
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$PACKAGE v$VERSION" --notes-file "$NOTES" $PRERELEASE_FLAG
           else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$PACKAGE v$VERSION" --notes-file "$NOTES" --verify-tag
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$PACKAGE v$VERSION" --notes-file "$NOTES" --verify-tag $PRERELEASE_FLAG
           fi

@@ -35,24 +35,49 @@ const CHECK_COMMANDS = [
 ]
 
 export function parseSemver(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/u.exec(String(version).trim())
+  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.exec(String(version).trim())
   if (match === null) return undefined
-  return match.slice(1, 4).map(Number)
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease: match[4] === undefined ? [] : match[4].split('.'),
+  }
 }
 
 export function compareSemver(left, right) {
-  for (let index = 0; index < 3; index += 1) {
-    if (left[index] !== right[index]) return left[index] - right[index]
+  for (const key of ['major', 'minor', 'patch']) {
+    if (left[key] !== right[key]) return left[key] - right[key]
+  }
+  if (left.prerelease.length === 0 && right.prerelease.length === 0) return 0
+  if (left.prerelease.length === 0) return 1
+  if (right.prerelease.length === 0) return -1
+  const length = Math.max(left.prerelease.length, right.prerelease.length)
+  for (let index = 0; index < length; index += 1) {
+    const a = left.prerelease[index]
+    const b = right.prerelease[index]
+    if (a === undefined) return -1
+    if (b === undefined) return 1
+    if (a === b) continue
+    const aNumeric = /^\d+$/u.test(a)
+    const bNumeric = /^\d+$/u.test(b)
+    if (aNumeric && bNumeric) return Number(a) - Number(b)
+    if (aNumeric) return -1
+    if (bNumeric) return 1
+    return a < b ? -1 : 1
   }
   return 0
 }
 
 export function bumpVersion(version, kind) {
   const parts = parseSemver(version)
-  if (parts === undefined) throw new Error(`invalid stable version: ${version}`)
-  if (kind === 'patch') return `${parts[0]}.${parts[1]}.${parts[2] + 1}`
-  if (kind === 'minor') return `${parts[0]}.${parts[1] + 1}.0`
-  if (kind === 'major') return `${parts[0] + 1}.0.0`
+  if (parts === undefined) throw new Error(`invalid semantic version: ${version}`)
+  if (parts.prerelease.length > 0) {
+    throw new Error(`keyword version increments require a stable base; pass an exact version after ${version}`)
+  }
+  if (kind === 'patch') return `${parts.major}.${parts.minor}.${parts.patch + 1}`
+  if (kind === 'minor') return `${parts.major}.${parts.minor + 1}.0`
+  if (kind === 'major') return `${parts.major + 1}.0.0`
   throw new Error(`unknown version increment: ${kind}`)
 }
 
@@ -63,23 +88,27 @@ export function bumpVersion(version, kind) {
  * version is the baseline (and an exact equal version is allowed for a first
  * release).
  * @param input - last released version, current manifest version and requested release.
- * @returns stable next version.
+ * @returns target semantic version (stable or prerelease).
  */
 export function resolveReleaseVersion({ latestVersion, currentVersion, requested }) {
-  if (parseSemver(currentVersion) === undefined) {
-    throw new Error(`package.json version is not a stable version: ${currentVersion}`)
+  const current = parseSemver(currentVersion)
+  if (current === undefined) {
+    throw new Error(`package.json version is not a semantic version: ${currentVersion}`)
   }
   const baseVersion = latestVersion ?? currentVersion
   if (parseSemver(baseVersion) === undefined) {
-    throw new Error(`latest release tag is not a stable version: ${baseVersion}`)
+    throw new Error(`latest release tag is not a semantic version: ${baseVersion}`)
   }
   const keyword = ['patch', 'minor', 'major'].includes(requested)
   if (!keyword && parseSemver(requested) === undefined) {
-    throw new Error(`expected patch, minor, major or an exact stable version, got: ${requested}`)
+    throw new Error(`expected patch, minor, major or an exact semantic version, got: ${requested}`)
   }
   if (latestVersion === undefined) {
     if (keyword) return bumpVersion(currentVersion, requested)
-    if (compareSemver(parseSemver(requested), parseSemver(currentVersion)) < 0) {
+    const target = parseSemver(requested)
+    const sameCorePrerelease = target.prerelease.length > 0
+      && target.major === current.major && target.minor === current.minor && target.patch === current.patch
+    if (compareSemver(target, current) < 0 && !sameCorePrerelease) {
       throw new Error(`${requested} is lower than the current package version ${currentVersion}`)
     }
     return requested

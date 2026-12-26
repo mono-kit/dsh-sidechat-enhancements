@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { discoverWorkspacePackages } from './upstream-ledger-layout.mjs'
 
-const STABLE_VERSION = /^\d+\.\d+\.\d+$/u
+const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 
 /** Strip an npm scope, leaving the package basename used in release tags. */
 export function packageShortName(name) {
@@ -101,7 +101,7 @@ export function parseReleaseTag(tag, packages) {
   if (separator <= 0) throw new Error(`not a package release tag: ${tag}`)
   const shortName = tag.slice(0, separator)
   const version = tag.slice(separator + 1)
-  if (!STABLE_VERSION.test(version)) throw new Error(`tag ${tag} does not name a stable version`)
+  if (!RELEASE_VERSION.test(version)) throw new Error(`tag ${tag} does not name a semantic version`)
   const packageInfo = packages.find(candidate => candidate.shortName === shortName)
   if (packageInfo === undefined) throw new Error(`tag ${tag} names no releaseable package`)
   if (packageInfo.version !== version) {

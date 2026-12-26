@@ -1,5 +1,7 @@
 /** Workspace package discovery and release tag resolution. */
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   discoverReleasePackages,
@@ -63,4 +65,22 @@ test('resolves package selectors and tags', () => {
   assert.throws(() => parseReleaseTag('v0.3.1', packages), /not a package release tag/u)
   assert.throws(() => parseReleaseTag('dsh-compat@9.9.9', packages), /does not match/u)
   assert.throws(() => parseReleaseTag('missing@1.0.0', packages), /names no releaseable package/u)
+  const prereleasePackages = packages.map(packageInfo => packageInfo.shortName === 'dsh-compat'
+    ? { ...packageInfo, version: '0.1.1-alpha.0' }
+    : packageInfo)
+  assert.equal(parseReleaseTag('dsh-compat@0.1.1-alpha.0', prereleasePackages).version, '0.1.1-alpha.0')
+})
+
+test('every publishable package has a changelog and a parseable release tag', () => {
+  const packages = discoverReleasePackages(process.cwd())
+  const tags = packages.map(packageInfo => releaseTagName(packageInfo.name, packageInfo.version))
+  assert.equal(new Set(tags).size, packages.length)
+  for (const packageInfo of packages) {
+    const changelog = join(packageInfo.absoluteDir, 'CHANGELOG.md')
+    assert.ok(existsSync(changelog), `${packageInfo.shortName} is missing CHANGELOG.md`)
+    assert.match(readFileSync(changelog, 'utf8'), /^# Changelog[\s\S]*## \[Unreleased\]/mu)
+    const parsed = parseReleaseTag(releaseTagName(packageInfo.name, packageInfo.version), packages)
+    assert.equal(parsed.packageInfo.name, packageInfo.name)
+    assert.equal(parsed.version, packageInfo.version)
+  }
 })

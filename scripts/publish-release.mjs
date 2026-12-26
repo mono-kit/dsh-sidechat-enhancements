@@ -35,6 +35,17 @@ export function distTagFromBaseline(baseline) {
   return `dsh-${Number(match[1])}.${Number(match[2])}`
 }
 
+/**
+ * npm dist-tag used for a package version. Prereleases publish to their
+ * prerelease identifier channel (for example 0.1.1-alpha.0 -> alpha).
+ * @param version - semantic version from package.json.
+ * @returns the npm tag to pass to publish and verify.
+ */
+export function npmTagForVersion(version) {
+  const match = /^\d+\.\d+\.\d+-([0-9A-Za-z-]+)(?:\.[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u.exec(String(version))
+  return match === null ? 'latest' : match[1]
+}
+
 function encodedPackageName(name) {
   return name.replace('/', '%2F')
 }
@@ -86,14 +97,16 @@ function dshTagForPackage(packageInfo) {
   return distTagFromBaseline(support?.dsh?.baseline)
 }
 
-async function verifyRegistryTags(packageInfo, version) {
-  const tagScript = tagReleaseScript(packageInfo)
+async function verifyRegistryTags(packageInfo, version, publishTag) {
+  const tagScript = publishTag === 'latest' ? tagReleaseScript(packageInfo) : undefined
   const dshTag = tagScript === undefined ? undefined : dshTagForPackage(packageInfo)
   await waitFor(async () => {
     const tags = await registryDistTags(packageInfo.name)
-    return tags.latest === version && (dshTag === undefined || tags[dshTag] === version)
+    return tags[publishTag] === version
+      && (publishTag === 'latest' || tags.latest !== version)
+      && (dshTag === undefined || tags[dshTag] === version)
   }, dshTag === undefined
-    ? `${packageInfo.name}@${version} to carry latest`
+    ? `${packageInfo.name}@${version} to carry ${publishTag}`
     : `${packageInfo.name}@${version} to carry latest and ${dshTag}`)
 }
 
@@ -159,13 +172,15 @@ async function main(argv = process.argv.slice(2)) {
   }
   const packages = discoverReleasePackages(ROOT)
   const { packageInfo, version } = parseReleaseTag(options.tag, packages)
+  const publishTag = npmTagForVersion(version)
   const alreadyPublished = await registryVersionExists(packageInfo.name, version)
   const tagScript = tagReleaseScript(packageInfo)
 
   if (options.dryRun) {
     console.log(`${packageInfo.name}@${version}: ${alreadyPublished ? 'already published' : 'would publish'} from ${packageInfo.directory}`)
-    if (tagScript !== undefined) console.log(`would run ${packageInfo.directory}/scripts/tag-release.mjs`)
-    console.log(`would verify registry dist-tags${tagScript === undefined ? '' : ` including ${dshTagForPackage(packageInfo)}`}`)
+    console.log(`would use npm dist-tag: ${publishTag}`)
+    if (tagScript !== undefined && publishTag === 'latest') console.log(`would run ${packageInfo.directory}/scripts/tag-release.mjs`)
+    console.log(`would verify registry dist-tags${tagScript === undefined || publishTag !== 'latest' ? '' : ` including ${dshTagForPackage(packageInfo)}`}`)
     if (!options.skipInstallCheck) console.log('would verify a clean npm install and import of the tagged package')
     return
   }
@@ -179,7 +194,7 @@ async function main(argv = process.argv.slice(2)) {
       run('pnpm', ['pack', '--pack-destination', packDirectory], { cwd: packageInfo.absoluteDir })
       const tarball = join(packDirectory, tarballName(packageInfo.name, version))
       if (!existsSync(tarball)) throw new Error(`pnpm pack did not create ${tarball}`)
-      run('npm', ['publish', tarball, '--access', 'public'])
+      run('npm', ['publish', tarball, '--access', 'public', '--tag', publishTag])
       await waitFor(
         () => registryVersionExists(packageInfo.name, version),
         `${packageInfo.name}@${version} to appear on the registry`,
@@ -189,8 +204,8 @@ async function main(argv = process.argv.slice(2)) {
     }
   }
 
-  if (tagScript !== undefined) run(process.execPath, [tagScript], { cwd: ROOT })
-  await verifyRegistryTags(packageInfo, version)
+  if (tagScript !== undefined && publishTag === 'latest') run(process.execPath, [tagScript], { cwd: ROOT })
+  await verifyRegistryTags(packageInfo, version, publishTag)
   if (!options.skipInstallCheck) await verifyCleanInstall(packageInfo)
   console.log(`\nrelease verification passed for ${packageInfo.name}@${version}`)
 }

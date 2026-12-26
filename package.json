@@ -14,7 +14,7 @@
     "typecheck": "pnpm run gen:compat && pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run typecheck",
     "test": "node scripts/run-workspace-tests.mjs",
     "test:affected": "node scripts/test-affected.mjs",
-    "test:release": "node --test tests/publish-release.test.mjs tests/release-changelog.test.mjs tests/release.test.mjs tests/release-packages.test.mjs",
+    "test:release": "node --test tests/publish-release.test.mjs tests/release-changelog.test.mjs tests/release.test.mjs tests/release-packages.test.mjs tests/release-rehearsal.test.mjs",
     "gen:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run gen:types",
     "check:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run check:types",
     "check:upstream": "node scripts/check-upstream-ledger.mjs",
