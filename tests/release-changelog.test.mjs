@@ -62,6 +62,34 @@ test('links a first release to its tag instead of a compare range', () => {
   assert.match(section, /^## \[0\.1\.1\]\(https:\/\/github\.com\/mono-kit\/dsh-enhancements\/releases\/tag\/dsh-compat@0\.1\.1\) - 2026-12-26/u)
 })
 
+test('routes compat scope to Compatibility and omits ledger scope', () => {
+  const section = formatChangelogSection({
+    version: '0.3.2',
+    tag: TAG,
+    date: '2026-12-26',
+    previousTag: 'v0.3.1',
+    repositoryUrl: REPO,
+    commits: [
+      { hash: 'aaaaaaaa', subject: 'feat(compat): restore closed-history menu on DSH 0.4', body: '' },
+      { hash: 'bbbbbbbb', subject: 'fix(compat): handle missing sidebar service', body: '' },
+      { hash: 'cccccccc', subject: 'chore(ledger): refresh evidence for auto title', body: '' },
+      { hash: 'dddddddd', subject: 'feat(ledger): add ledger entry', body: '' },
+      { hash: 'eeeeeeee', subject: 'feat(compat)!: drop DSH 0.3 support', body: 'BREAKING CHANGE: DSH 0.3 is no longer supported' },
+    ],
+  })
+
+  assert.match(section, /### Breaking Changes\n\n- Drop DSH 0\.3 support/u)
+  assert.match(section, /### Compatibility\n\n- Restore closed-history menu on DSH 0\.4/u)
+  assert.match(section, /### Compatibility[\s\S]*Handle missing sidebar service/u)
+  assert.match(section, /### Compatibility[\s\S]*Drop DSH 0\.3 support/u)
+  assert.doesNotMatch(section, /\*\*compat:\*\*/u)
+  assert.doesNotMatch(section, /refresh evidence/u)
+  assert.doesNotMatch(section, /add ledger entry/u)
+  assert.doesNotMatch(section, /### Added/u)
+  assert.doesNotMatch(section, /### Fixed/u)
+  assert.ok(section.indexOf('### Breaking Changes') < section.indexOf('### Compatibility'))
+})
+
 test('upserts a release below Unreleased without disturbing older entries', () => {
   const preamble = changelogPreamble({ name: '@monozx/dsh-compat', shortName: 'dsh-compat' })
   const first = upsertReleaseSection(undefined, '0.3.2', '## [0.3.2] - 2026-12-26\n\n### Added\n\n- First', preamble)

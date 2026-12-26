@@ -28,9 +28,19 @@ The command:
 
 ## Changelog
 
-Each package owns `CHANGELOG.md`. Release notes are grouped as Breaking Changes, Added, Changed, Fixed, Performance, Documentation, Reverts, or Other Changes. Commit links and compare links point at the monorepo repository. `CHANGELOG.md` keeps an empty `Unreleased` heading at the top. Internal-only Conventional Commit types (`chore`, `test`, `build`, `ci`, `style`) are omitted from the changelog.
+Each package owns `CHANGELOG.md`. Release notes are grouped as Breaking Changes, Compatibility, Added, Changed, Fixed, Performance, Documentation, Reverts, or Other Changes. Commit links and compare links point at the monorepo repository. `CHANGELOG.md` keeps an empty `Unreleased` heading at the top. Internal-only Conventional Commit types (`chore`, `test`, `build`, `ci`, `style`) are omitted from the changelog.
 
 Use Conventional Commits in `type(scope): description` form. A `!` before the colon or a `BREAKING CHANGE:` body line also records the entry under Breaking Changes.
+
+### Ledger and compatibility policy
+
+The changelog describes behavior visible to package users, not internal maintenance work.
+
+- `ledger` is an internal scope. Any commit with the `ledger` scope (for example `chore(ledger): ...`) is always omitted, regardless of type. Upstream-ledger entries, evidence updates, `verified` refreshes and `retireWhen` adjustments stay in the ledger and pull request.
+- Raw compat work (probes, checkers, API-shape adaptation and missing-service fallbacks) is omitted unless it changes something a user can observe.
+- User-visible compatibility changes use the `compat` scope, such as `feat(compat): restore the closed-history menu on DSH 0.4` or `fix(compat): support the new sidebar service`. These are grouped under **Compatibility** instead of Added or Fixed, and the redundant `compat:` scope label is not repeated in the bullet.
+- A compatibility change that removes support or otherwise requires user action also carries `!` or a `BREAKING CHANGE:` footer, so it appears under both Breaking Changes and Compatibility.
+- When one commit both changes behavior and updates the ledger, write the subject from the user-visible outcome and keep the ledger details in the commit body or pull request.
 
 ## Tag convention
 

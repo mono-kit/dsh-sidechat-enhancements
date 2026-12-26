@@ -19,6 +19,7 @@ const INTERNAL_TYPES = new Set(['test', 'build', 'ci', 'chore', 'style'])
 
 const SECTION_ORDER = [
   'Breaking Changes',
+  'Compatibility',
   'Added',
   'Changed',
   'Fixed',
@@ -85,7 +86,7 @@ export function changelogPreamble(packageInfo) {
 
 function commitBullet(commit, parsed, baseUrl) {
   const description = capitalize(parsed?.description ?? commit.subject.replace(/\s+/gu, ' ').trim())
-  const scope = parsed?.scope === undefined ? '' : `**${parsed.scope}:** `
+  const scope = parsed?.scope === undefined || parsed.scope === 'compat' ? '' : `**${parsed.scope}:** `
   const link = baseUrl === undefined || commit.hash === undefined
     ? ''
     : ` ([${commit.hash.slice(0, 7)}](${baseUrl}/commit/${commit.hash}))`
@@ -106,8 +107,13 @@ export function formatChangelogSection(input) {
   for (const commit of commits) {
     if (typeof commit.subject !== 'string' || commit.subject.trim().length === 0) continue
     const parsed = parseConventionalCommit(commit.subject, commit.body ?? '')
+    if (parsed?.scope?.toLowerCase() === 'ledger') continue
     if (parsed !== undefined && INTERNAL_TYPES.has(parsed.type)) continue
-    const section = parsed === undefined ? 'Other Changes' : TYPE_SECTIONS.get(parsed.type) ?? 'Other Changes'
+    const section = parsed === undefined
+      ? 'Other Changes'
+      : parsed.scope?.toLowerCase() === 'compat'
+        ? 'Compatibility'
+        : TYPE_SECTIONS.get(parsed.type) ?? 'Other Changes'
     const bullet = commitBullet(commit, parsed, baseUrl)
     grouped.get(section).push(bullet)
     if (parsed?.breaking === true) grouped.get('Breaking Changes').push(bullet)
