@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mono-kit/dsh-sidechat-enhancements.git",
+    "url": "git+https://github.com/mono-kit/dsh-enhancements.git",
     "directory": "tools/dsh-typegen"
   },
   "author": {

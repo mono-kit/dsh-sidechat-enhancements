@@ -32,7 +32,7 @@ dsh plugin --profile web add ./packages/dsh-sidechat-enhancements
 若不想先克隆仓库，也可直接从 GitHub 安装；请把 Git spec 指向本包在 monorepo 中的子目录，并锁定一个 commit：
 
 ```sh
-dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>&path:packages/dsh-sidechat-enhancements"
+dsh plugin --profile web add "github:mono-kit/dsh-enhancements#<commit>&path:packages/dsh-sidechat-enhancements"
 ```
 
 也可在 Web 界面中打开 **Plugins → Add plugin**，填入包名、本地路径或公开的 Git 地址。`web` 为 Web profile 的名称；若使用其他 profile，请替换为该 profile 的名称。本地路径应指向包的根目录，即 `package.json` 所在目录。仓库已包含构建好的 `lib/` 目录，因此通过 Git 安装无需额外构建。

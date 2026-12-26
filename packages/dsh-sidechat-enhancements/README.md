@@ -33,7 +33,7 @@ dsh plugin --profile web add ./packages/dsh-sidechat-enhancements
 To install directly from GitHub, point the Git spec at this package's directory in the monorepo and pin a commit:
 
 ```sh
-dsh plugin --profile web add "github:mono-kit/dsh-sidechat-enhancements#<commit>&path:packages/dsh-sidechat-enhancements"
+dsh plugin --profile web add "github:mono-kit/dsh-enhancements#<commit>&path:packages/dsh-sidechat-enhancements"
 ```
 
 The same options are available in the Web app under **Plugins → Add plugin**, which accepts a package name, a local path, or a public Git address.
