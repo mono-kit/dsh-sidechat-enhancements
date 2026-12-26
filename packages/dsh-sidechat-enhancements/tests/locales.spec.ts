@@ -1,7 +1,7 @@
 /** Every built-in locale has its own complete, non-empty dictionary. */
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { dictionaries, en, type Dictionary } from '../src/client/locales.ts'
+import { dictionaries, en, noticeDictionaries, type Dictionary } from '../src/client/locales.ts'
 
 /** Locale ids the DSH locale service registers, in display order. */
 const LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'] as const
@@ -37,17 +37,22 @@ describe('locale dictionaries', () => {
     }
   })
 
-  it('ships Plugin Manager metadata for every built-in locale', () => {
+  it('ships Plugin Manager metadata and every UI dictionary in the locale JSON files', () => {
     const directory = new URL('../locale/', import.meta.url)
     expect(readdirSync(directory).sort()).toEqual(LOCALES.map(id => `${id}.json`).sort())
     for (const locale of LOCALES) {
       const parsed = JSON.parse(readFileSync(new URL(`${locale}.json`, directory), 'utf8')) as {
         meta?: { title?: unknown; description?: unknown }
+        messages?: Record<string, string>
+        notices?: Record<string, string>
       }
+      expect(Object.keys(parsed).sort()).toEqual(['messages', 'meta', 'notices'])
       expect(typeof parsed.meta?.title).toBe('string')
       expect((parsed.meta?.title as string).trim()).not.toBe('')
       expect(typeof parsed.meta?.description).toBe('string')
       expect((parsed.meta?.description as string).trim()).not.toBe('')
+      expect(parsed.messages).toEqual(dictionaries[locale])
+      expect(parsed.notices).toEqual(noticeDictionaries[locale])
     }
   })
 })

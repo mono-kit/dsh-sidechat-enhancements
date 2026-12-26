@@ -136,6 +136,8 @@ describe('row actions', () => {
     const h = fixture()
     const root = await render(h.props)
     const stopPropagation = vi.fn()
+    expect(actionButton(root, 'archiveSideChat: gamma').props.title).toBe('archiveSideChat')
+    expect(actionButton(root, 'renameSideChat: gamma').props.title).toBe('renameSideChat')
     await act(async () => {
       actionButton(root, 'archiveSideChat: gamma').props.onClick({ stopPropagation })
       await Promise.resolve()

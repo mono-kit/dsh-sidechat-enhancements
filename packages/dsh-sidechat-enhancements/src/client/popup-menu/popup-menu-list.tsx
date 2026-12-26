@@ -4,15 +4,17 @@ import {
   type FocusEvent as ReactFocusEvent, type ReactElement, type ReactNode,
 } from 'react';
 import {
-  focusWithoutRing, IconCheckOutlineRegular, IconCloseOutlineRegular, MenuItemButton, Tooltip,
+  focusWithoutRing, IconCheckOutlineRegular, IconCloseOutlineRegular, MenuItemButton,
 } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import css from './popup-menu-list.module.css';
 
 /** One trailing action shown while a popup-menu row is hovered or focused. */
 export interface PopupMenuAction {
   readonly id: string;
-  /** Accessible name and tooltip, normally including the row's own label. */
+  /** Accessible name, normally including the row's own label. */
   readonly label: string;
+  /** Native hover tooltip; defaults to label. */
+  readonly tooltip?: string;
   readonly icon: ReactNode;
   readonly onSelect: () => void;
 }
@@ -20,8 +22,10 @@ export interface PopupMenuAction {
 /** Optional inline rename capability for one popup-menu row. */
 export interface PopupMenuRename {
   readonly icon: ReactNode;
-  /** Accessible name and tooltip of the action that starts editing. */
+  /** Accessible name of the action that starts editing. */
   readonly label: string;
+  /** Native hover tooltip; defaults to label. */
+  readonly tooltip?: string;
   readonly fieldLabel: string;
   readonly saveLabel: string;
   readonly cancelLabel: string;
@@ -380,25 +384,21 @@ export function PopupMenuList({ rows }: PopupMenuListProps): ReactElement | null
                     />
                   </span>
                   <span className={css.editActions}>
-                    <Tooltip label={editor.rename.saveLabel} side="top" delayMs={500} portal>
-                      <button
-                        type="button" role="menuitem" className={css.rowAction}
-                        aria-label={editor.rename.saveLabel}
-                        disabled={editor.draft.trim() === ''}
-                        onClick={(event) => { event.stopPropagation(); commitRenaming(true); }}
-                      >
-                        <IconCheckOutlineRegular size={14} aria-hidden="true" />
-                      </button>
-                    </Tooltip>
-                    <Tooltip label={editor.rename.cancelLabel} side="top" delayMs={500} portal>
-                      <button
-                        type="button" role="menuitem" className={css.rowAction}
-                        aria-label={editor.rename.cancelLabel}
-                        onClick={(event) => { event.stopPropagation(); cancelRenaming(true); }}
-                      >
-                        <IconCloseOutlineRegular size={14} aria-hidden="true" />
-                      </button>
-                    </Tooltip>
+                    <button
+                      type="button" role="menuitem" className={css.rowAction}
+                      aria-label={editor.rename.saveLabel} title={editor.rename.saveLabel}
+                      disabled={editor.draft.trim() === ''}
+                      onClick={(event) => { event.stopPropagation(); commitRenaming(true); }}
+                    >
+                      <IconCheckOutlineRegular size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button" role="menuitem" className={css.rowAction}
+                      aria-label={editor.rename.cancelLabel} title={editor.rename.cancelLabel}
+                      onClick={(event) => { event.stopPropagation(); cancelRenaming(true); }}
+                    >
+                      <IconCloseOutlineRegular size={14} aria-hidden="true" />
+                    </button>
                   </span>
                 </div>
                 {editor.error !== null && (
@@ -420,41 +420,28 @@ export function PopupMenuList({ rows }: PopupMenuListProps): ReactElement | null
                 icon={<RowIcon>{row.icon}</RowIcon>}
                 onSelect={row.onSelect}
               >
-                <Tooltip
-                  label={displayedLabel}
-                  side="top"
-                  delayMs={500}
-                  maxWidth={300}
-                  portal
-                  onlyWhenClipped
-                >
-                  <span className={css.label} data-popup-menu-label={displayedLabel}>{displayedLabel}</span>
-                </Tooltip>
+                <span className={css.label} title={displayedLabel} data-popup-menu-label={displayedLabel}>{displayedLabel}</span>
               </MenuItemButton>
               <span className={css.rowActions}>
                 {row.rename !== undefined && (
-                  <Tooltip label={row.rename.label} side="top" delayMs={500} maxWidth={300} portal>
-                    <button
-                      type="button" role="menuitem" className={css.rowAction}
-                      data-popup-menu-action="rename"
-                      aria-label={row.rename.label}
-                      onClick={(event) => { event.stopPropagation(); beginRenaming(row); }}
-                    >
-                      {row.rename.icon}
-                    </button>
-                  </Tooltip>
+                  <button
+                    type="button" role="menuitem" className={css.rowAction}
+                    data-popup-menu-action="rename"
+                    aria-label={row.rename.label} title={row.rename.tooltip ?? row.rename.label}
+                    onClick={(event) => { event.stopPropagation(); beginRenaming(row); }}
+                  >
+                    {row.rename.icon}
+                  </button>
                 )}
                 {row.actions.map(action => (
-                  <Tooltip key={action.id} label={action.label} side="top" delayMs={500} maxWidth={300} portal>
-                    <button
-                      type="button" role="menuitem" className={css.rowAction}
-                      data-popup-menu-action={action.id}
-                      aria-label={action.label}
-                      onClick={(event) => { event.stopPropagation(); action.onSelect(); }}
-                    >
-                      {action.icon}
-                    </button>
-                  </Tooltip>
+                  <button
+                    key={action.id} type="button" role="menuitem" className={css.rowAction}
+                    data-popup-menu-action={action.id}
+                    aria-label={action.label} title={action.tooltip ?? action.label}
+                    onClick={(event) => { event.stopPropagation(); action.onSelect(); }}
+                  >
+                    {action.icon}
+                  </button>
                 ))}
               </span>
             </div>

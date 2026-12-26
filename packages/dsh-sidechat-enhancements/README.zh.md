@@ -155,7 +155,7 @@ src/client/popup-menu/    行内可编辑的通用弹出菜单行列表
 src/client/install-guide/ 安装引导、Plugins 面板与引导入口卡片
 src/client/notices/       NoticeCenter 实例、来源适配与统一浮层宿主
 tests/                    vitest 用例与浏览器 primitives stub
-locale/                   Plugin Manager 元数据，每种语言一份 JSON
+locale/                   Plugin Manager 元数据、UI 文案与通知，每种语言一份 JSON
 lib/                      构建产物，随仓库提交
 types/                    生成的声明（gitignore）
 scripts/                  CSS Module shim
@@ -183,9 +183,9 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 多语言
 
-- `locale/<language>.json` 提供 Plugin Manager 显示的标题与描述。本包随附 `en`、`zh`、`ja`、`es`、`fr`、`de`、`ru`、`pt` 八种语言。
-- `src/client/locales.ts` 以 `Dictionary` 接口约束全部 Client 文案，并提供八份字典。`dictionaries` 通过 `ctx.locale.register(NS, locale, dictionary)` 注册；每种语言均有完整译文，不使用英文占位。
-- 修改文案时，应同步更新 `Dictionary` 接口和每一份字典；新增语言还需补充 `locale/<language>.json` 的 Plugin Manager 元数据，随后运行 `pnpm test` 与 `pnpm run typecheck`。`tests/locales.spec.ts` 会检查各语言的键集合是否一致且非空、是否仅为英文别名，并确认各语言均具备 Plugin Manager 元数据。
+- `locale/<language>.json` 是每种语言全部文案的唯一存放位置：`meta.title` 与 `meta.description` 提供 Plugin Manager 元数据，`messages` 保存主要 Client UI 文案，`notices` 保存 bundle 通知与自更新反馈。本包随附 `en`、`zh`、`ja`、`es`、`fr`、`de`、`ru`、`pt` 八种语言。
+- `src/client/locales.ts` 只保留 `Dictionary` 接口，并把导入的语言 JSON 映射为 `dictionaries` 与 `noticeDictionaries` 导出，不再包含翻译文本。`dictionaries` 通过 `ctx.locale.register(NS, locale, dictionary)` 注册 `messages`；每种语言均有完整译文，不使用英文占位。
+- 修改文案时编辑各语言的 JSON；新增语言时添加一份包含 `meta`、`messages`、`notices` 的 `locale/<language>.json`，随后运行 `pnpm test` 与 `pnpm run typecheck`。`tests/locales.spec.ts` 会检查各语言的键集合是否一致且非空、是否仅为英文别名，并确认语言 JSON 同时提供 Plugin Manager 元数据与两份 Client 字典。
 
 ### 测试
 

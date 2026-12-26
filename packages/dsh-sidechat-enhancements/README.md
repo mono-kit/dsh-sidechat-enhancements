@@ -192,7 +192,7 @@ src/client/popup-menu/    Shared inline-editable popup row list
 src/client/install-guide/ Setup guide, Plugins panel and guide-entry card
 src/client/notices/      Shared notice center instance, sources and overlay host
 tests/                    Vitest specs and the browser primitives stub
-locale/                   Plugin Manager metadata, one JSON per language
+locale/                   Plugin Manager metadata, UI messages and notices, one JSON per language
 lib/                      Built artifacts, committed
 types/                    Generated declarations (gitignored)
 scripts/                  CSS-module shim
@@ -228,13 +228,13 @@ Do not add `engines.dsh` or DSH peer dependency ranges in the 0.3.1 line: compat
 
 ### Localization
 
-- `locale/<language>.json` supplies the Plugin Manager title and description.
+- `locale/<language>.json` is the single home for every language's copy: `meta.title` and `meta.description` supply Plugin Manager metadata, `messages` holds the main Client UI copy, and `notices` holds bundle notices and self-update feedback.
   The bundle ships `en`, `zh`, `ja`, `es`, `fr`, `de`, `ru`, and `pt`.
-- `src/client/locales.ts` holds all Client copy in the `Dictionary` interface and eight dictionaries.
-  `dictionaries` registers them with `ctx.locale.register(NS, locale, dictionary)`; every language has its own complete translation, with no English aliases.
-- To change copy, update the `Dictionary` interface and every dictionary; when adding a language, add its `locale/<language>.json` metadata too.
+- `src/client/locales.ts` defines the `Dictionary` interface and maps the imported locale JSON to the `dictionaries` and `noticeDictionaries` exports; it contains no translation text.
+  `dictionaries` registers `messages` with `ctx.locale.register(NS, locale, dictionary)`; every language has its own complete translation, with no English aliases.
+- To change copy, edit every locale JSON; when adding a language, add one `locale/<language>.json` with `meta`, `messages`, and `notices`.
   Run `pnpm test` and `pnpm run typecheck`.
-  `tests/locales.spec.ts` checks that every locale has the same non-empty key set, is not an alias, and has Plugin Manager metadata.
+  `tests/locales.spec.ts` checks that every locale has the same non-empty key set, is not an alias, and that its JSON supplies Plugin Manager metadata plus both Client dictionaries.
 
 ### Tests
 

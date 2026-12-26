@@ -24,11 +24,11 @@ async function demoRows() {
     id: 'a', label: 'Alpha', icon: null,
     onSelect: () => { calls.push('open:a') },
     actions: [{
-      id: 'archive', label: 'Archive: Alpha', icon: null,
+      id: 'archive', label: 'Archive: Alpha', tooltip: 'Archive', icon: null,
       onSelect: () => { calls.push('archive:a') },
     }],
     rename: {
-      icon: null, label: 'Rename: Alpha', fieldLabel: 'Row name', saveLabel: 'Save name',
+      icon: null, label: 'Rename: Alpha', tooltip: 'Rename', fieldLabel: 'Row name', saveLabel: 'Save name',
       cancelLabel: 'Cancel rename', failureMessage: 'Rename failed', initialValue: 'Alpha',
       onSave: save,
     },
@@ -42,6 +42,9 @@ describe('PopupMenuList', () => {
   it('activates a row and its custom actions with caller-owned labels', async () => {
     const { rows, calls } = await demoRows()
     const root = await render(rows)
+    expect(root.root.findAllByProps({ 'data-popup-menu-label': 'Alpha' })[0]?.props.title).toBe('Alpha')
+    expect(button(root, 'Archive: Alpha').props.title).toBe('Archive')
+    expect(button(root, 'Rename: Alpha').props.title).toBe('Rename')
     await act(async () => { root.root.findAllByProps({ 'aria-label': 'Archive: Alpha' })[0].props.onClick({ stopPropagation: vi.fn() }) })
     expect(calls).toEqual(['archive:a'])
     await act(async () => { root.root.findAll(node => node.props.onSelect !== undefined)[0].props.onSelect() })
@@ -56,6 +59,8 @@ describe('PopupMenuList', () => {
     const input = root.root.findByType('input')
     expect(input.props.value).toBe('Alpha')
     expect(input.props['aria-label']).toBe('Row name')
+    expect(button(root, 'Save name').props.title).toBe('Save name')
+    expect(button(root, 'Cancel rename').props.title).toBe('Cancel rename')
     await act(async () => { input.props.onChange({ currentTarget: { value: '  New name  ' } }) })
     await act(async () => {
       button(root, 'Save name').props.onClick({ stopPropagation: vi.fn() })
@@ -68,6 +73,7 @@ describe('PopupMenuList', () => {
     // The caller has not refreshed its rows yet; the submitted title is shown
     // optimistically instead of flashing the old label.
     expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'New name')).not.toHaveLength(0)
+    expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'New name')[0]?.props.title).toBe('New name')
     expect(root.root.findAll(node => node.props['data-popup-menu-label'] === 'Alpha')).toHaveLength(0)
     await act(async () => { root.unmount() })
   })

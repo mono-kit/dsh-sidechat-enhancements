@@ -154,6 +154,7 @@ export function SideChatAddTabMenu({
       actions: [{
         id: 'archive',
         label: `${t('archiveSideChat')}: ${entry.title}`,
+        tooltip: t('archiveSideChat'),
         icon: <IconArchiveOutlineRegular size={14} aria-hidden="true" />,
         onSelect: () => {
           void archiveSideChatFromMenu(ctx, target).then((selected) => {
@@ -166,6 +167,7 @@ export function SideChatAddTabMenu({
       rename: {
         icon: <IconEditOutlineRegular size={14} aria-hidden="true" />,
         label: `${t('renameSideChat')}: ${entry.title}`,
+        tooltip: t('renameSideChat'),
         fieldLabel: t('renameSideChatField'),
         saveLabel: t('saveSideChatRename'),
         cancelLabel: t('cancelSideChatRename'),
