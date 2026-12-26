@@ -1,0 +1,49 @@
+{
+  "name": "@monozx/dsh-compat-matrix",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Run package-owned compatibility scenarios against real DSH Web clients and publish PR evidence.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mono-kit/dsh-enhancements.git",
+    "directory": "tools/dsh-compat-matrix"
+  },
+  "author": {
+    "name": "mono",
+    "email": "monoasefect@gmail.com",
+    "url": "https://github.com/mono-kit"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "compatibility",
+    "playwright"
+  ],
+  "bin": {
+    "dsh-compat-matrix": "./lib/cli.mjs",
+    "dsh-compat-publish": "./lib/publish.mjs"
+  },
+  "exports": {
+    ".": "./lib/cli.mjs",
+    "./matrix": "./lib/matrix.mjs",
+    "./report": "./lib/report.mjs",
+    "./publish": "./lib/publish.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/dsh-compat-matrix.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

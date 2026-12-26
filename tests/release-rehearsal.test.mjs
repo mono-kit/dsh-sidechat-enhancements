@@ -35,7 +35,14 @@ test('packs every publishable package into a valid release tarball', { timeout: 
         }
         const files = spawnSync('tar', ['-tzf', tarball], { encoding: 'utf8' })
         assert.equal(files.status, 0)
-        assert.match(files.stdout, /(?:^|\n)package\/lib\/index\.js\n/u)
+        assert.match(files.stdout, /(?:^|\n)package\/lib\//u)
+        const bins = typeof packedManifest.bin === 'string'
+          ? [packedManifest.bin]
+          : Object.values(packedManifest.bin ?? {})
+        for (const relative of bins) {
+          const normalized = String(relative).replace(/^\.\//u, '').replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+          assert.match(files.stdout, new RegExp(`(?:^|\\n)package/${normalized}\\n`, 'u'))
+        }
       }
     }
 

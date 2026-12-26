@@ -21,9 +21,10 @@ test('discovers all publishable packages in dependency order', () => {
     '@monozx/dsh-compat',
     '@monozx/dsh-enhancements',
     '@monozx/dsh-sidechat-enhancements',
+    '@monozx/dsh-compat-matrix',
     '@monozx/dsh-typegen',
   ])
-  assert.equal(packages.length, 7)
+  assert.equal(packages.length, 8)
   const index = name => packages.findIndex(packageInfo => packageInfo.name === name)
   assert.ok(index('@monozx/dsh-runtime-checks') < index('@monozx/dsh-compat'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-enhancements'))

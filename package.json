@@ -14,6 +14,8 @@
     "typecheck": "pnpm run gen:compat && pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run typecheck",
     "test": "node scripts/run-workspace-tests.mjs",
     "test:affected": "node scripts/test-affected.mjs",
+    "test:matrix": "pnpm --filter @monozx/dsh-compat-matrix test",
+    "test:dsh-compat": "pnpm --filter @monozx/dsh-compat-matrix run build && node tools/dsh-compat-matrix/lib/cli.mjs",
     "test:release": "node --test tests/publish-release.test.mjs tests/release-changelog.test.mjs tests/release.test.mjs tests/release-packages.test.mjs tests/release-rehearsal.test.mjs",
     "gen:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run gen:types",
     "check:types": "pnpm --filter @monozx/dsh-typegen run build && pnpm -r --if-present run check:types",
@@ -29,7 +31,7 @@
     "check:compat": "node scripts/generate-compat.mjs --check"
   },
   "devDependencies": {
-    "yaml": "1.10.3",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "yaml": "1.10.3"
   }
 }
