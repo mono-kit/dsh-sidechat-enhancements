@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-notices",
-  "version": "0.1.0",
+  "version": "0.1.1-alpha.0",
   "type": "module",
   "description": "A render-free notice center for transient toasts and sticky, deduplicated compatibility warnings.",
   "license": "MIT",
