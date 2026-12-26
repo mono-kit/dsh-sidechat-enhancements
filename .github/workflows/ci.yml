@@ -3,6 +3,9 @@ name: CI
 on:
   push:
   pull_request:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
 
 jobs:
   check:
@@ -22,7 +25,43 @@ jobs:
       - run: pnpm run check:upstream
       - run: pnpm run test:ledger
       - run: pnpm run test:release
+      - run: pnpm run test:matrix
       - run: pnpm test
       - run: pnpm run build
       - run: pnpm run check:api
       - run: git diff --exit-code -- ':(glob)packages/*/lib' ':(glob)libs/*/lib' ':(glob)tools/*/lib'
+
+  dsh-compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Restore DSH target download cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/dsh-compat/npm-cache
+          key: dsh-compat-npm-${{ runner.os }}-${{ hashFiles('packages/*/support.json', 'pnpm-lock.yaml') }}
+          restore-keys: dsh-compat-npm-${{ runner.os }}-
+      - name: Ensure Chrome is available for Playwright
+        run: google-chrome --version || chromium --version || chromium-browser --version
+      - run: pnpm run build
+      - name: Run real DSH compatibility scenarios
+        env:
+          MATRIX_PROFILE: ${{ github.event_name == 'schedule' && 'full' || 'pr' }}
+        run: pnpm run test:dsh-compat -- --profile "$MATRIX_PROFILE" --out artifacts/dsh-compat
+      - name: Upload compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-compat-evidence
+          path: artifacts/dsh-compat
+          if-no-files-found: warn
+          retention-days: 14
