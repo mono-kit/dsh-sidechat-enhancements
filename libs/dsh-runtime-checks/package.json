@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-runtime-checks",
-  "version": "0.1.0",
+  "version": "0.1.1-alpha.0",
   "type": "module",
   "description": "Runtime API shape checks, method checks and guarded calls for DeepSeek Harness plugins.",
   "license": "MIT",
