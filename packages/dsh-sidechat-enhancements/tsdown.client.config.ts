@@ -13,6 +13,7 @@ import { cssModules } from './tsdown.css-modules.ts'
 
 const ID = '@monozx/dsh-sidechat-enhancements'
 const ENTRY = wrappedEntry('src/client/index.ts', { target: 'client', root: import.meta.dirname })
+const DEV_TOOLS = process.argv.includes('--watch') || process.env.DSH_SIDECHAT_DEV === '1'
 
 export default defineConfig({
   entry: { client: ENTRY },
@@ -23,6 +24,7 @@ export default defineConfig({
   dts: false,
   sourcemap: false,
   outExtensions: () => ({ js: '.js' }),
+  env: { NODE_ENV: DEV_TOOLS ? 'development' : 'production' },
   deps: {
     // Workspace libraries are private to this plugin bundle. The Web module
     // loader only provides DSH/React externals, so keep every @monozx helper

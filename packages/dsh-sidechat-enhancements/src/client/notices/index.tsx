@@ -11,6 +11,12 @@ import {
   readDshVersion,
 } from '../dsh-version.ts';
 import { NOTICE_PRIORITY, noticeCenter } from './center.ts';
+import { installSidechatDevTools } from './dev-tools.ts';
+import {
+  clearDshWarningDismissal,
+  dshVersionNoticeId,
+  isDshWarningDismissed,
+} from './dsh-warning-dismissal.ts';
 import { NoticeHost } from './NoticeHost.tsx';
 import {
   clearUpdateReceipt,
@@ -175,6 +181,16 @@ export function startNoticeSources(
   const unsubscribe = compatStatus.subscribe(syncCompat);
   syncCompat();
 
+  // A page unload fires pagehide before the browser tears the page down. Treat
+  // that as a refresh (keep the dismissal), not as a plugin lifecycle teardown.
+  let pageUnloading = false;
+  const onPageHide = (): void => { pageUnloading = true; };
+  const onPageShow = (): void => { pageUnloading = false; };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+  }
+
   const withVersion = (key: string, version: string): string => t(key).replaceAll('{version}', version);
   const receipt = consumeUpdateReceipt();
   if (receipt !== undefined) {
@@ -238,8 +254,12 @@ export function startNoticeSources(
   }
 
   const currentVersion = readDshVersion(ctx);
-  if (currentVersion !== undefined && !isDshVersionSupported(currentVersion)) {
-    const id = `dsh-version:${currentVersion}`;
+  const versionDismissed = currentVersion !== undefined && isDshWarningDismissed({
+    dshVersion: currentVersion,
+    pluginVersion: SELF_VERSION,
+  });
+  if (currentVersion !== undefined && !versionDismissed && !isDshVersionSupported(currentVersion)) {
+    const id = dshVersionNoticeId(currentVersion);
     versionTimer = setTimeout(() => {
       versionTimer = undefined;
       if (disposed) return;
@@ -273,6 +293,11 @@ export function startNoticeSources(
 
   return () => {
     disposed = true;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
+    }
+    if (!pageUnloading) clearDshWarningDismissal();
     if (compatTimer !== undefined) clearTimeout(compatTimer);
     if (versionTimer !== undefined) clearTimeout(versionTimer);
     if (compatId !== undefined) noticeCenter.remove(compatId);
@@ -299,6 +324,7 @@ export function mountNotices(ctx: ClientContext): void {
     id: 'monozx-sidechat-enhancements.notices',
     inject: () => ({ t }),
   }, NoticeHost)), 'dsh-sidechat-enhancements: notice host');
+  ctx.effect(() => installSidechatDevTools(), 'dsh-sidechat-enhancements: development tools');
   ctx.effect(() => startNoticeSources(ctx, t), 'dsh-sidechat-enhancements: notice sources');
   ctx.effect(() => () => { noticeCenter.clear() }, 'dsh-sidechat-enhancements: notice center cleanup');
 }

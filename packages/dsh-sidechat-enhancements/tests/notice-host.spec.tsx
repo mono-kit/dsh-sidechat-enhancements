@@ -2,9 +2,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { noticeCenter } from '../src/client/notices/center.ts'
+import {
+  isDshWarningDismissed,
+  readDshWarningDismissal,
+} from '../src/client/notices/dsh-warning-dismissal.ts'
 import { NoticeHost } from '../src/client/notices/NoticeHost.tsx'
+import { SELF_VERSION } from '../src/client/notices/updater.ts'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) },
+    clear: () => { values.clear() },
+    key: (index: number) => [...values.keys()][index] ?? null,
+    get length() { return values.size },
+  }
+}
+
+let storage: Storage
 
 function text(node: ReactTestInstance | string): string {
   if (typeof node === 'string') return node
@@ -17,8 +36,15 @@ async function renderHost(): Promise<ReactTestRenderer> {
   return root as ReactTestRenderer
 }
 
-beforeEach(() => { noticeCenter.clear() })
-afterEach(() => { noticeCenter.clear() })
+beforeEach(() => {
+  storage = memoryStorage()
+  vi.stubGlobal('localStorage', storage)
+  noticeCenter.clear()
+})
+afterEach(() => {
+  noticeCenter.clear()
+  vi.unstubAllGlobals()
+})
 
 describe('NoticeHost', () => {
   it('renders the center order and dismisses only a dismissible notice', async () => {
@@ -33,6 +59,30 @@ describe('NoticeHost', () => {
     await act(async () => { dismiss?.props.onClick() })
     expect(text(root.root)).not.toContain('Warning')
     expect(text(root.root)).toContain('Feedback')
+    expect(readDshWarningDismissal(storage)).toBeUndefined()
+    await act(async () => { root.unmount() })
+  })
+
+  it('persists dismissal of the unsupported-DSH warning for these versions', async () => {
+    noticeCenter.upsert({
+      id: 'dsh-version:0.4.0-alpha.1',
+      message: 'Unsupported DSH',
+      tone: 'warning',
+      priority: 60,
+    })
+    const root = await renderHost()
+
+    const dismiss = root.root.findAll(node => node.type === 'button').find(button => text(button) === 'dismiss')
+    await act(async () => { dismiss?.props.onClick() })
+
+    expect(text(root.root)).not.toContain('Unsupported DSH')
+    expect(readDshWarningDismissal(storage)).toEqual({
+      schema: 1,
+      dshVersion: '0.4.0-alpha.1',
+      pluginVersion: SELF_VERSION,
+      dismissedAt: expect.any(Number),
+    })
+    expect(isDshWarningDismissed({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, storage)).toBe(true)
     await act(async () => { root.unmount() })
   })
 

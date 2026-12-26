@@ -3,11 +3,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wrapDshContext } from '@monozx/dsh-compat'
 import { compatStatus } from '../src/client/compat-status.ts'
 import { noticeCenter } from '../src/client/notices/center.ts'
+import {
+  dismissDshWarning,
+  isDshWarningDismissed,
+} from '../src/client/notices/dsh-warning-dismissal.ts'
 import { startNoticeSources } from '../src/client/notices/index.tsx'
 import { clearUpdateReceipt, consumeUpdateReceipt, writeUpdateReceipt } from '../src/client/notices/update-receipt.ts'
 import { SELF_VERSION } from '../src/client/notices/updater.ts'
 
 type SourceContext = Parameters<typeof startNoticeSources>[0]
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) },
+    clear: () => { values.clear() },
+    key: (index: number) => [...values.keys()][index] ?? null,
+    get length() { return values.size },
+  }
+}
+
+let storage: Storage
 
 const COPY: Record<string, string> = {
   dshUpdateAction: 'Update to {version}',
@@ -50,6 +68,8 @@ function availableManager(updateBundle?: ReturnType<typeof vi.fn>) {
 
 beforeEach(() => {
   vi.useFakeTimers()
+  storage = memoryStorage()
+  vi.stubGlobal('localStorage', storage)
   noticeCenter.clear()
   compatStatus.reset()
   clearUpdateReceipt()
@@ -61,6 +81,7 @@ afterEach(() => {
   compatStatus.reset()
   clearUpdateReceipt()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('startNoticeSources', () => {
@@ -247,5 +268,76 @@ describe('startNoticeSources', () => {
     disposers.pop()?.()
     await vi.advanceTimersByTimeAsync(2000)
     expect(noticeCenter.getSnapshot()).toEqual([])
+  })
+
+  it('keeps a matching dismissal across a simulated page refresh', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual([])
+    expect(isDshWarningDismissed({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, storage)).toBe(true)
+
+    noticeCenter.clear()
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual([])
+  })
+
+  it('warns again when the DSH release changes', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+
+    start(contextWithVersion('0.4.0-alpha.2'))
+    await vi.advanceTimersByTimeAsync(1500)
+
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: 'dsh-version:0.4.0-alpha.2',
+      message: 'dshVersionUnsupported',
+    })])
+  })
+
+  it('warns again when the plugin version changes', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: '0.3.0' }, 1234, storage)
+
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: 'dsh-version:0.4.0-alpha.1',
+      message: 'dshVersionUnsupported',
+    })])
+  })
+
+  it('clears the dismissal on plugin teardown so a later enable warns again', async () => {
+    const identity = { dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }
+    dismissDshWarning(identity, 1234, storage)
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual([])
+
+    disposers.pop()?.()
+    expect(isDshWarningDismissed(identity, storage)).toBe(false)
+
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: 'dsh-version:0.4.0-alpha.1',
+      message: 'dshVersionUnsupported',
+    })])
+  })
+
+  it('keeps the dismissal when teardown follows pagehide', async () => {
+    const page = new EventTarget()
+    vi.stubGlobal('window', page)
+    const identity = { dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }
+    dismissDshWarning(identity, 1234, storage)
+    start(contextWithVersion('0.4.0-alpha.1'))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual([])
+
+    page.dispatchEvent(new Event('pagehide'))
+    disposers.pop()?.()
+
+    expect(isDshWarningDismissed(identity, storage)).toBe(true)
   })
 })

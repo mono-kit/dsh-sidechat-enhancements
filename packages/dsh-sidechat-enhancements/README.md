@@ -127,6 +127,7 @@ When there are no closed side conversations the click is not consumed and the sh
 - When a feature is waiting for a missing service, has an unsupported contract or runs through a fallback, the bundle shows a dismissible notice once startup has settled. Status records come from the shared `@monozx/dsh-compat` store; all bundle notices (install feedback, compat, and the DSH release check) are managed by the shared `@monozx/dsh-notices` center and rendered in one overlay stack, with copy owned by this package.
 - The bundle also reads the running DSH release from the Client modules manifest. When the Host does not advertise a release, no version warning is shown. When the release falls outside `dsh.supportedRange` in [`support.json`](support.json), a dismissible warning appears after startup settles. This is advisory: it never blocks a feature mount, and the compat probes never compare DSH version numbers.
   The warning asks DSH's Plugin Manager for newer registry releases tagged `dsh-<major>.<minor>` for the running DSH line (for example `dsh-0.4`). When the newest stable, non-deprecated bundle with that tag exists, the warning offers to install it; progress, restart-required and failure states stay in the same notice. Because DSH's HMR remover unmounts the old bundle before the replacement loads, clicking update writes a short-lived, one-time receipt to `sessionStorage` with a `globalThis` fallback; the new version consumes it to confirm success, and a rolled-back old version reports the failure while the warning offers retry again. The tag is plugin-owned release metadata, so no `engines.dsh` declaration is needed. Local `link:` and Git installs are not listed as updatable by DSH and keep the warning without an install action.
+  Clicking **Dismiss** stores the acknowledgement in this browser's `localStorage` under `sidechat-enhancements:dsh-warning-dismissal`, scoped to the warned DSH release and this package's version. It stays hidden across page refreshes while both versions match, and reappears when either version changes or when a live enable, disable, uninstall or update tears down the Client bundle. The dismissal is browser-origin local; other browsers and hosts do not share it.
 - In DSH 0.3.0-rc.2 the official Side chat lists unarchived used side conversations in the source conversation's Session panel. The bundle keeps its own right-sidebar plus menu as an in-place UX enhancement; it does not rely on an add-tab slot and instead attaches to the add control through an overlay menu. See the [upstream gap ledger](upstream-ledger/sidechat-closed-history-menu.yaml).
 - The official Side chat package is not an npm dependency.
   Its installed version is read at runtime from `pluginManager.listBundles()`: `version` is what is installed, and `installTarget.version` is the catalog target used only when an install or update is required.
@@ -155,6 +156,18 @@ See [the automatic-title architecture note](docs/auto-title-architecture.md) for
 `lib/` is committed so the repository can be installed directly.
 After changing `src/`, run `pnpm run build`, then refresh the DSH page or restart the profile as needed.
 Only `build` rebuilds the Host half; `watch` covers the Client.
+
+### Manually testing the DSH warning dismissal
+
+`pnpm run watch` builds the Client with the development-only console helper `globalThis.__dshSidechatDev`. A one-off development build can use `DSH_SIDECHAT_DEV=1 pnpm --filter @monozx/dsh-sidechat-enhancements run build`; `pnpm run build` without that variable is a production build and exposes no helper.
+
+```js
+__dshSidechatDev.getWarningDismissal() // the persisted record, including both versions
+__dshSidechatDev.clearWarningDismissal() // remove it, then reload the page
+location.reload()
+```
+
+Without the helper, remove the same `sidechat-enhancements:dsh-warning-dismissal` key from `localStorage` in the browser's storage inspector and reload. Dismiss the warning, reload once to confirm it stays hidden, then edit the record's `dshVersion` (or `pluginVersion`) and reload to confirm it returns. Disabling and re-enabling the bundle in Plugins should also clear the record through bundle teardown.
 
 ### Project layout
 

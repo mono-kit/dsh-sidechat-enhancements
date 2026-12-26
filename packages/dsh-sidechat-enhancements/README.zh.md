@@ -96,6 +96,7 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 - 某个功能因缺少服务而等待、接口形状不受支持或正在使用 fallback 时，本 bundle 会在启动稳定后显示一条可关闭的提示。状态记录来自共享的 `@monozx/dsh-compat` 状态 store；安装反馈、compat 与 DSH 版本检查这些提示统一由 `@monozx/dsh-notices` 的 NoticeCenter 管理，并渲染在同一个浮层栈中；文案由本包自己维护。
 - 本包还会从 Client modules manifest 读取当前 DSH 发布版本；若 Host 没有提供版本标识则不显示版本提示。当前版本超出 [`support.json`](support.json) 中 `dsh.supportedRange` 时，启动稳定后会显示一条可关闭的版本提示。这只是建议性提示，不阻止功能挂载，compat 探测也不会比较 DSH 版本号。
   提示会通过 DSH 的 Plugin Manager 查询带有当前 DSH 版本线 npm dist-tag `dsh-<major>.<minor>`（例如 `dsh-0.4`）的更新版本。若存在最新的稳定、未废弃且声明为 bundle 的匹配版本，提示会提供安装操作；安装进度、需要重启及失败重试都复用同一条提示。由于 DSH 的 HMR 会先卸载旧 bundle 再加载新版本，点击更新前会在 `sessionStorage` 写入一条带短 TTL 的一次性回执，并以 `globalThis` 作为内存兜底；新版本启动后消费回执并显示更新成功，若旧版本被回滚则显示失败，并由版本警告重新提供重试操作。该 tag 是本包自己的发布元数据，因此不需要声明 `engines.dsh`。`link:` 本地安装和 Git 安装不会被 DSH 列为可自动更新，仍只显示没有安装操作的警告。
+  点击**关闭**会把这次确认写入当前浏览器的 `localStorage`，键为 `sidechat-enhancements:dsh-warning-dismissal`，记录被警告的 DSH 版本与本包版本。两者都匹配时，刷新页面后警告保持隐藏；任一版本变化，或在页面内执行 enable、disable、卸载、更新导致 Client bundle 被销毁时，提示会重新出现。该状态按浏览器 origin 隔离，其他浏览器或 DSH host 不共享。
 - 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
 - 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 是仅在需要安装或更新时使用的 Catalog 目标版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板将它作为下限校验，而不是要求精确匹配。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
@@ -118,6 +119,18 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 | `pnpm run check:upstream` | 校验[上游缺口台账](../../upstream-ledger/README.md)；目标包版本变化后条目未复核时会失败。 |
 
 `lib/` 随仓库提交，以便直接安装。修改 `src/` 后请运行 `pnpm run build`，再按需刷新 DSH 页面或重启 profile。Host 端只有 `build` 会重新构建，`watch` 仅负责 Client 端。
+
+### 手动测试 DSH 版本提示的关闭状态
+
+`pnpm run watch` 构建的 Client 带有仅开发环境可用的控制台入口 `globalThis.__dshSidechatDev`。一次性开发构建可运行 `DSH_SIDECHAT_DEV=1 pnpm --filter @monozx/dsh-sidechat-enhancements run build`；不设置该变量的 `pnpm run build` 是生产构建，不会暴露这个入口。
+
+```js
+__dshSidechatDev.getWarningDismissal() // 当前记录（含两个版本）
+__dshSidechatDev.clearWarningDismissal() // 清空记录，然后刷新页面
+location.reload()
+```
+
+不使用调试入口时，也可以在浏览器的存储面板中删除 `sidechat-enhancements:dsh-warning-dismissal` 这个 key 并刷新。手动验证时，先关闭警告并刷新一次，确认提示不再出现；再把记录里的 `dshVersion`（或 `pluginVersion`）改成另一个值后刷新，确认提示重新出现。在 Plugins 中停用再启用本 bundle，也应当通过卸载清理使记录失效并重新提示。
 
 ### 目录
 

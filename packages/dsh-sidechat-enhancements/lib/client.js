@@ -3469,6 +3469,126 @@ window.__ModuleLoader__.load({
 			return !officialVersionAtLeast(candidate, major > 0 ? `${major + 1}.0.0-0` : minor > 0 ? `0.${minor + 1}.0-0` : `0.0.${patch + 1}-0`);
 		}
 		//#endregion
+		//#region src/client/notices/dsh-warning-dismissal.ts
+		/**
+		* Browser-local dismissal for the unsupported-DSH warning. The record is tied
+		* to the running DSH release and this package's installed version, so either
+		* changing re-arms the warning. Plugin unmount clears it for a live
+		* enable/disable/uninstall/update; a page refresh does not unmount the bundle.
+		*/
+		/** localStorage key owned by this bundle for the DSH release warning. */
+		const DSH_WARNING_DISMISSAL_STORAGE_KEY = "sidechat-enhancements:dsh-warning-dismissal";
+		/** Prefix of the sticky notice id for an unsupported DSH release. */
+		const DSH_VERSION_NOTICE_PREFIX = "dsh-version:";
+		const DISMISSAL_SCHEMA = 1;
+		function defaultStorage() {
+			try {
+				return typeof localStorage === "undefined" ? void 0 : localStorage;
+			} catch {
+				return;
+			}
+		}
+		function isDismissal(value) {
+			if (value === null || typeof value !== "object") return false;
+			const candidate = value;
+			return candidate.schema === DISMISSAL_SCHEMA && typeof candidate.dshVersion === "string" && candidate.dshVersion.length > 0 && typeof candidate.pluginVersion === "string" && candidate.pluginVersion.length > 0 && typeof candidate.dismissedAt === "number" && Number.isFinite(candidate.dismissedAt);
+		}
+		/** Build the sticky notice id for an unsupported DSH release. */
+		function dshVersionNoticeId(dshVersion) {
+			return `${DSH_VERSION_NOTICE_PREFIX}${dshVersion}`;
+		}
+		/** Extract the warned DSH release from a version-warning notice id. */
+		function dshVersionFromNoticeId(id) {
+			if (!id.startsWith("dsh-version:")) return void 0;
+			const version = id.slice(12);
+			return version.length > 0 ? version : void 0;
+		}
+		/**
+		* Read the current dismissal record. Malformed JSON, unknown schemas and
+		* inaccessible storage all behave like no record.
+		* @param storage - browser storage, injectable for tests.
+		* @returns the valid record, or undefined.
+		*/
+		function readDshWarningDismissal(storage = defaultStorage()) {
+			try {
+				const raw = storage?.getItem(DSH_WARNING_DISMISSAL_STORAGE_KEY);
+				if (raw === null || raw === void 0) return void 0;
+				const parsed = JSON.parse(raw);
+				return isDismissal(parsed) ? parsed : void 0;
+			} catch {
+				return;
+			}
+		}
+		/**
+		* Whether the warning was dismissed for this exact DSH and plugin version.
+		* @param identity - the running versions.
+		* @param storage - browser storage, injectable for tests.
+		* @returns true only when the persisted record matches both versions.
+		*/
+		function isDshWarningDismissed(identity, storage = defaultStorage()) {
+			const record = readDshWarningDismissal(storage);
+			return record !== void 0 && record.dshVersion === identity.dshVersion && record.pluginVersion === identity.pluginVersion;
+		}
+		/**
+		* Persist the user's dismissal. A storage failure never breaks the notice or
+		* the rest of the bundle; it only loses persistence for the next page load.
+		* @param identity - versions the acknowledgement applies to.
+		* @param dismissedAt - clock, injectable for tests.
+		* @param storage - browser storage, injectable for tests.
+		*/
+		function dismissDshWarning(identity, dismissedAt = Date.now(), storage = defaultStorage()) {
+			const record = {
+				schema: DISMISSAL_SCHEMA,
+				dshVersion: identity.dshVersion,
+				pluginVersion: identity.pluginVersion,
+				dismissedAt
+			};
+			try {
+				storage?.setItem(DSH_WARNING_DISMISSAL_STORAGE_KEY, JSON.stringify(record));
+			} catch {}
+		}
+		/**
+		* Remove the dismissal record. Called when the bundle is torn down so a later
+		* enable, reinstall or update warns again; a normal page refresh keeps it.
+		* @param storage - browser storage, injectable for tests.
+		*/
+		function clearDshWarningDismissal(storage = defaultStorage()) {
+			try {
+				storage?.removeItem(DSH_WARNING_DISMISSAL_STORAGE_KEY);
+			} catch {}
+		}
+		//#endregion
+		//#region src/client/notices/dev-tools.ts
+		/** Development-only console helpers for inspecting and resetting the warning dismissal. */
+		/** globalThis property installed by development builds of this bundle. */
+		const SIDECHAT_DEV_TOOLS_GLOBAL = "__dshSidechatDev";
+		/** Whether this build includes the manual testing helpers. */
+		function isSidechatDevToolsEnabled() {
+			return false;
+		}
+		/**
+		* Install the console helpers for the lifetime of the bundle. A production
+		* build is a no-op; an in-page replacement restores any previous owner.
+		* @returns disposer that removes exactly the helpers this call installed.
+		*/
+		function installSidechatDevTools() {
+			if (!isSidechatDevToolsEnabled()) return () => {};
+			const carrier = globalThis;
+			const previous = carrier[SIDECHAT_DEV_TOOLS_GLOBAL];
+			const tools = {
+				getWarningDismissal: () => readDshWarningDismissal(),
+				clearWarningDismissal: () => {
+					clearDshWarningDismissal();
+				}
+			};
+			carrier[SIDECHAT_DEV_TOOLS_GLOBAL] = tools;
+			return () => {
+				if (carrier["__dshSidechatDev"] !== tools) return;
+				if (previous === void 0) delete carrier[SIDECHAT_DEV_TOOLS_GLOBAL];
+				else carrier[SIDECHAT_DEV_TOOLS_GLOBAL] = previous;
+			};
+		}
+		//#endregion
 		//#region \0dsh-css-module:src/client/notices/notices.module.css.mjs
 		var notices_module_css_default = {
 			"notice": "l82VVq_notice",
@@ -3484,141 +3604,6 @@ window.__ModuleLoader__.load({
 			"noticeWarning": "l82VVq_noticeWarning",
 			"notices-in": "l82VVq_notices-in"
 		};
-		//#endregion
-		//#region src/client/notices/NoticeHost.tsx
-		/** The single shell overlay that renders every notice in the bundle. */
-		function ToneIcon({ tone }) {
-			if (tone === "neutral") return null;
-			if (tone === "success") return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: `${notices_module_css_default.noticeIcon} ${notices_module_css_default.noticeIconSuccess}`,
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
-			});
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: `${notices_module_css_default.noticeIcon} ${tone === "warning" ? notices_module_css_default.noticeIconWarning : notices_module_css_default.noticeIconError}`,
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
-			});
-		}
-		/**
-		* Render the current notice stack. The stack is ordered by the center and the
-		* same component hosts transient feedback and sticky compatibility warnings.
-		*/
-		function NoticeHost({ t }) {
-			const notices = (0, react.useSyncExternalStore)(noticeCenter.subscribe, noticeCenter.getSnapshot);
-			if (notices.length === 0) return null;
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-				className: notices_module_css_default.noticeStack,
-				children: notices.map((notice) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-					className: `${notices_module_css_default.notice} ${notice.tone === "success" ? notices_module_css_default.noticeSuccess : notice.tone === "warning" ? notices_module_css_default.noticeWarning : notice.tone === "error" ? notices_module_css_default.noticeError : ""}`,
-					role: notice.tone === "error" ? "alert" : "status",
-					"aria-live": "polite",
-					title: notice.title,
-					children: [
-						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-							className: notices_module_css_default.noticeText,
-							children: notice.message
-						}),
-						notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: notices_module_css_default.noticeAction,
-							onClick: () => {
-								notice.action?.onClick();
-							},
-							children: notice.action.label
-						}),
-						notice.dismissible ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: notices_module_css_default.noticeAction,
-							onClick: () => {
-								noticeCenter.dismiss(notice.id);
-							},
-							children: t("dismiss")
-						}) : null
-					]
-				}, notice.id))
-			});
-		}
-		//#endregion
-		//#region src/client/notices/update-receipt.ts
-		/**
-		* One-time receipt for an in-flight self-update. DSH replaces this plugin via
-		* HMR before updateBundle settles, which unmounts the old notice host. The new
-		* version reads this receipt on startup to confirm the update it completed;
-		* the restored old version reads it to report a rolled-back update.
-		*/
-		/** Receipt storage key owned by this bundle in the tab's sessionStorage. */
-		const UPDATE_RECEIPT_STORAGE_KEY = "sidechat-enhancements:self-update-receipt";
-		function carrier() {
-			return globalThis;
-		}
-		function sessionStore() {
-			try {
-				return typeof sessionStorage === "undefined" ? void 0 : sessionStorage;
-			} catch {
-				return;
-			}
-		}
-		function isReceipt(value) {
-			if (value === null || typeof value !== "object") return false;
-			const candidate = value;
-			return typeof candidate.from === "string" && candidate.from.length > 0 && typeof candidate.to === "string" && candidate.to.length > 0 && typeof candidate.startedAt === "number" && Number.isFinite(candidate.startedAt);
-		}
-		function fresh(receipt, now) {
-			const age = now - receipt.startedAt;
-			return age >= 0 && age <= 3e5;
-		}
-		/**
-		* Persist the pending update before Plugin Manager removes the running bundle.
-		* The globalThis copy survives same-document HMR when Web Storage is unavailable.
-		* @param from - currently running package version.
-		* @param to - target package version.
-		* @param now - start time, injectable for tests.
-		* @returns the stored receipt.
-		*/
-		function writeUpdateReceipt(from, to, now = Date.now()) {
-			const receipt = {
-				from,
-				to,
-				startedAt: now
-			};
-			carrier().__monozxSidechatUpdateReceipt = receipt;
-			try {
-				sessionStore()?.setItem(UPDATE_RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
-			} catch {}
-			return receipt;
-		}
-		/**
-		* Read and consume the pending update receipt exactly once.
-		* @param now - clock used for the TTL check, injectable for tests.
-		* @returns the fresh receipt, or undefined when absent, malformed or stale.
-		*/
-		function consumeUpdateReceipt(now = Date.now()) {
-			const holder = carrier();
-			const memory = holder.__monozxSidechatUpdateReceipt;
-			delete holder.__monozxSidechatUpdateReceipt;
-			let stored;
-			try {
-				const storage = sessionStore();
-				const raw = storage?.getItem(UPDATE_RECEIPT_STORAGE_KEY);
-				if (raw !== null && raw !== void 0) {
-					storage?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
-					try {
-						stored = JSON.parse(raw);
-					} catch {}
-				}
-			} catch {}
-			const candidates = [memory, stored];
-			for (const candidate of candidates) if (isReceipt(candidate) && fresh(candidate, now)) return candidate;
-		}
-		/** Drop a pending receipt after the old version handled a synchronous failure. */
-		function clearUpdateReceipt() {
-			delete carrier().__monozxSidechatUpdateReceipt;
-			try {
-				sessionStore()?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
-			} catch {}
-		}
 		//#endregion
 		//#region package.json
 		var version = "0.3.1";
@@ -3736,6 +3721,149 @@ window.__ModuleLoader__.load({
 			} catch (error) {
 				return failed(errorText(error));
 			}
+		}
+		//#endregion
+		//#region src/client/notices/NoticeHost.tsx
+		/** The single shell overlay that renders every notice in the bundle. */
+		function ToneIcon({ tone }) {
+			if (tone === "neutral") return null;
+			if (tone === "success") return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${notices_module_css_default.noticeIconSuccess}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${tone === "warning" ? notices_module_css_default.noticeIconWarning : notices_module_css_default.noticeIconError}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
+			});
+		}
+		/**
+		* Render the current notice stack. The stack is ordered by the center and the
+		* same component hosts transient feedback and sticky compatibility warnings.
+		*/
+		function NoticeHost({ t }) {
+			const notices = (0, react.useSyncExternalStore)(noticeCenter.subscribe, noticeCenter.getSnapshot);
+			if (notices.length === 0) return null;
+			const dismiss = (id) => {
+				noticeCenter.dismiss(id);
+				const dshVersion = dshVersionFromNoticeId(id);
+				if (dshVersion !== void 0) dismissDshWarning({
+					dshVersion,
+					pluginVersion: SELF_VERSION
+				});
+			};
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+				className: notices_module_css_default.noticeStack,
+				children: notices.map((notice) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: `${notices_module_css_default.notice} ${notice.tone === "success" ? notices_module_css_default.noticeSuccess : notice.tone === "warning" ? notices_module_css_default.noticeWarning : notice.tone === "error" ? notices_module_css_default.noticeError : ""}`,
+					role: notice.tone === "error" ? "alert" : "status",
+					"aria-live": "polite",
+					title: notice.title,
+					children: [
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							className: notices_module_css_default.noticeText,
+							children: notice.message
+						}),
+						notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: notices_module_css_default.noticeAction,
+							onClick: () => {
+								notice.action?.onClick();
+							},
+							children: notice.action.label
+						}),
+						notice.dismissible ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: notices_module_css_default.noticeAction,
+							onClick: () => {
+								dismiss(notice.id);
+							},
+							children: t("dismiss")
+						}) : null
+					]
+				}, notice.id))
+			});
+		}
+		//#endregion
+		//#region src/client/notices/update-receipt.ts
+		/**
+		* One-time receipt for an in-flight self-update. DSH replaces this plugin via
+		* HMR before updateBundle settles, which unmounts the old notice host. The new
+		* version reads this receipt on startup to confirm the update it completed;
+		* the restored old version reads it to report a rolled-back update.
+		*/
+		/** Receipt storage key owned by this bundle in the tab's sessionStorage. */
+		const UPDATE_RECEIPT_STORAGE_KEY = "sidechat-enhancements:self-update-receipt";
+		function carrier() {
+			return globalThis;
+		}
+		function sessionStore() {
+			try {
+				return typeof sessionStorage === "undefined" ? void 0 : sessionStorage;
+			} catch {
+				return;
+			}
+		}
+		function isReceipt(value) {
+			if (value === null || typeof value !== "object") return false;
+			const candidate = value;
+			return typeof candidate.from === "string" && candidate.from.length > 0 && typeof candidate.to === "string" && candidate.to.length > 0 && typeof candidate.startedAt === "number" && Number.isFinite(candidate.startedAt);
+		}
+		function fresh(receipt, now) {
+			const age = now - receipt.startedAt;
+			return age >= 0 && age <= 3e5;
+		}
+		/**
+		* Persist the pending update before Plugin Manager removes the running bundle.
+		* The globalThis copy survives same-document HMR when Web Storage is unavailable.
+		* @param from - currently running package version.
+		* @param to - target package version.
+		* @param now - start time, injectable for tests.
+		* @returns the stored receipt.
+		*/
+		function writeUpdateReceipt(from, to, now = Date.now()) {
+			const receipt = {
+				from,
+				to,
+				startedAt: now
+			};
+			carrier().__monozxSidechatUpdateReceipt = receipt;
+			try {
+				sessionStore()?.setItem(UPDATE_RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
+			} catch {}
+			return receipt;
+		}
+		/**
+		* Read and consume the pending update receipt exactly once.
+		* @param now - clock used for the TTL check, injectable for tests.
+		* @returns the fresh receipt, or undefined when absent, malformed or stale.
+		*/
+		function consumeUpdateReceipt(now = Date.now()) {
+			const holder = carrier();
+			const memory = holder.__monozxSidechatUpdateReceipt;
+			delete holder.__monozxSidechatUpdateReceipt;
+			let stored;
+			try {
+				const storage = sessionStore();
+				const raw = storage?.getItem(UPDATE_RECEIPT_STORAGE_KEY);
+				if (raw !== null && raw !== void 0) {
+					storage?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
+					try {
+						stored = JSON.parse(raw);
+					} catch {}
+				}
+			} catch {}
+			const candidates = [memory, stored];
+			for (const candidate of candidates) if (isReceipt(candidate) && fresh(candidate, now)) return candidate;
+		}
+		/** Drop a pending receipt after the old version handled a synchronous failure. */
+		function clearUpdateReceipt() {
+			delete carrier().__monozxSidechatUpdateReceipt;
+			try {
+				sessionStore()?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
+			} catch {}
 		}
 		//#endregion
 		//#region src/client/notices/index.tsx
@@ -3879,6 +4007,17 @@ window.__ModuleLoader__.load({
 			};
 			const unsubscribe = compatStatus.subscribe(syncCompat);
 			syncCompat();
+			let pageUnloading = false;
+			const onPageHide = () => {
+				pageUnloading = true;
+			};
+			const onPageShow = () => {
+				pageUnloading = false;
+			};
+			if (typeof window !== "undefined") {
+				window.addEventListener("pagehide", onPageHide);
+				window.addEventListener("pageshow", onPageShow);
+			}
 			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
 			const receipt = consumeUpdateReceipt();
 			if (receipt !== void 0) if (SELF_VERSION === receipt.to) noticeCenter.upsert({
@@ -3936,8 +4075,12 @@ window.__ModuleLoader__.load({
 				});
 			}
 			const currentVersion = readDshVersion(ctx);
-			if (currentVersion !== void 0 && !isDshVersionSupported(currentVersion)) {
-				const id = `dsh-version:${currentVersion}`;
+			const versionDismissed = currentVersion !== void 0 && isDshWarningDismissed({
+				dshVersion: currentVersion,
+				pluginVersion: SELF_VERSION
+			});
+			if (currentVersion !== void 0 && !versionDismissed && !isDshVersionSupported(currentVersion)) {
+				const id = dshVersionNoticeId(currentVersion);
 				versionTimer = setTimeout(() => {
 					versionTimer = void 0;
 					if (disposed) return;
@@ -3970,6 +4113,11 @@ window.__ModuleLoader__.load({
 			}
 			return () => {
 				disposed = true;
+				if (typeof window !== "undefined") {
+					window.removeEventListener("pagehide", onPageHide);
+					window.removeEventListener("pageshow", onPageShow);
+				}
+				if (!pageUnloading) clearDshWarningDismissal();
 				if (compatTimer !== void 0) clearTimeout(compatTimer);
 				if (versionTimer !== void 0) clearTimeout(versionTimer);
 				if (compatId !== void 0) noticeCenter.remove(compatId);
@@ -3990,6 +4138,7 @@ window.__ModuleLoader__.load({
 				id: "monozx-sidechat-enhancements.notices",
 				inject: () => ({ t })
 			}, NoticeHost)), "dsh-sidechat-enhancements: notice host");
+			ctx.effect(() => installSidechatDevTools(), "dsh-sidechat-enhancements: development tools");
 			ctx.effect(() => startNoticeSources(ctx, t), "dsh-sidechat-enhancements: notice sources");
 			ctx.effect(() => () => {
 				noticeCenter.clear();

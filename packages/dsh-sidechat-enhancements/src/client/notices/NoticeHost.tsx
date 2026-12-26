@@ -6,7 +6,12 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { NoticeTone } from '@monozx/dsh-notices';
 import { noticeCenter } from './center.ts';
+import {
+  dismissDshWarning,
+  dshVersionFromNoticeId,
+} from './dsh-warning-dismissal.ts';
 import css from './notices.module.css';
+import { SELF_VERSION } from './updater.ts';
 
 function ToneIcon({ tone }: { readonly tone: NoticeTone }): ReactElement | null {
   if (tone === 'neutral') return null;
@@ -38,6 +43,15 @@ interface NoticeHostProps {
 export function NoticeHost({ t }: NoticeHostProps): ReactElement | null {
   const notices = useSyncExternalStore(noticeCenter.subscribe, noticeCenter.getSnapshot);
   if (notices.length === 0) return null;
+
+  const dismiss = (id: string): void => {
+    noticeCenter.dismiss(id);
+    const dshVersion = dshVersionFromNoticeId(id);
+    if (dshVersion !== undefined) {
+      dismissDshWarning({ dshVersion, pluginVersion: SELF_VERSION });
+    }
+  };
+
   return (
     <div className={css.noticeStack}>
       {notices.map(notice => (
@@ -71,7 +85,7 @@ export function NoticeHost({ t }: NoticeHostProps): ReactElement | null {
             <button
               type='button'
               className={css.noticeAction}
-              onClick={() => { noticeCenter.dismiss(notice.id); }}
+              onClick={() => { dismiss(notice.id); }}
             >
               {t('dismiss')}
             </button>
