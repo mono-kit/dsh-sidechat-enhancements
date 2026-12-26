@@ -1,8 +1,12 @@
 /** Discover and install a newer sidechat build published for the running DSH line. */
+import packageManifest from '../../../package.json';
 import type { ClientContext } from '../context.ts';
 
 /** Package whose compatible release is offered by the DSH version warning. */
 export const SELF_PACKAGE = '@monozx/dsh-sidechat-enhancements';
+
+/** Version of the currently running sidechat bundle. */
+export const SELF_VERSION = packageManifest.version;
 
 /** One published candidate as reported by DSH's registry lookup. */
 export interface SelfUpdateVersion {

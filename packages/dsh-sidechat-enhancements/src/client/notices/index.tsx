@@ -13,7 +13,13 @@ import {
 import { NOTICE_PRIORITY, noticeCenter } from './center.ts';
 import { NoticeHost } from './NoticeHost.tsx';
 import {
+  clearUpdateReceipt,
+  consumeUpdateReceipt,
+  writeUpdateReceipt,
+} from './update-receipt.ts';
+import {
   SELF_PACKAGE,
+  SELF_VERSION,
   checkSelfUpdate,
   installSelfUpdate,
   type SelfUpdateCandidate,
@@ -170,10 +176,31 @@ export function startNoticeSources(
   syncCompat();
 
   const withVersion = (key: string, version: string): string => t(key).replaceAll('{version}', version);
+  const receipt = consumeUpdateReceipt();
+  if (receipt !== undefined) {
+    if (SELF_VERSION === receipt.to) {
+      noticeCenter.upsert({
+        id: `self-update:${receipt.to}`,
+        message: withVersion('dshUpdateComplete', receipt.to),
+        tone: 'success',
+        priority: NOTICE_PRIORITY.version,
+        title: `Updated ${SELF_PACKAGE} from ${receipt.from} to ${receipt.to}`,
+      });
+    } else {
+      noticeCenter.upsert({
+        id: `self-update-failed:${receipt.to}`,
+        message: withVersion('dshUpdateFailed', receipt.to),
+        tone: 'error',
+        priority: NOTICE_PRIORITY.version,
+        title: `Update to ${SELF_PACKAGE}@${receipt.to} did not complete; running ${SELF_VERSION}`,
+      });
+    }
+  }
 
   async function runSelfUpdate(id: string, candidate: SelfUpdateCandidate): Promise<void> {
     if (disposed || updating) return;
     updating = true;
+    writeUpdateReceipt(SELF_VERSION, candidate.version);
     noticeCenter.upsert({
       id,
       message: withVersion('dshUpdateBusy', candidate.version),
@@ -196,6 +223,7 @@ export function startNoticeSources(
       });
       return;
     }
+    clearUpdateReceipt();
     noticeCenter.upsert({
       id,
       message: withVersion('dshUpdateFailed', candidate.version),

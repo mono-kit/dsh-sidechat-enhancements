@@ -3541,9 +3541,94 @@ window.__ModuleLoader__.load({
 			});
 		}
 		//#endregion
+		//#region src/client/notices/update-receipt.ts
+		/**
+		* One-time receipt for an in-flight self-update. DSH replaces this plugin via
+		* HMR before updateBundle settles, which unmounts the old notice host. The new
+		* version reads this receipt on startup to confirm the update it completed;
+		* the restored old version reads it to report a rolled-back update.
+		*/
+		/** Receipt storage key owned by this bundle in the tab's sessionStorage. */
+		const UPDATE_RECEIPT_STORAGE_KEY = "sidechat-enhancements:self-update-receipt";
+		function carrier() {
+			return globalThis;
+		}
+		function sessionStore() {
+			try {
+				return typeof sessionStorage === "undefined" ? void 0 : sessionStorage;
+			} catch {
+				return;
+			}
+		}
+		function isReceipt(value) {
+			if (value === null || typeof value !== "object") return false;
+			const candidate = value;
+			return typeof candidate.from === "string" && candidate.from.length > 0 && typeof candidate.to === "string" && candidate.to.length > 0 && typeof candidate.startedAt === "number" && Number.isFinite(candidate.startedAt);
+		}
+		function fresh(receipt, now) {
+			const age = now - receipt.startedAt;
+			return age >= 0 && age <= 3e5;
+		}
+		/**
+		* Persist the pending update before Plugin Manager removes the running bundle.
+		* The globalThis copy survives same-document HMR when Web Storage is unavailable.
+		* @param from - currently running package version.
+		* @param to - target package version.
+		* @param now - start time, injectable for tests.
+		* @returns the stored receipt.
+		*/
+		function writeUpdateReceipt(from, to, now = Date.now()) {
+			const receipt = {
+				from,
+				to,
+				startedAt: now
+			};
+			carrier().__monozxSidechatUpdateReceipt = receipt;
+			try {
+				sessionStore()?.setItem(UPDATE_RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
+			} catch {}
+			return receipt;
+		}
+		/**
+		* Read and consume the pending update receipt exactly once.
+		* @param now - clock used for the TTL check, injectable for tests.
+		* @returns the fresh receipt, or undefined when absent, malformed or stale.
+		*/
+		function consumeUpdateReceipt(now = Date.now()) {
+			const holder = carrier();
+			const memory = holder.__monozxSidechatUpdateReceipt;
+			delete holder.__monozxSidechatUpdateReceipt;
+			let stored;
+			try {
+				const storage = sessionStore();
+				const raw = storage?.getItem(UPDATE_RECEIPT_STORAGE_KEY);
+				if (raw !== null && raw !== void 0) {
+					storage?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
+					try {
+						stored = JSON.parse(raw);
+					} catch {}
+				}
+			} catch {}
+			const candidates = [memory, stored];
+			for (const candidate of candidates) if (isReceipt(candidate) && fresh(candidate, now)) return candidate;
+		}
+		/** Drop a pending receipt after the old version handled a synchronous failure. */
+		function clearUpdateReceipt() {
+			delete carrier().__monozxSidechatUpdateReceipt;
+			try {
+				sessionStore()?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
+			} catch {}
+		}
+		//#endregion
+		//#region package.json
+		var version = "0.3.1";
+		//#endregion
 		//#region src/client/notices/updater.ts
+		/** Discover and install a newer sidechat build published for the running DSH line. */
 		/** Package whose compatible release is offered by the DSH version warning. */
 		const SELF_PACKAGE = "@monozx/dsh-sidechat-enhancements";
+		/** Version of the currently running sidechat bundle. */
+		const SELF_VERSION = version;
 		function managerOf(ctx) {
 			try {
 				return ctx.get.bind(ctx)("remote.pluginManager");
@@ -3795,9 +3880,25 @@ window.__ModuleLoader__.load({
 			const unsubscribe = compatStatus.subscribe(syncCompat);
 			syncCompat();
 			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
+			const receipt = consumeUpdateReceipt();
+			if (receipt !== void 0) if (SELF_VERSION === receipt.to) noticeCenter.upsert({
+				id: `self-update:${receipt.to}`,
+				message: withVersion("dshUpdateComplete", receipt.to),
+				tone: "success",
+				priority: NOTICE_PRIORITY.version,
+				title: `Updated ${SELF_PACKAGE} from ${receipt.from} to ${receipt.to}`
+			});
+			else noticeCenter.upsert({
+				id: `self-update-failed:${receipt.to}`,
+				message: withVersion("dshUpdateFailed", receipt.to),
+				tone: "error",
+				priority: NOTICE_PRIORITY.version,
+				title: `Update to ${SELF_PACKAGE}@${receipt.to} did not complete; running ${SELF_VERSION}`
+			});
 			async function runSelfUpdate(id, candidate) {
 				if (disposed || updating) return;
 				updating = true;
+				writeUpdateReceipt(SELF_VERSION, candidate.version);
 				noticeCenter.upsert({
 					id,
 					message: withVersion("dshUpdateBusy", candidate.version),
@@ -3819,6 +3920,7 @@ window.__ModuleLoader__.load({
 					});
 					return;
 				}
+				clearUpdateReceipt();
 				noticeCenter.upsert({
 					id,
 					message: withVersion("dshUpdateFailed", candidate.version),

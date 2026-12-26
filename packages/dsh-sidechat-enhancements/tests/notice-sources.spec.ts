@@ -4,6 +4,8 @@ import { wrapDshContext } from '@monozx/dsh-compat'
 import { compatStatus } from '../src/client/compat-status.ts'
 import { noticeCenter } from '../src/client/notices/center.ts'
 import { startNoticeSources } from '../src/client/notices/index.tsx'
+import { clearUpdateReceipt, consumeUpdateReceipt, writeUpdateReceipt } from '../src/client/notices/update-receipt.ts'
+import { SELF_VERSION } from '../src/client/notices/updater.ts'
 
 type SourceContext = Parameters<typeof startNoticeSources>[0]
 
@@ -50,12 +52,14 @@ beforeEach(() => {
   vi.useFakeTimers()
   noticeCenter.clear()
   compatStatus.reset()
+  clearUpdateReceipt()
 })
 
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose()
   noticeCenter.clear()
   compatStatus.reset()
+  clearUpdateReceipt()
   vi.useRealTimers()
 })
 
@@ -128,6 +132,36 @@ describe('startNoticeSources', () => {
     })
   })
 
+  it('confirms a completed update when the replacement bundle starts', async () => {
+    writeUpdateReceipt('0.3.0', SELF_VERSION)
+    start(contextWithVersion('0.4.0-alpha.1'))
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({
+      id: `self-update:${SELF_VERSION}`,
+      tone: 'success',
+      message: `Updated to ${SELF_VERSION}`,
+    })
+    expect(consumeUpdateReceipt()).toBeUndefined()
+    expect(noticeCenter.getSnapshot().filter(notice => notice.id.startsWith('self-update:'))).toHaveLength(1)
+  })
+
+  it('reports a rolled-back update and still offers the compatible release on the warning', async () => {
+    writeUpdateReceipt(SELF_VERSION, '0.4.1')
+    start(contextWithVersion('0.4.0-alpha.1', availableManager()))
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({
+      id: 'self-update-failed:0.4.1',
+      tone: 'error',
+      message: 'Could not update to 0.4.1',
+    })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'self-update-failed:0.4.1', tone: 'error' }),
+      expect.objectContaining({
+        id: 'dsh-version:0.4.0-alpha.1',
+        action: expect.objectContaining({ label: 'Update to 0.4.1' }),
+      }),
+    ]))
+  })
+
   it('keeps the warning non-actionable when DSH cannot update the local install', async () => {
     const manager = {
       listVersions: vi.fn(async () => ({
@@ -157,6 +191,7 @@ describe('startNoticeSources', () => {
       message: 'Updating to 0.4.1…', tone: 'warning', dismissible: false,
     })
     expect(noticeCenter.getSnapshot()[0]?.action).toBeUndefined()
+    expect(consumeUpdateReceipt()).toEqual({ from: SELF_VERSION, to: '0.4.1', startedAt: expect.any(Number) })
 
     resolveUpdate?.({
       ok: true,
@@ -188,6 +223,7 @@ describe('startNoticeSources', () => {
     noticeCenter.getSnapshot()[0]?.action?.onClick()
     await vi.advanceTimersByTimeAsync(0)
     const failed = noticeCenter.getSnapshot()[0]
+    expect(consumeUpdateReceipt()).toBeUndefined()
     expect(failed).toMatchObject({
       message: 'Could not update to 0.4.1', tone: 'error', title: 'registry rejected 0.4.1',
       action: { label: 'Update to 0.4.1' },
