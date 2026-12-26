@@ -77,6 +77,17 @@
     "dshUpdateBusy": "Actualizando las mejoras de conversaciones laterales a {version}…",
     "dshUpdateComplete": "Actualizado a {version}. Reinicia DSH si no se recarga.",
     "dshUpdateFailed": "No se pudieron actualizar las mejoras de conversaciones laterales a {version}. Reintenta o actualiza desde Plugins.",
-    "dismiss": "Cerrar"
+    "dismiss": "Cerrar",
+    "dshVersionDetail": "DSH en ejecución: {current} · Compatible: {supported} · Base validada: {baseline}",
+    "dshUpdateAvailable": "Actualización disponible: {version}",
+    "featureAutoTitle": "Títulos automáticos",
+    "featureInstallGuide": "Guía de instalación de plugins",
+    "featureShortcut": "Migración de atajos",
+    "featureClosedHistory": "Historial de chats laterales cerrados",
+    "featureActivity": "Indicadores de actividad de sesiones",
+    "featureNotices": "Avisos",
+    "phasePending": "Esperando dependencias",
+    "phaseDisabled": "Desactivado",
+    "phaseFallback": "Ejecución en modo alternativo"
   }
 }

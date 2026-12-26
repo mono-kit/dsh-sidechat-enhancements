@@ -28,4 +28,13 @@ describe('bundle notice copy', () => {
       }
     }
   })
+
+  it('keeps the visible version detail and update placeholders in every locale', () => {
+    for (const [locale, dictionary] of Object.entries(NOTICE_COPY)) {
+      for (const placeholder of ['{current}', '{supported}', '{baseline}']) {
+        expect(dictionary.dshVersionDetail, `${locale}.dshVersionDetail`).toContain(placeholder)
+      }
+      expect(dictionary.dshUpdateAvailable, `${locale}.dshUpdateAvailable`).toContain('{version}')
+    }
+  })
 })

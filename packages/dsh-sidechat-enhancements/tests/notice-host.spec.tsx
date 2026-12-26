@@ -101,4 +101,22 @@ describe('NoticeHost', () => {
     expect(text(root.root)).toContain('Feedback')
     await act(async () => { root.unmount() })
   })
+
+  it('renders notice detail as visible text instead of only a tooltip', async () => {
+    noticeCenter.upsert({
+      id: 'compat:activity',
+      message: 'Some side-chat enhancements are unavailable in this DSH version.',
+      title: 'Session activity — Disabled (missing: mark)\nPlugin install guide — Disabled (missing: slots)',
+      tone: 'warning',
+      priority: 50,
+    })
+    const root = await renderHost()
+    const body = text(root.root)
+    expect(body).toContain('Some side-chat enhancements are unavailable in this DSH version.')
+    expect(body).toContain('Session activity — Disabled (missing: mark)')
+    expect(body).toContain('Plugin install guide — Disabled (missing: slots)')
+    const detail = root.root.findAll(node => node.props.className?.includes?.('noticeDetail'))
+    expect(detail).toHaveLength(1)
+    await act(async () => { root.unmount() })
+  })
 })

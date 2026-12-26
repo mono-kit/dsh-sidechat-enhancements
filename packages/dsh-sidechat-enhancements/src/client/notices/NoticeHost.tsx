@@ -71,7 +71,12 @@ export function NoticeHost({ t }: NoticeHostProps): ReactElement | null {
           title={notice.title}
         >
           <ToneIcon tone={notice.tone} />
-          <span className={css.noticeText}>{notice.message}</span>
+          <span className={css.noticeBody}>
+            <span className={css.noticeText}>{notice.message}</span>
+            {notice.title === undefined || notice.title.trim() === ''
+              ? null
+              : <span className={css.noticeDetail}>{notice.title}</span>}
+          </span>
           {notice.action === undefined ? null : (
             <button
               type='button'

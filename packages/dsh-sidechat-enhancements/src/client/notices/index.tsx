@@ -3,7 +3,7 @@
  * compat status store and the DSH release check into the shared notice center.
  */
 import type { ClientContext } from '../context.ts';
-import { collectCompatIssues, compatStatus } from '../compat-status.ts';
+import { collectCompatIssues, compatStatus, formatCompatIssues } from '../compat-status.ts';
 import {
   DSH_BASELINE,
   SUPPORTED_DSH_RANGE,
@@ -57,9 +57,52 @@ export function startNoticeSources(
   let compatTimer: ReturnType<typeof setTimeout> | undefined;
   let compatId: string | undefined;
   let compatSignature = '';
+  let compatDetail = '';
   let versionTimer: ReturnType<typeof setTimeout> | undefined;
   let versionId: string | undefined;
   let updating = false;
+  let updatePhase: 'idle' | 'busy' | 'done' = 'idle';
+  let availableUpdate: SelfUpdateCandidate | undefined;
+  let versionEmitted = false;
+
+  const currentVersion = readDshVersion(ctx);
+  const versionDismissed = currentVersion !== undefined && isDshWarningDismissed({
+    dshVersion: currentVersion,
+    pluginVersion: SELF_VERSION,
+  });
+  const versionOutOfRange = currentVersion !== undefined && !isDshVersionSupported(currentVersion);
+  const versionShouldWarn = versionOutOfRange && !versionDismissed;
+  const withVersion = (key: string, version: string): string => t(key).replaceAll('{version}', version);
+  const versionDetail = currentVersion === undefined
+    ? ''
+    : t('dshVersionDetail')
+      .replaceAll('{current}', currentVersion)
+      .replaceAll('{supported}', SUPPORTED_DSH_RANGE)
+      .replaceAll('{baseline}', DSH_BASELINE);
+
+  function publishVersionWarning(): void {
+    if (disposed || currentVersion === undefined || !versionShouldWarn || updatePhase !== 'idle') return;
+    const id = dshVersionNoticeId(currentVersion);
+    const title = [
+      versionDetail,
+      compatDetail,
+      availableUpdate === undefined ? '' : withVersion('dshUpdateAvailable', availableUpdate.version),
+    ].filter(line => line !== '').join('\n');
+    noticeCenter.upsert({
+      id,
+      message: t('dshVersionUnsupported'),
+      tone: 'warning',
+      priority: NOTICE_PRIORITY.version,
+      title,
+      ...(availableUpdate === undefined ? {} : {
+        action: {
+          label: withVersion('dshUpdateAction', availableUpdate.version),
+          onClick: () => { void runSelfUpdate(id, availableUpdate!); },
+        },
+      }),
+    });
+    versionId = id;
+  }
 
   const clearCompat = (): void => {
     if (compatTimer !== undefined) {
@@ -71,6 +114,7 @@ export function startNoticeSources(
       compatId = undefined;
     }
     compatSignature = '';
+    compatDetail = '';
   };
 
   const syncCompat = (): void => {
@@ -78,7 +122,9 @@ export function startNoticeSources(
     const issues = collectCompatIssues(compatStatus.getSnapshot());
     const signature = issues.map(issue => `${issue.feature}:${issue.phase}:${issue.detail}`).join('|');
     if (signature === '') {
+      const hadDetail = compatDetail !== '';
       clearCompat();
+      if (hadDetail && versionEmitted && updatePhase === 'idle') publishVersionWarning();
       return;
     }
     if (signature === compatSignature) return;
@@ -91,7 +137,13 @@ export function startNoticeSources(
       compatId = undefined;
     }
     compatSignature = signature;
-    const detail = issues.map(issue => `${issue.feature} (${issue.phase}): ${issue.detail}`).join('\n');
+    compatDetail = formatCompatIssues(issues, t);
+    // An unsupported DSH already has one warning; fold the feature detail into
+    // that notice instead of stacking a second nearly identical banner.
+    if (versionOutOfRange) {
+      if (versionEmitted && updatePhase === 'idle') publishVersionWarning();
+      return;
+    }
     compatTimer = setTimeout(() => {
       compatTimer = undefined;
       if (disposed || compatSignature !== signature) return;
@@ -100,7 +152,7 @@ export function startNoticeSources(
         message: t('unavailable'),
         tone: 'warning',
         priority: NOTICE_PRIORITY.compat,
-        title: detail,
+        title: compatDetail,
       });
       compatId = `compat:${signature}`;
     }, SETTLE_DELAY_MS);
@@ -119,7 +171,6 @@ export function startNoticeSources(
     window.addEventListener('pageshow', onPageShow);
   }
 
-  const withVersion = (key: string, version: string): string => t(key).replaceAll('{version}', version);
   const receipt = consumeUpdateReceipt();
   if (receipt !== undefined) {
     if (SELF_VERSION === receipt.to) {
@@ -144,6 +195,7 @@ export function startNoticeSources(
   async function runSelfUpdate(id: string, candidate: SelfUpdateCandidate): Promise<void> {
     if (disposed || updating) return;
     updating = true;
+    updatePhase = 'busy';
     writeUpdateReceipt(SELF_VERSION, candidate.version);
     noticeCenter.upsert({
       id,
@@ -157,6 +209,7 @@ export function startNoticeSources(
     updating = false;
     if (disposed) return;
     if (outcome.ok) {
+      updatePhase = 'done';
       noticeCenter.upsert({
         id,
         message: withVersion('dshUpdateComplete', candidate.version),
@@ -167,6 +220,7 @@ export function startNoticeSources(
       });
       return;
     }
+    updatePhase = 'done';
     clearUpdateReceipt();
     noticeCenter.upsert({
       id,
@@ -181,38 +235,17 @@ export function startNoticeSources(
     });
   }
 
-  const currentVersion = readDshVersion(ctx);
-  const versionDismissed = currentVersion !== undefined && isDshWarningDismissed({
-    dshVersion: currentVersion,
-    pluginVersion: SELF_VERSION,
-  });
-  if (currentVersion !== undefined && !versionDismissed && !isDshVersionSupported(currentVersion)) {
+  if (currentVersion !== undefined && versionShouldWarn) {
     const id = dshVersionNoticeId(currentVersion);
     versionTimer = setTimeout(() => {
       versionTimer = undefined;
       if (disposed) return;
-      const base = {
-        id,
-        tone: 'warning' as const,
-        priority: NOTICE_PRIORITY.version,
-        title: `DSH ${currentVersion}; supported ${SUPPORTED_DSH_RANGE}; baseline ${DSH_BASELINE}`,
-      };
-      noticeCenter.upsert({
-        ...base,
-        message: t('dshVersionUnsupported'),
-      });
-      versionId = id;
+      versionEmitted = true;
+      publishVersionWarning();
       void checkSelfUpdate(ctx, currentVersion).then((check) => {
-        if (disposed || versionId !== id || updating || check.status !== 'available') return;
-        noticeCenter.upsert({
-          ...base,
-          message: t('dshVersionUnsupported'),
-          title: `${base.title}; update ${check.candidate.version}`,
-          action: {
-            label: withVersion('dshUpdateAction', check.candidate.version),
-            onClick: () => { void runSelfUpdate(id, check.candidate); },
-          },
-        });
+        if (disposed || versionId !== id || updating || updatePhase !== 'idle' || check.status !== 'available') return;
+        availableUpdate = check.candidate;
+        publishVersionWarning();
       }).catch(() => {
         // A failed advisory lookup leaves the dismissible warning without an update action.
       });

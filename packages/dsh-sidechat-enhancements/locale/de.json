@@ -77,6 +77,17 @@
     "dshUpdateBusy": "Seitenchat-Erweiterungen werden auf {version} aktualisiert…",
     "dshUpdateComplete": "Auf {version} aktualisiert. Starte DSH neu, falls es nicht automatisch neu lädt.",
     "dshUpdateFailed": "Die Seitenchat-Erweiterungen konnten nicht auf {version} aktualisiert werden. Versuche es erneut oder aktualisiere über Plugins.",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "dshVersionDetail": "Ausgeführtes DSH: {current} · Unterstützt: {supported} · Geprüfte Basis: {baseline}",
+    "dshUpdateAvailable": "Verfügbares Update: {version}",
+    "featureAutoTitle": "Automatische Titel",
+    "featureInstallGuide": "Plugin-Installationshilfe",
+    "featureShortcut": "Tastenkürzel-Migration",
+    "featureClosedHistory": "Verlauf geschlossener Seitengespräche",
+    "featureActivity": "Sitzungsaktivitätsanzeigen",
+    "featureNotices": "Hinweise",
+    "phasePending": "Wartet auf Abhängigkeiten",
+    "phaseDisabled": "Deaktiviert",
+    "phaseFallback": "Eingeschränkter Modus"
   }
 }

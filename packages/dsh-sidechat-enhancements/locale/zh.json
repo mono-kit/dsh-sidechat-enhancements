@@ -77,6 +77,17 @@
     "dshUpdateBusy": "正在将侧聊增强更新到 {version}…",
     "dshUpdateComplete": "已更新到 {version}。如未自动生效，请重启 DSH。",
     "dshUpdateFailed": "无法将侧聊增强更新到 {version}。可重试，或到 Plugins 手动更新。",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "dshVersionDetail": "当前 DSH：{current} · 支持范围：{supported} · 验证基线：{baseline}",
+    "dshUpdateAvailable": "有可用更新：{version}",
+    "featureAutoTitle": "自动标题",
+    "featureInstallGuide": "插件安装引导",
+    "featureShortcut": "快捷键迁移",
+    "featureClosedHistory": "已关闭侧聊菜单",
+    "featureActivity": "会话活动指示器",
+    "featureNotices": "通知",
+    "phasePending": "等待依赖",
+    "phaseDisabled": "已停用",
+    "phaseFallback": "降级运行"
   }
 }

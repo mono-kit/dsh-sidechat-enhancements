@@ -31,8 +31,24 @@
   animation: notices-in 160ms ease-out;
 }
 
+.noticeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .noticeText {
   min-width: 0;
+}
+
+.noticeDetail {
+  min-width: 0;
+  color: color-mix(in srgb, var(--dsw-alias-toast-label) 76%, transparent);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .noticeAction {

@@ -38,6 +38,14 @@ const COPY: Record<string, string> = {
   dshUpdateBusy: 'Updating to {version}…',
   dshUpdateComplete: 'Updated to {version}',
   dshUpdateFailed: 'Could not update to {version}',
+  dshVersionDetail: 'Running DSH {current}; supported {supported}; baseline {baseline}',
+  dshUpdateAvailable: 'Update available: {version}',
+  featureShortcut: 'Shortcuts',
+  featureClosedHistory: 'Closed history',
+  featureActivity: 'Activity',
+  phasePending: 'Waiting',
+  phaseDisabled: 'Disabled',
+  phaseFallback: 'Fallback',
 }
 
 function translate(key: string): string {
@@ -130,8 +138,8 @@ describe('startNoticeSources', () => {
       dismissible: true,
     })
     expect(notices[0]?.id).toContain('compat:')
-    expect(notices[0]?.title).toContain('shortcut (pending): missing: shortcuts')
-    expect(notices[0]?.title).toContain('closed-history (disabled): sidebarRight: method missing')
+    expect(notices[0]?.title).toContain('Shortcuts — Waiting (missing: shortcuts)')
+    expect(notices[0]?.title).toContain('Closed history — Disabled (sidebarRight: method missing)')
 
     compatStatus.update('shortcut', { phase: 'active', missing: [] })
     compatStatus.update('closed-history', { phase: 'active', missing: [] })
@@ -150,7 +158,45 @@ describe('startNoticeSources', () => {
       policy: 'sticky',
       tone: 'warning',
       message: 'dshVersionUnsupported',
+      title: 'Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2',
     })])
+  })
+
+  it('folds compat issues into the unsupported-version warning instead of stacking a second notice', async () => {
+    start(contextWithVersion('0.4.0-alpha.1'))
+    compatStatus.update('activity', {
+      phase: 'disabled', requires: [], missing: [], reason: 'mark missing',
+    })
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(noticeCenter.getSnapshot()).toHaveLength(1)
+    const notice = noticeCenter.getSnapshot()[0]
+    expect(notice).toMatchObject({
+      id: 'dsh-version:0.4.0-alpha.1',
+      tone: 'warning',
+      message: 'dshVersionUnsupported',
+    })
+    expect(notice?.id).not.toContain('compat:')
+    expect(notice?.title).toContain('Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2')
+    expect(notice?.title).toContain('Activity — Disabled (mark missing)')
+
+    compatStatus.update('activity', { phase: 'fallback', reason: 'fallback mode' })
+    expect(noticeCenter.getSnapshot()).toHaveLength(1)
+    expect(noticeCenter.getSnapshot()[0]?.title).toContain('Activity — Fallback (fallback mode)')
+
+    compatStatus.update('activity', { phase: 'active', missing: [] })
+    expect(noticeCenter.getSnapshot()).toHaveLength(1)
+    expect(noticeCenter.getSnapshot()[0]?.title).toBe(
+      'Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2',
+    )
+  })
+
+  it('does not show a separate compat banner when the unsupported-version warning was dismissed', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+    start(contextWithVersion('0.4.0-alpha.1'))
+    compatStatus.update('activity', { phase: 'disabled', reason: 'mark missing' })
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(noticeCenter.getSnapshot()).toEqual([])
   })
 
   it('reads the release through the compat-wrapped context', async () => {
@@ -177,7 +223,7 @@ describe('startNoticeSources', () => {
     expect(notice).toMatchObject({
       id: 'dsh-version:0.4.0-alpha.1',
       tone: 'warning',
-      title: expect.stringContaining('update 0.4.1'),
+      title: expect.stringContaining('Update available: 0.4.1'),
       action: { label: 'Update to 0.4.1' },
     })
   })

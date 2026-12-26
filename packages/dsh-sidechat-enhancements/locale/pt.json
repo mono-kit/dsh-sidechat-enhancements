@@ -77,6 +77,17 @@
     "dshUpdateBusy": "Atualizando as melhorias de conversas laterais para {version}…",
     "dshUpdateComplete": "Atualizado para {version}. Reinicie o DSH se não recarregar.",
     "dshUpdateFailed": "Não foi possível atualizar as melhorias de conversas laterais para {version}. Tente novamente ou atualize em Plugins.",
-    "dismiss": "Fechar"
+    "dismiss": "Fechar",
+    "dshVersionDetail": "DSH em execução: {current} · Compatível: {supported} · Base validada: {baseline}",
+    "dshUpdateAvailable": "Atualização disponível: {version}",
+    "featureAutoTitle": "Títulos automáticos",
+    "featureInstallGuide": "Guia de instalação de plugins",
+    "featureShortcut": "Migração de atalhos",
+    "featureClosedHistory": "Histórico de conversas laterais fechadas",
+    "featureActivity": "Indicadores de atividade das sessões",
+    "featureNotices": "Avisos",
+    "phasePending": "Aguardando dependências",
+    "phaseDisabled": "Desativado",
+    "phaseFallback": "Executando em modo alternativo"
   }
 }

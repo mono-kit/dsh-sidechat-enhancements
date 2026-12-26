@@ -77,6 +77,17 @@
     "dshUpdateBusy": "サイド会話拡張を {version} に更新しています…",
     "dshUpdateComplete": "{version} に更新しました。自動で反映されない場合は DSH を再起動してください。",
     "dshUpdateFailed": "サイド会話拡張を {version} に更新できませんでした。再試行するか、Plugins から更新してください。",
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "dshVersionDetail": "実行中の DSH：{current} · 対応範囲：{supported} · 検証済みベースライン：{baseline}",
+    "dshUpdateAvailable": "利用可能な更新：{version}",
+    "featureAutoTitle": "自動タイトル",
+    "featureInstallGuide": "プラグインインストールガイド",
+    "featureShortcut": "ショートカットの移行",
+    "featureClosedHistory": "閉じたサイド会話の履歴",
+    "featureActivity": "セッションのアクティビティ表示",
+    "featureNotices": "通知",
+    "phasePending": "依存関係を待機中",
+    "phaseDisabled": "無効",
+    "phaseFallback": "フォールバックで実行中"
   }
 }

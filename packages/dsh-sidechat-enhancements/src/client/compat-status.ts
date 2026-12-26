@@ -14,6 +14,43 @@ export interface CompatStatusIssue {
   readonly detail: string
 }
 
+/** Locale keys for the user-facing names of the bundle's optional features. */
+export const COMPAT_FEATURE_KEYS: Readonly<Record<string, string>> = {
+  'auto-title': 'featureAutoTitle',
+  'install-guide': 'featureInstallGuide',
+  'shortcut': 'featureShortcut',
+  'closed-history': 'featureClosedHistory',
+  'activity': 'featureActivity',
+  'notices': 'featureNotices',
+}
+
+/** Locale keys for the phases a feature can be in when it deserves a notice. */
+export const COMPAT_PHASE_KEYS: Readonly<Record<CompatStatusIssue['phase'], string>> = {
+  pending: 'phasePending',
+  disabled: 'phaseDisabled',
+  fallback: 'phaseFallback',
+}
+
+/**
+ * Format compat issues as visible, localized detail lines for the notice body.
+ * @param issues - issues collected from the compat status store.
+ * @param t - notice translator.
+ * @returns one line per affected feature, with its phase and technical reason.
+ */
+export function formatCompatIssues(
+  issues: readonly CompatStatusIssue[],
+  t: (key: string) => string,
+): string {
+  return issues.map(issue => {
+    const featureKey = COMPAT_FEATURE_KEYS[issue.feature]
+    const feature = featureKey === undefined ? issue.feature : t(featureKey)
+    const phase = t(COMPAT_PHASE_KEYS[issue.phase])
+    return issue.detail.trim() === ''
+      ? `${feature} — ${phase}`
+      : `${feature} — ${phase} (${issue.detail})`
+  }).join('\n')
+}
+
 /**
  * Project statuses into the states a user can act on: a missing required
  * service, an unavailable contract, or a feature that runs through a fallback.

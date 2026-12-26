@@ -77,6 +77,17 @@
     "dshUpdateBusy": "Updating Side chat enhancements to {version}…",
     "dshUpdateComplete": "Updated to {version}. Restart DSH if it does not reload.",
     "dshUpdateFailed": "Could not update Side chat enhancements to {version}. Retry, or update from Plugins.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "dshVersionDetail": "Running DSH: {current} · Supported: {supported} · Validated baseline: {baseline}",
+    "dshUpdateAvailable": "Update available: {version}",
+    "featureAutoTitle": "Automatic titles",
+    "featureInstallGuide": "Plugin install guide",
+    "featureShortcut": "Shortcut migration",
+    "featureClosedHistory": "Closed side-chat history",
+    "featureActivity": "Session activity indicators",
+    "featureNotices": "Notices",
+    "phasePending": "Waiting for dependencies",
+    "phaseDisabled": "Disabled",
+    "phaseFallback": "Running in fallback mode"
   }
 }

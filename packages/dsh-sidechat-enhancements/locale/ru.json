@@ -77,6 +77,17 @@
     "dshUpdateBusy": "Обновление улучшений боковых разговоров до версии {version}…",
     "dshUpdateComplete": "Обновлено до версии {version}. Перезапустите DSH, если обновление не применилось автоматически.",
     "dshUpdateFailed": "Не удалось обновить улучшения боковых разговоров до версии {version}. Повторите попытку или обновитесь через Plugins.",
-    "dismiss": "Закрыть"
+    "dismiss": "Закрыть",
+    "dshVersionDetail": "Запущен DSH: {current} · Поддерживается: {supported} · Проверенная версия: {baseline}",
+    "dshUpdateAvailable": "Доступно обновление: {version}",
+    "featureAutoTitle": "Автоматические заголовки",
+    "featureInstallGuide": "Мастер установки плагина",
+    "featureShortcut": "Миграция горячих клавиш",
+    "featureClosedHistory": "История закрытых боковых диалогов",
+    "featureActivity": "Индикаторы активности сессий",
+    "featureNotices": "Уведомления",
+    "phasePending": "Ожидание зависимостей",
+    "phaseDisabled": "Отключено",
+    "phaseFallback": "Работа в резервном режиме"
   }
 }
