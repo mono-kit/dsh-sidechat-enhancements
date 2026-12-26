@@ -153,7 +153,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
 4. 发布后，在仓库根目录运行 `pnpm run release:tag:sidechat`。脚本会读取包版本与 `support.json` 中的 `dsh.baseline`，再为该 DSH 版本线运行 `npm dist-tag add @monozx/dsh-sidechat-enhancements@<version> dsh-<major>.<minor>`。使用 `-- --dry-run` 只打印 npm 命令，不修改 registry。如果同一发布版本之后在 `dsh.supportedRange` 接受的另一条 DSH 主/次版本线上验证通过，可用 `pnpm run release:tag:sidechat -- --line <major.minor>` 补上那条线；`--line` 可以重复传入以标记多条版本线。在包目录内运行 `pnpm run release:tag` 会执行同一个脚本。DSH 版本不受支持时的警告只会推荐带有当前 DSH 版本线 tag 的版本；没有对应 tag 时警告保持不可操作。
 
-0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。[`support.json`](support.json) 保存本包的运行时策略：`requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 是对官方 Side chat 包的最低要求（官方包在运行时检测，不列入 `dsh.client.inject`）；`dsh.baseline` 记录本构建验证时的 DSH 版本，`dsh.supportedRange` 控制建议性的版本提示。
+0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。[`support.json`](support.json) 保存本包的运行时策略：`requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 是对官方 Side chat 包的最低要求（官方包在运行时检测，不列入 `dsh.client.inject`）；`dsh.baseline` 记录本构建验证时的 DSH 版本，`dsh.supportedRange` 同时控制建议性的版本提示以及适合添加发布 tag 的 DSH 版本线。
 
 ### 多语言
 

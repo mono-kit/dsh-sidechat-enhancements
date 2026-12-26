@@ -21,6 +21,7 @@
     "upstream:diff": "node scripts/upstream-diff.mjs",
     "upstream:status": "node scripts/upstream-status.mjs",
     "check:api": "node scripts/check-api-usage.mjs",
+    "release:tag:sidechat": "node packages/dsh-sidechat-enhancements/scripts/tag-release.mjs",
     "gen:compat": "node scripts/generate-compat.mjs",
     "check:compat": "node scripts/generate-compat.mjs --check"
   },

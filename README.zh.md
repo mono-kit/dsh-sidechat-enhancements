@@ -53,6 +53,7 @@
 | `pnpm run gen:compat` | 根据每个包唯一的 `src/compat.manifest.ts` manifest 和 `@compat-feature` 标记，生成 Host/Client 的 compat 接线文件。 |
 | `pnpm run check:compat` | 检查生成的 compat 文件是否缺失或过期。 |
 | `pnpm upstream:status` | 显示 ledger 的复核版本、包版本 pin 以及 npm 上 `@deepseek-ai/dsh` 的 dist-tags。 |
+| `pnpm run release:tag:sidechat` | 发布后按 `support.json` 基线为侧聊增强添加 `dsh-<major>.<minor>` npm dist-tag（支持 `--dry-run` 与 `--line`）。 |
 | `pnpm upstream:diff --from <ref> --to <ref> --dsh-repo <path>` | 比较两个 DSH Git ref，列出改动的 target 包和需要复核的 ledger 条目。 |
 
 只操作一个包时用 pnpm 的 filter：
