@@ -1,7 +1,7 @@
 /** Version resolution for the local package release command. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bumpVersion, compareSemver, parseSemver, resolveReleaseVersion } from '../scripts/release.mjs'
+import { bumpVersion, changedTrackedPaths, compareSemver, parseSemver, resolveReleaseVersion } from '../scripts/release.mjs'
 
 test('parses and compares stable semantic versions', () => {
   assert.deepEqual(parseSemver('0.3.2'), [0, 3, 2])
@@ -52,4 +52,12 @@ test('rejects stale or ambiguous manifest versions', () => {
     () => resolveReleaseVersion({ latestVersion: '0.3.1', currentVersion: '0.3.1', requested: 'banana' }),
     /expected patch, minor, major or an exact stable version/u,
   )
+})
+
+test('extracts changed paths without trimming the porcelain status column', () => {
+  assert.deepEqual(changedTrackedPaths(' M packages/dsh-sidechat-enhancements/CHANGELOG.md\n?? ignored\n'), [
+    'packages/dsh-sidechat-enhancements/CHANGELOG.md',
+    'ignored',
+  ])
+  assert.deepEqual(changedTrackedPaths(''), [])
 })

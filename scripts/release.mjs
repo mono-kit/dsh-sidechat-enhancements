@@ -193,11 +193,15 @@ function assertTagAvailable(tag) {
   }
 }
 
-function assertOnlyExpectedChanges(packageInfo) {
-  const changed = gitText(['status', '--porcelain', '--untracked-files=no'])
+export function changedTrackedPaths(porcelainStatus) {
+  return porcelainStatus
     .split('\n')
-    .filter(Boolean)
+    .filter(line => line.length > 0)
     .map(line => line.slice(3))
+}
+
+function assertOnlyExpectedChanges(packageInfo) {
+  const changed = changedTrackedPaths(git(['status', '--porcelain', '--untracked-files=no']).stdout)
   const escaped = packageInfo.directory.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
   const allowed = new RegExp(`^${escaped}/(?:package\\.json|CHANGELOG\\.md|lib/)`, 'u')
   const unexpected = changed.filter(path => !allowed.test(path))
