@@ -113,7 +113,7 @@ describe('wrapDshContext', () => {
     expect(colonWrapped.get('remote:sidechat')).toBeUndefined()
   })
 
-  it('checks the sidebar, session-list, workspace and session-rename surfaces used by closed history', () => {
+  it('checks the base sidebar, session-list, workspace and session-rename surfaces', () => {
     const openTabs = { getSnapshot: vi.fn(), subscribe: vi.fn() }
     const sidebarRight = { openResourceIn: vi.fn(), openTabIn: vi.fn(), openTabs }
     const sessions = { list: { getSnapshot: vi.fn(), subscribe: vi.fn() } }
@@ -126,7 +126,6 @@ describe('wrapDshContext', () => {
     expect(wrapped.get('workspaces')).toBe(workspaces)
     expect(wrapped.get('remote:session')).toBe(session)
 
-    delete (sidebarRight as { openResourceIn?: unknown }).openResourceIn
     delete (openTabs as { subscribe?: unknown }).subscribe
     delete (sessions.list as { getSnapshot?: unknown }).getSnapshot
     delete (sessions.list as { subscribe?: unknown }).subscribe

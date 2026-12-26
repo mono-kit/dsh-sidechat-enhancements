@@ -118,7 +118,7 @@ that half's feature modules and bind each `mount`. Entries import only their
 generated half and call `runCompat(ctx, compat)`. The generator rejects missing,
 duplicate or mismatched markers and `--check` detects stale outputs; package
 tests compare marker ids and generated feature keys.
-Only declared `requires` are checked/managed: undeclared or unknown API usage
+Only declared `requires` and `capabilities` are checked/managed: undeclared or unknown API usage
 passes through with the original DSH behavior (features stay responsible for it)
 rather than being fail-closed. Business feature functions remain standard DSH code
 and never import the compat layer. The gate mounts each feature in its own
@@ -127,6 +127,17 @@ of `requires`, runs an optional fallback when the primary contract is
 unavailable, invokes the per-feature hooks, and disposes that Fiber on failure.
 An optional feature that cannot be satisfied is skipped; an unavailable `core`
 feature blocks the whole plugin before any business feature mounts.
+
+`requires` is also the Cordis injection list, so it only contains service names.
+A feature narrows its contract with `capabilities.required`, a map from a
+Context dot path to the methods it calls (for example
+`'uiSession.sessionStatus': ['getSnapshot', 'subscribe']`). Missing paths or
+methods fail that feature with the exact path in the reason. `capabilities.optional`
+records methods the feature can live without: absence is allowed, but a present
+non-function is rejected before mount. This keeps service-level checks to shared
+baselines instead of making every feature accept a union of methods from past
+and future DSH versions. The manifest generator copies these literal contracts
+into the generated compat wiring.
 
 API usage is additionally scanned with the TypeScript AST by
 `scripts/check-api-usage.mjs` (`pnpm run check:api`), which compares literal

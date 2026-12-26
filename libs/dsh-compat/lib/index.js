@@ -50,10 +50,61 @@ function snapshotListCheck(label, value) {
 function sidebarRightCheck(value) {
     if (value === null || (typeof value !== 'object' && typeof value !== 'function'))
         return 'service is missing';
-    const methods = methodsCheck('sidebarRight', value, ['openResourceIn', 'openTabIn'])();
-    if (methods !== true)
-        return methods;
     return methodsCheck('sidebarRight.openTabs', value.openTabs, ['getSnapshot', 'subscribe'])();
+}
+function resolveCapability(ctx, path) {
+    const parts = path.split('.');
+    if (parts.some(part => part.length === 0))
+        return { found: false, value: undefined };
+    let current = readService(ctx, parts[0]);
+    for (const part of parts.slice(1)) {
+        if (current === null || current === undefined)
+            return { found: false, value: undefined };
+        if (typeof current !== 'object' && typeof current !== 'function')
+            return { found: false, value: undefined };
+        if (!(part in current))
+            return { found: false, value: undefined };
+        current = current[part];
+    }
+    return current === null || current === undefined
+        ? { found: false, value: undefined }
+        : { found: true, value: current };
+}
+function checkCapabilityGroup(ctx, shapes, optional) {
+    if (shapes === undefined)
+        return true;
+    for (const [path, methods] of Object.entries(shapes)) {
+        const resolved = resolveCapability(ctx, path);
+        if (!resolved.found) {
+            if (optional)
+                continue;
+            return `${path}: required capability is missing`;
+        }
+        const value = resolved.value;
+        if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
+            return `${path}: ${optional ? 'optional' : 'required'} capability has an unexpected shape`;
+        }
+        for (const method of methods) {
+            const member = value[method];
+            if (member === undefined) {
+                if (optional)
+                    continue;
+                return `${path}.${method}: required method is missing`;
+            }
+            if (typeof member !== 'function') {
+                return `${path}.${method}: ${optional ? 'optional' : 'required'} method is not a function`;
+            }
+        }
+    }
+    return true;
+}
+function checkCapabilities(ctx, capabilities) {
+    if (capabilities === undefined)
+        return true;
+    const required = checkCapabilityGroup(ctx, capabilities.required, false);
+    if (required !== true)
+        return required;
+    return checkCapabilityGroup(ctx, capabilities.optional, true);
 }
 function modulesCheck(value) {
     if (value === null || typeof value !== 'object')
@@ -224,7 +275,7 @@ function readService(ctx, name) {
 function featureRequirements(feature) {
     return feature.requires ?? [];
 }
-function checkRequirements(ctx, requires) {
+function checkRequirements(ctx, requires, capabilities) {
     for (const name of requires) {
         const value = readService(ctx, name);
         if (value === undefined || value === null)
@@ -233,6 +284,9 @@ function checkRequirements(ctx, requires) {
         if (result !== true)
             return `${name}: ${result}`;
     }
+    const capability = checkCapabilities(ctx, capabilities);
+    if (capability !== true)
+        return capability;
     return undefined;
 }
 function logCompat(ctx, message) {
@@ -363,7 +417,7 @@ export function runCompat(ctx, compat, options = {}) {
             };
             fiber = inject(requires, (rawChild) => {
                 const childRaw = rawOf(rawChild);
-                const reason = checkRequirements(childRaw, requires);
+                const reason = checkRequirements(childRaw, requires, feature.capabilities);
                 const child = wrapDshContext(rawChild);
                 if (reason !== undefined) {
                     if (tryFallback(id, feature, reason, child, childRaw))
@@ -406,7 +460,7 @@ export function runCompat(ctx, compat, options = {}) {
         const coreFiber = inject(coreRequires, (rawCoreCtx) => {
             const coreRaw = rawOf(rawCoreCtx);
             for (const [id, feature] of cores) {
-                const reason = checkRequirements(coreRaw, featureRequirements(feature));
+                const reason = checkRequirements(coreRaw, featureRequirements(feature), feature.capabilities);
                 if (reason !== undefined) {
                     status?.update(id, { phase: 'disabled', missing: [], reason });
                     const event = { feature: id, reason };

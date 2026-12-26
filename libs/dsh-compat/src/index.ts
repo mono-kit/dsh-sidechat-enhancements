@@ -49,9 +49,76 @@ function snapshotListCheck(label: string, value: unknown): boolean | string {
 
 function sidebarRightCheck(value: unknown): boolean | string {
   if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return 'service is missing'
-  const methods = methodsCheck('sidebarRight', value, ['openResourceIn', 'openTabIn'])()
-  if (methods !== true) return methods
   return methodsCheck('sidebarRight.openTabs', (value as Record<string, unknown>).openTabs, ['getSnapshot', 'subscribe'])()
+}
+
+type CapabilityGroups = Readonly<Record<string, readonly string[]>>
+
+/** Feature-specific sub-shapes checked in addition to the service-level surfaces. */
+export interface CompatCapabilities {
+  /**
+   * Dot paths from the Context into an object, followed by the methods the
+   * feature calls. A missing path or method disables the feature.
+   */
+  readonly required?: CapabilityGroups
+  /**
+   * Optional capabilities. An absent path or method is allowed; a present value
+   * of the wrong type disables the feature so it cannot fail later at call time.
+   */
+  readonly optional?: CapabilityGroups
+}
+
+interface ResolvedCapability {
+  readonly found: boolean
+  readonly value: unknown
+}
+
+function resolveCapability(ctx: GateContext, path: string): ResolvedCapability {
+  const parts = path.split('.')
+  if (parts.some(part => part.length === 0)) return { found: false, value: undefined }
+  let current = readService(ctx, parts[0] as string)
+  for (const part of parts.slice(1)) {
+    if (current === null || current === undefined) return { found: false, value: undefined }
+    if (typeof current !== 'object' && typeof current !== 'function') return { found: false, value: undefined }
+    if (!(part in current)) return { found: false, value: undefined }
+    current = (current as Record<string, unknown>)[part]
+  }
+  return current === null || current === undefined
+    ? { found: false, value: undefined }
+    : { found: true, value: current }
+}
+
+function checkCapabilityGroup(ctx: GateContext, shapes: CapabilityGroups | undefined, optional: boolean): true | string {
+  if (shapes === undefined) return true
+  for (const [path, methods] of Object.entries(shapes)) {
+    const resolved = resolveCapability(ctx, path)
+    if (!resolved.found) {
+      if (optional) continue
+      return `${path}: required capability is missing`
+    }
+    const value = resolved.value
+    if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
+      return `${path}: ${optional ? 'optional' : 'required'} capability has an unexpected shape`
+    }
+    for (const method of methods) {
+      const member = (value as Record<string, unknown>)[method]
+      if (member === undefined) {
+        if (optional) continue
+        return `${path}.${method}: required method is missing`
+      }
+      if (typeof member !== 'function') {
+        return `${path}.${method}: ${optional ? 'optional' : 'required'} method is not a function`
+      }
+    }
+  }
+  return true
+}
+
+function checkCapabilities(ctx: GateContext, capabilities: CompatCapabilities | undefined): true | string {
+  if (capabilities === undefined) return true
+  const required = checkCapabilityGroup(ctx, capabilities.required, false)
+  if (required !== true) return required
+  return checkCapabilityGroup(ctx, capabilities.optional, true)
 }
 
 function modulesCheck(value: unknown): boolean | string {
@@ -207,6 +274,8 @@ export interface CompatFeature<Ctx> {
   readonly policy?: CompatPolicy
   /** DSH service names injected into this feature's own Cordis child scope. */
   readonly requires?: readonly string[]
+  /** Functional sub-shapes beyond whole-service checks, separate from Cordis injection names. */
+  readonly capabilities?: CompatCapabilities
   /** Standard DSH feature entry point. It receives a normal DSH-shaped Context. */
   readonly mount: (ctx: Ctx) => unknown
   /** Optional simpler implementation used when the primary API contract is unavailable. */
@@ -256,6 +325,7 @@ export function defineCompat<Ctx>(definition: CompatDefinition<Ctx>): CompatDefi
 export interface DshCompatManifestFeature {
   readonly policy?: CompatPolicy
   readonly requires?: readonly string[]
+  readonly capabilities?: CompatCapabilities
 }
 
 /** One runtime half of a plugin compatibility manifest. */
@@ -295,13 +365,15 @@ function featureRequirements(feature: CompatFeature<any>): readonly string[] {
   return feature.requires ?? []
 }
 
-function checkRequirements(ctx: GateContext, requires: readonly string[]): string | undefined {
+function checkRequirements(ctx: GateContext, requires: readonly string[], capabilities?: CompatCapabilities): string | undefined {
   for (const name of requires) {
     const value = readService(ctx, name)
     if (value === undefined || value === null) return `${name}: service is missing`
     const result = checkSurface(name, value)
     if (result !== true) return `${name}: ${result}`
   }
+  const capability = checkCapabilities(ctx, capabilities)
+  if (capability !== true) return capability
   return undefined
 }
 
@@ -434,7 +506,7 @@ export function runCompat<Ctx extends object>(
       }
       fiber = inject(requires, (rawChild: unknown) => {
         const childRaw = rawOf(rawChild)
-        const reason = checkRequirements(childRaw, requires)
+        const reason = checkRequirements(childRaw, requires, feature.capabilities)
         const child = wrapDshContext(rawChild as object) as Ctx
         if (reason !== undefined) {
           if (tryFallback(id, feature, reason, child, childRaw)) return undefined
@@ -476,7 +548,7 @@ export function runCompat<Ctx extends object>(
     const coreFiber = inject(coreRequires, (rawCoreCtx: unknown) => {
       const coreRaw = rawOf(rawCoreCtx)
       for (const [id, feature] of cores) {
-        const reason = checkRequirements(coreRaw, featureRequirements(feature))
+        const reason = checkRequirements(coreRaw, featureRequirements(feature), feature.capabilities)
         if (reason !== undefined) {
           status?.update(id, { phase: 'disabled', missing: [], reason })
           const event: CompatEvent = { feature: id, reason }

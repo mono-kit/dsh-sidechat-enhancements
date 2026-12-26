@@ -69,6 +69,46 @@ feature is mounted. Calling the returned disposer (or disposing the feature's
 Fiber) removes that feature's slots, listeners and timers without any
 feature-specific cleanup code.
 
+### Feature capability shapes
+
+`requires` stays the Cordis injection list: its entries must be service names.
+When a feature needs only part of a service, or can work without one method,
+declare that contract separately in `capabilities`:
+
+```ts
+{
+  policy: 'optional',
+  requires: ['sidebarRight', 'uiSession', 'uiSession:sessionStatus'],
+  capabilities: {
+    required: {
+      'sidebarRight.openTabs': ['getSnapshot', 'subscribe'],
+      'sidebarRight.mounted': ['getSnapshot', 'subscribe'],
+      'uiSession.sessionStatus': ['getSnapshot', 'subscribe'],
+    },
+    optional: {
+      'uiSession.sessionStatus': ['mark'],
+    },
+  },
+  mount: installSidechatActivity,
+}
+```
+
+- Keys are dot paths from the Context to an object, and values are the methods
+  the feature calls on that object. They are not injected as services.
+- `required` must exist with every listed method as a function, otherwise the
+  feature is disabled/fallback as usual. A failure reason names the exact path.
+- `optional` allows the path or method to be absent. If it is present but not a
+  function (or its parent is a primitive), the feature is disabled rather than
+  allowed to fail later when it calls that value. The feature still owns its
+  fallback behavior when the optional member is absent.
+- Whole-service checks remain in compat for contracts shared by features.
+  Feature-specific methods belong here so adding a capability does not require
+  widening a global surface check. `sidebarRight`'s base check therefore covers
+  only its shared `openTabs` observable; `openResourceIn`/`openTabIn` are
+  declared by the closed-history feature itself.
+- `DshCompatManifestFeature` accepts the same `capabilities` literal;
+  `scripts/generate-compat.mjs` copies it into the generated runtime wiring.
+
 Only declared requirements are managed. APIs and services not declared in a
 feature's `requires` (or not covered by a known check) pass through with the
 original DSH behavior; compatibility remains the feature's own responsibility

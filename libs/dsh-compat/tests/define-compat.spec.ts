@@ -112,6 +112,123 @@ describe('defineCompat and runCompat', () => {
     expect(mount.mock.calls[0]?.[0].get('customSurface')).toEqual({ value: 42 })
   })
 
+  it('checks required feature capabilities below a service without treating them as inject names', () => {
+    const status = { getSnapshot: vi.fn(), subscribe: vi.fn() }
+    const { ctx } = fixture({
+      uiSession: { sessionStatus: status },
+      sessions: { list: { getSnapshot: vi.fn(), subscribe: vi.fn() } },
+      sidebarRight: { openTabs: { getSnapshot: vi.fn(), subscribe: vi.fn() }, mounted: { getSnapshot: vi.fn(), subscribe: vi.fn() } },
+    })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['uiSession', 'sessions', 'sidebarRight'],
+          capabilities: {
+            required: {
+              'uiSession.sessionStatus': ['getSnapshot', 'subscribe'],
+              'sessions.list': ['getSnapshot', 'subscribe'],
+              'sidebarRight.mounted': ['getSnapshot', 'subscribe'],
+            },
+          },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).toHaveBeenCalledOnce()
+    expect(onDisabled).not.toHaveBeenCalled()
+  })
+
+  it('skips a feature when a required capability method is missing', () => {
+    const { ctx } = fixture({
+      sidebarRight: { openTabs: { getSnapshot: vi.fn(), subscribe: vi.fn() }, mounted: { getSnapshot: vi.fn() } },
+    })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['sidebarRight'],
+          capabilities: { required: { 'sidebarRight.mounted': ['getSnapshot', 'subscribe'] } },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({
+      feature: 'activity',
+      reason: expect.stringContaining('sidebarRight.mounted.subscribe: required method is missing'),
+    }))
+  })
+
+  it('allows an absent optional capability while the feature still mounts', () => {
+    const { ctx } = fixture({ uiSession: { sessionStatus: { getSnapshot: vi.fn(), subscribe: vi.fn() } } })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['uiSession'],
+          capabilities: {
+            required: { 'uiSession.sessionStatus': ['getSnapshot', 'subscribe'] },
+            optional: { 'uiSession.sessionStatus': ['mark'] },
+          },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).toHaveBeenCalledOnce()
+    expect(onDisabled).not.toHaveBeenCalled()
+  })
+
+  it('rejects a present optional capability with the wrong type', () => {
+    const { ctx } = fixture({
+      uiSession: { sessionStatus: { getSnapshot: vi.fn(), subscribe: vi.fn(), mark: 'not-a-function' } },
+    })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['uiSession'],
+          capabilities: { optional: { 'uiSession.sessionStatus': ['mark'] } },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({
+      reason: expect.stringContaining('uiSession.sessionStatus.mark: optional method is not a function'),
+    }))
+  })
+
+  it('checks capabilities on core features before mounting any sibling', () => {
+    const shortcuts = { edit: vi.fn(), describeBinding: vi.fn() }
+    const { ctx } = fixture({ shortcuts, sessionTitle: validSessionTitle })
+    const mount = vi.fn()
+    const onBlocked = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        core: {
+          policy: 'core',
+          requires: ['sessionTitle'],
+          capabilities: { required: { sessionTitle: ['missingMethod'] } },
+          mount,
+        },
+      },
+      onBlocked,
+    }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onBlocked).toHaveBeenCalledWith(expect.objectContaining({
+      reason: expect.stringContaining('sessionTitle.missingMethod: required method is missing'),
+    }))
+  })
+
   it('ignores a throwing disabled hook and still mounts sibling features', () => {
     const { ctx } = fixture({
       sessionTitle: { get: vi.fn() },

@@ -5,7 +5,8 @@
  * `ctx.get.bind(ctx)(...)` aliases, `ctx.inject([...])`, `requires: [...]` and
  * `ctx.<service>` accesses rather than matching arbitrary text. It compares
  * the discovered names with the runtime surfaces that `@monozx/dsh-compat`
- * has a checker for and reports anything not yet covered.
+ * has a checker for, plus services covered by a feature's declared
+ * `capabilities` contract, and reports anything not yet covered.
  *
  * Runtime behavior is unchanged: an undeclared API still passes through to
  * DSH. This script only helps a developer notice a surface that is not yet
@@ -30,6 +31,8 @@ try {
 }
 
 const covered = new Set(listDshCompatSurfaces())
+/** Normalized service/property prefixes declared in a feature's capabilities contract. */
+const capabilityCovered = new Set()
 const NON_SERVICE_MEMBERS = new Set([
   'get', 'inject', 'on', 'once', 'effect', 'plugin', 'emit', 'serial', 'parallel', 'bail', 'waterfall',
   'extend', 'isolate', 'intercept', 'set', 'provide', 'accessor', 'mixin', 'root', 'scope', 'fiber',
@@ -102,6 +105,29 @@ function collectFromSource(file) {
     addUsage(name, kind, relativeFile, lineOf(node))
   }
 
+  function collectCapabilityPaths(node) {
+    const capabilities = unwrap(node)
+    if (!ts.isObjectLiteralExpression(capabilities)) return
+    for (const groupProperty of capabilities.properties) {
+      if (!ts.isPropertyAssignment(groupProperty)) continue
+      const groupName = ts.isIdentifier(groupProperty.name) || ts.isStringLiteral(groupProperty.name)
+        ? groupProperty.name.text : undefined
+      if (groupName !== 'required' && groupName !== 'optional') continue
+      const group = unwrap(groupProperty.initializer)
+      if (!ts.isObjectLiteralExpression(group)) continue
+      for (const shapeProperty of group.properties) {
+        if (!ts.isPropertyAssignment(shapeProperty)) continue
+        const path = ts.isIdentifier(shapeProperty.name) || ts.isStringLiteral(shapeProperty.name)
+          ? shapeProperty.name.text : undefined
+        if (path === undefined) continue
+        const parts = path.split('.')
+        for (let index = 1; index <= parts.length; index += 1) {
+          capabilityCovered.add(parts.slice(0, index).join('.'))
+        }
+      }
+    }
+  }
+
   function visit(node) {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer !== undefined) {
       const initializer = unwrap(node.initializer)
@@ -116,6 +142,10 @@ function collectFromSource(file) {
           if (literal !== undefined) record(element, literal, 'requires')
         }
       }
+    }
+
+    if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === 'capabilities') {
+      collectCapabilityPaths(node.initializer)
     }
 
     if (ts.isPropertyAccessExpression(node) && isCtxLike(node.expression) && !NON_SERVICE_MEMBERS.has(node.name.text)) {
@@ -162,7 +192,10 @@ for (const entry of readdirSync(packagesRoot, { withFileTypes: true })) {
 }
 
 const names = [...usages.keys()].sort()
-const uncovered = names.filter(name => !covered.has(name))
+const coveredByCapability = name => capabilityCovered.has(name)
+  || capabilityCovered.has(name.replaceAll(':', '.'))
+const isCovered = name => covered.has(name) || coveredByCapability(name)
+const uncovered = names.filter(name => !isCovered(name))
 
 if (names.length === 0) {
   console.log(`check-api-usage: no API usages found in ${scannedFiles} source files`)
@@ -172,7 +205,7 @@ if (names.length === 0) {
 console.log(`check-api-usage: ${names.length} API name(s) used across ${scannedFiles} source files`)
 for (const name of names) {
   const entries = usages.get(name)
-  const marker = covered.has(name) ? 'ok ' : 'NEW'
+  const marker = isCovered(name) ? 'ok ' : 'NEW'
   const first = entries[0]
   console.log(`  ${marker} ${name}  (${entries.length} occurrence${entries.length === 1 ? '' : 's'}, first: ${first.file}:${first.line} ${first.kind})`)
 }
@@ -183,11 +216,11 @@ if (uncovered.length === 0) {
 }
 
 console.log('')
-console.log('API names without a compat checker (runtime still passes them through):')
+console.log('API names without a compat checker or declared capability contract:')
 for (const name of uncovered) {
   console.log(`  ${name}`)
   for (const entry of usages.get(name)) console.log(`    ${entry.file}:${entry.line} (${entry.kind})`)
 }
 console.log('')
-console.log('Add a checker to libs/dsh-compat/src/index.ts or confirm the name is intentionally unmanaged.')
+console.log('Add a checker to libs/dsh-compat/src/index.ts, declare a capability path, or confirm the name is intentionally unmanaged.')
 process.exit(soft ? 0 : 1)

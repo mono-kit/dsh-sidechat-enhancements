@@ -98,7 +98,7 @@ function validateManifest(raw, file) {
       if (!/^[a-z0-9][a-z0-9-]*$/u.test(id)) throw new Error(`${file}: invalid feature id ${JSON.stringify(id)}`)
       if (feature === null || typeof feature !== 'object' || Array.isArray(feature)) throw new Error(`${file}: feature ${id} must be an object`)
       for (const key of Object.keys(feature)) {
-        if (key !== 'policy' && key !== 'requires') {
+        if (key !== 'policy' && key !== 'requires' && key !== 'capabilities') {
           throw new Error(`${file}: feature ${id} field ${JSON.stringify(key)} is not supported in a manifest (mount is resolved from @compat-feature)`)
         }
       }
@@ -108,13 +108,44 @@ function validateManifest(raw, file) {
       if (feature.requires !== undefined && (!Array.isArray(feature.requires) || feature.requires.some(item => typeof item !== 'string' || item.length === 0))) {
         throw new Error(`${file}: feature ${id} requires must be an array of non-empty strings`)
       }
+      const capabilities = feature.capabilities === undefined
+        ? undefined
+        : validateCapabilities(feature.capabilities, file, id)
       targets[target][id] = {
         ...(feature.policy === undefined ? {} : { policy: feature.policy }),
         ...(feature.requires === undefined ? {} : { requires: [...feature.requires] }),
+        ...(capabilities === undefined ? {} : { capabilities }),
       }
     }
   }
   return targets
+}
+
+function validateCapabilities(value, file, id) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${file}: feature ${id} capabilities must be an object`)
+  }
+  const normalized = {}
+  for (const [groupName, group] of Object.entries(value)) {
+    if (groupName !== 'required' && groupName !== 'optional') {
+      throw new Error(`${file}: feature ${id} capability group ${JSON.stringify(groupName)} is not supported`)
+    }
+    if (group === null || typeof group !== 'object' || Array.isArray(group)) {
+      throw new Error(`${file}: feature ${id} capabilities.${groupName} must be an object`)
+    }
+    const shapes = {}
+    for (const [path, methods] of Object.entries(group)) {
+      if (typeof path !== 'string' || path.length === 0 || path.split('.').some(part => part.length === 0)) {
+        throw new Error(`${file}: feature ${id} capability path must be a non-empty dot path`)
+      }
+      if (!Array.isArray(methods) || methods.some(method => typeof method !== 'string' || method.length === 0)) {
+        throw new Error(`${file}: feature ${id} capability ${path} must list method names`)
+      }
+      shapes[path] = [...methods]
+    }
+    normalized[groupName] = shapes
+  }
+  return normalized
 }
 
 function parseManifest(file) {
@@ -207,6 +238,7 @@ function generateTargetFile(packageDir, target, features, markers) {
     const fields = [`mount: ${marker.exportName}`]
     if (feature.policy !== undefined) fields.unshift(`policy: ${quote(feature.policy)}`)
     if (feature.requires !== undefined) fields.push(`requires: [${feature.requires.map(quote).join(', ')}]`)
+    if (feature.capabilities !== undefined) fields.push(`capabilities: ${JSON.stringify(feature.capabilities)}`)
     featureLines.push(`    ${quote(id)}: { ${fields.join(', ')} },`)
   }
 

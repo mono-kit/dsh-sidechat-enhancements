@@ -2,6 +2,20 @@ import type { CompatStatusStore } from './status.js';
 export { createCompatStatusStore } from './status.js';
 export type { CompatFeatureStatus, CompatStatusPhase, CompatStatusUpdate } from './status.js';
 export type { CompatStatusStore };
+type CapabilityGroups = Readonly<Record<string, readonly string[]>>;
+/** Feature-specific sub-shapes checked in addition to the service-level surfaces. */
+export interface CompatCapabilities {
+    /**
+     * Dot paths from the Context into an object, followed by the methods the
+     * feature calls. A missing path or method disables the feature.
+     */
+    readonly required?: CapabilityGroups;
+    /**
+     * Optional capabilities. An absent path or method is allowed; a present value
+     * of the wrong type disables the feature so it cannot fail later at call time.
+     */
+    readonly optional?: CapabilityGroups;
+}
 /** Names of the runtime service surfaces that have a compatibility checker. */
 export declare function listDshCompatSurfaces(): readonly string[];
 /**
@@ -35,6 +49,8 @@ export interface CompatFeature<Ctx> {
     readonly policy?: CompatPolicy;
     /** DSH service names injected into this feature's own Cordis child scope. */
     readonly requires?: readonly string[];
+    /** Functional sub-shapes beyond whole-service checks, separate from Cordis injection names. */
+    readonly capabilities?: CompatCapabilities;
     /** Standard DSH feature entry point. It receives a normal DSH-shaped Context. */
     readonly mount: (ctx: Ctx) => unknown;
     /** Optional simpler implementation used when the primary API contract is unavailable. */
@@ -65,6 +81,7 @@ export declare function defineCompat<Ctx>(definition: CompatDefinition<Ctx>): Co
 export interface DshCompatManifestFeature {
     readonly policy?: CompatPolicy;
     readonly requires?: readonly string[];
+    readonly capabilities?: CompatCapabilities;
 }
 /** One runtime half of a plugin compatibility manifest. */
 export interface DshCompatManifestSection {
