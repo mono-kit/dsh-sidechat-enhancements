@@ -1,13 +1,14 @@
 /** Command-line options for the type generator. */
 /** Usage text shown by --help. */
-export const USAGE = `Usage: dsh-typegen --package <dir> [--check] [--force]
+export const USAGE = `Usage: dsh-typegen --package <dir> [--check] [--force] [--update-lock]
 
 Generate types/ from <dir>/types.config.json.
 
 Options:
   --package <dir>  Package directory to operate on (default: current directory)
-  --check          Generate into staging and fail if it differs from types/
+  --check          Generate from types.lock.json into staging and fail if it differs from types/
   --force          Regenerate even when versions.json says types/ is current
+  --update-lock    Resolve dependencies afresh, write types.lock.json and regenerate types/
   --help           Show this help
 
 Exit codes: 0 success/up to date, 1 --check mismatch, 2 setup or install failure.
@@ -23,6 +24,7 @@ export function parseArgs(argv, cwd = process.cwd()) {
     let packageDir = cwd;
     let check = false;
     let force = false;
+    let updateLock = false;
     let help = false;
     for (let index = 0; index < argv.length; index += 1) {
         const arg = argv[index];
@@ -30,6 +32,8 @@ export function parseArgs(argv, cwd = process.cwd()) {
             check = true;
         else if (arg === '--force')
             force = true;
+        else if (arg === '--update-lock')
+            updateLock = true;
         else if (arg === '--help' || arg === '-h')
             help = true;
         else if (arg === '--package') {
@@ -49,5 +53,7 @@ export function parseArgs(argv, cwd = process.cwd()) {
             throw new Error(`unknown argument: ${arg}`);
         }
     }
-    return { packageDir, check, force, help };
+    if (check && updateLock)
+        throw new Error('--check cannot be combined with --update-lock');
+    return { packageDir, check, force, updateLock, help };
 }

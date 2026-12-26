@@ -165,7 +165,11 @@ and upstream pin. The shared TypeScript CLI `tools/dsh-typegen` (`@monozx/dsh-ty
 reads it via `--package <dir>`; the package's `src/` holds TS sources and the
 separately built `lib/` holds the executable CLI. Moving the generator does not
 merge the pins: different plugins can follow different DSH versions. CI checks
-that built `lib` outputs stay current.
+that built `lib` outputs stay current. Every package with generated types also
+commits a `types.lock.json`; normal generation installs that complete graph with
+`npm ci`, so optional peers and transitive dependencies cannot float with new
+upstream prereleases. `--update-lock` is the only path that resolves a fresh graph
+and is followed by committing the lockfile together with the explicit pin change.
 
 The upstream ledger is package-owned data: any workspace package may keep
 `<package>/upstream-ledger/*.yaml` beside its code. `code` paths are relative to

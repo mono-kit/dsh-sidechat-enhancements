@@ -102,7 +102,7 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 
 ## 开发
 
-需要 Node.js 与 pnpm。以下命令在仓库根目录运行，作用于 workspace 中的各个包；只针对本包时可以在前面加上 `pnpm --filter @monozx/dsh-sidechat-enhancements`。首次运行类型生成器时需联网安装官方类型包。
+需要 Node.js 与 pnpm。以下命令在仓库根目录运行，作用于 workspace 中的各个包；只针对本包时可以在前面加上 `pnpm --filter @monozx/dsh-sidechat-enhancements`。首次运行类型生成器时会按 `types.lock.json` 联网安装固定的官方类型依赖图。
 自动标题与 DSH 标题服务的时序、状态机及约束见[自动标题实现说明](docs/auto-title-architecture.md)。
 
 | 命令 | 作用 |
@@ -112,8 +112,9 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 | `pnpm run typecheck` | 生成类型、写入 CSS shim，再用 tsc 检查 Client、测试与 Host。 |
 | `pnpm test` | 运行本包的完整能力测试套件（vitest，不允许空套件通过）。 |
 | `pnpm run watch` | 监听改动，仅重建 `lib/client.js`。 |
-| `pnpm run gen:types` | 按 `types.config.json` 重新生成 `types/`。 |
-| `pnpm run check:types` | 重新生成到临时目录，并与 `types/` 比较。 |
+| `pnpm run gen:types` | 按 `types.config.json` 并使用提交的 `types.lock.json` 通过 `npm ci` 重新生成 `types/`。 |
+| `pnpm run gen:types:lock` | 从 registry 重新解析上游版本，更新 `types.lock.json`，再重新生成 `types/`。 |
+| `pnpm run check:types` | 在临时目录按 lockfile 安装并重新生成类型，再与 `types/` 比较。 |
 | `pnpm run check:upstream` | 校验[上游缺口台账](../../upstream-ledger/README.md)；目标包版本变化后条目未复核时会失败。 |
 
 `lib/` 随仓库提交，以便直接安装。修改 `src/` 后请运行 `pnpm run build`，再按需刷新 DSH 页面或重启 profile。Host 端只有 `build` 会重新构建，`watch` 仅负责 Client 端。
@@ -142,7 +143,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 
 ### 构建与类型生成
 
-- `pnpm run gen:types` 调用共享工具 [`@monozx/dsh-typegen`](../../tools/dsh-typegen/README.md) 的 `dsh-typegen --package .`。该工具在 `src/` 中用 TypeScript 开发，`bin` 运行构建后的 `lib/` 产物。它读取本包自己的 `types.config.json`（包名、版本、声明文件），在 `.cache/types-work` 临时工程中通过 npm 安装这些包，将声明闭包复制到 `types/node_modules/`，然后写出 `types/index.d.ts` 入口声明与 `types/versions.json` 解析清单。`types/` 与 `.cache/` 均已列入 `.gitignore`；其他包可以保留自己的配置与版本 pin。
+- `pnpm run gen:types` 调用共享工具 [`@monozx/dsh-typegen`](../../tools/dsh-typegen/README.md) 的 `dsh-typegen --package .`。该工具在 `src/` 中用 TypeScript 开发，`bin` 运行构建后的 `lib/` 产物。它读取本包自己的 `types.config.json` 与提交的 `types.lock.json`，在 `.cache/types-work` 临时工程中通过 `npm ci` 安装锁定的完整依赖图，将声明闭包复制到 `types/node_modules/`，然后写出 `types/index.d.ts` 入口声明与 `types/versions.json` 解析清单。`types/` 与 `.cache/` 均已列入 `.gitignore`；其他包可以保留自己的配置、版本 pin 和 lockfile。lockfile 缺失或与配置不一致时，普通生成会失败，不会静默解析新的传递依赖。只有在有意修改 `types.config.json` 后才运行 `pnpm run gen:types:lock`，并把更新后的 `types.lock.json` 与 pin 改动一起审查、提交。
 - 生成的 `types/` 还用于检查本包使用的每一处官方接口。`tests/stubs/primitives-client.ts` 在 Node 测试中替代浏览器提供的 Primitives 模块。`src/client/locales.ts` 与全部 CSS Modules 都会进入 Client 构建；CSS Modules 插件（`tsdown.css-modules.ts`）生成带哈希的类名，以及 renderer 安装样式表所需的元数据。
 
 ### 适配新的 DSH / Side chat 版本
@@ -150,7 +151,7 @@ Host 端自动标题功能独立封装于 `src/auto-title/`；`src/index.ts` 在
 0. 运行 `pnpm run check:upstream`。它会列出 `verified` 与本包 `types.config.json` 当前版本不一致的条目；逐条按 `probe` 复核：缺口仍在就更新 `verified`；官方已有能力但没有达到 `ux.retireBar` 就保留，并填写 `officialCoverage`、`ux.officialShortfall`、`keepReason` 和 `recheckWhen`，不能因为功能等价就退役；只有在按 `ux.retireBar` 实测确认官方体验同等或更好，才删掉实现与 `tests` 中列出的专用测试、把 `tests` 改为 `[]`，并填写 `retiredIn` 与 `retirement`（`upstream-experience-parity` 必须附 `parityEvidence`）。详见[上游缺口台账](../../upstream-ledger/README.md)与[测试策略](../../docs/testing.md)。
 1. 更新 [`support.json`](support.json) 中的 `dsh.baseline` 与 `dsh.supportedRange` 至新的 DSH 版本线，并将 `types.config.json` 中的包版本更新至同一发布（`@deepseek-ai/dsh-*` 包通常与 DSH 同版本，`@deepseek-ai/cordis` 则按自己的版本线）；同时更新 `package.json` 中对应的 devDependency（例如 `@deepseek-ai/dsh-client-ui-primitives`）。
 2. 将 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 改为本构建支持的最低官方 Side chat 版本。
-3. 依次运行 `pnpm run gen:types`、`pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
+3. 修改 pin 后运行 `pnpm run gen:types:lock`，使配套的上游依赖图与 `types.lock.json` 一起刷新；再运行 `pnpm run typecheck`、`pnpm test`，处理由此产生的类型与测试 mock 问题，最后运行 `pnpm run build`。
 4. 发布后，在仓库根目录运行 `pnpm run release:tag:sidechat`。脚本会读取包版本与 `support.json` 中的 `dsh.baseline`，再为该 DSH 版本线运行 `npm dist-tag add @monozx/dsh-sidechat-enhancements@<version> dsh-<major>.<minor>`。使用 `-- --dry-run` 只打印 npm 命令，不修改 registry。如果同一发布版本之后在 `dsh.supportedRange` 接受的另一条 DSH 主/次版本线上验证通过，可用 `pnpm run release:tag:sidechat -- --line <major.minor>` 补上那条线；`--line` 可以重复传入以标记多条版本线。在包目录内运行 `pnpm run release:tag` 会执行同一个脚本。DSH 版本不受支持时的警告只会推荐带有当前 DSH 版本线 tag 的版本；没有对应 tag 时警告保持不可操作。
 
 0.3.1 版本线不要添加 `engines.dsh` 或 DSH peer dependency 范围：兼容性由各功能的运行时探测决定。[`support.json`](support.json) 保存本包的运行时策略：`requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion` 是对官方 Side chat 包的最低要求（官方包在运行时检测，不列入 `dsh.client.inject`）；`dsh.baseline` 记录本构建验证时的 DSH 版本，`dsh.supportedRange` 同时控制建议性的版本提示以及适合添加发布 tag 的 DSH 版本线。

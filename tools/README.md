@@ -14,7 +14,9 @@ Standalone npm tools and CLIs live here. They are deliberately separate from
 
 - [`dsh-typegen`](dsh-typegen/README.md) — generate a package's `types/` from
   that package's own `types.config.json`. TypeScript source lives in `src/`;
-  the CLI `bin` points at the separately built `lib/` output.
+  the CLI `bin` points at the separately built `lib/` output. Per-package
+  `types.lock.json` files pin the complete dependency graph for `npm ci`;
+  `--update-lock` is the explicit refresh path.
 
 ## Dev dependency versions
 

@@ -18,10 +18,14 @@ export interface GeneratorLayout {
   readonly npmCache: string
   readonly stagingDir: string
   readonly manifestFile: string
+  readonly lockFile: string
 }
 
 /** Layout marker matching the previous generator; unchanged so existing manifests stay valid. */
-const GENERATOR_VERSION = 4
+const GENERATOR_VERSION = 5
+
+/** npm flags shared by locked installs and explicit lock refreshes. */
+const NPM_INSTALL_FLAGS = ['--ignore-scripts', '--no-audit', '--no-fund'] as const
 
 /**
  * Derive all output/cache paths from a package directory.
@@ -41,6 +45,7 @@ export function layoutFor(packageDir: string, cwd = process.cwd()): GeneratorLay
     npmCache: join(cacheDir, 'npm'),
     stagingDir: join(cacheDir, 'types-staging'),
     manifestFile: join(packageRoot, 'types', 'versions.json'),
+    lockFile: join(packageRoot, 'types.lock.json'),
   }
 }
 
@@ -49,16 +54,29 @@ function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex')
 }
 
+/** Hash one file when present. */
+async function fileHash(path: string): Promise<string | undefined> {
+  try {
+    return sha256(await readFile(path, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
 /** Whether types/ is already current for this config and force flag. */
 async function upToDate(layout: GeneratorLayout, config: TypesConfig, force: boolean): Promise<boolean> {
   if (force || !existsSync(layout.manifestFile)) return false
+  const lockHash = await fileHash(layout.lockFile)
+  if (lockHash === undefined) return false
   try {
     const manifest = JSON.parse(await readFile(layout.manifestFile, 'utf8')) as {
       generatorVersion?: unknown
       configHash?: unknown
+      lockHash?: unknown
     }
     if (manifest.generatorVersion !== GENERATOR_VERSION) return false
     if (manifest.configHash !== sha256(JSON.stringify(config))) return false
+    if (manifest.lockHash !== lockHash) return false
     for (const entry of config.packages) {
       for (const file of entry.files) {
         const basename = file.split('/').at(-1)
@@ -71,8 +89,12 @@ async function upToDate(layout: GeneratorLayout, config: TypesConfig, force: boo
   }
 }
 
-/** Install the configured official packages into the throwaway npm project. */
-async function install(layout: GeneratorLayout, config: TypesConfig): Promise<void> {
+/**
+ * Install the configured official packages into the throwaway npm project.
+ * Normal runs reproduce the committed types.lock.json through npm ci; an
+ * explicit --update-lock resolves from the registry and becomes the new lock.
+ */
+async function install(layout: GeneratorLayout, config: TypesConfig, updateLock = false): Promise<void> {
   await mkdir(layout.workDir, { recursive: true })
   const manifest = {
     name: 'dsh-types-work',
@@ -80,14 +102,30 @@ async function install(layout: GeneratorLayout, config: TypesConfig): Promise<vo
     dependencies: Object.fromEntries(config.packages.map(entry => [entry.package, entry.version])),
   }
   await writeFile(join(layout.workDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', [
-    'install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false',
-  ], {
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const options = {
     cwd: layout.workDir,
-    stdio: 'inherit',
+    stdio: 'inherit' as const,
     env: { ...process.env, npm_config_cache: layout.npmCache },
-  })
-  if (result.status !== 0) throw new Error(`generator: npm install failed in ${layout.workDir}`)
+  }
+  if (updateLock) {
+    await rm(join(layout.workDir, 'node_modules'), { recursive: true, force: true })
+    await rm(join(layout.workDir, 'package-lock.json'), { force: true })
+    const result = spawnSync(npm, ['install', ...NPM_INSTALL_FLAGS], options)
+    if (result.status !== 0) throw new Error(`generator: npm install --update-lock failed in ${layout.workDir}`)
+    const lock = await readFile(join(layout.workDir, 'package-lock.json'), 'utf8')
+    JSON.parse(lock)
+    await writeFile(layout.lockFile, lock)
+    return
+  }
+  if (!existsSync(layout.lockFile)) {
+    throw new Error(`generator: ${layout.lockFile} is missing; run dsh-typegen --package <dir> --update-lock`)
+  }
+  await cp(layout.lockFile, join(layout.workDir, 'package-lock.json'), { force: true })
+  const result = spawnSync(npm, ['ci', ...NPM_INSTALL_FLAGS], options)
+  if (result.status !== 0) {
+    throw new Error(`generator: npm ci failed in ${layout.workDir}; types.lock.json may not match types.config.json or the registry is unavailable. Run dsh-typegen --package <dir> --update-lock to refresh the lockfile after an intentional pin change.`)
+  }
 }
 
 /** Read one installed package's manifest. */
@@ -143,6 +181,10 @@ async function resolvedVersions(layout: GeneratorLayout): Promise<Record<string,
 
 /** Build the staging tree for this config. */
 async function generate(layout: GeneratorLayout, config: TypesConfig): Promise<void> {
+  const lockHash = await fileHash(layout.lockFile)
+  if (lockHash === undefined) {
+    throw new Error(`generator: ${layout.lockFile} is missing; run dsh-typegen --package <dir> --update-lock`)
+  }
   await rm(layout.stagingDir, { recursive: true, force: true })
   await mkdir(layout.stagingDir, { recursive: true })
   await copyDeclarationClosure(join(layout.workDir, 'node_modules'), join(layout.stagingDir, 'node_modules'))
@@ -204,6 +246,7 @@ async function generate(layout: GeneratorLayout, config: TypesConfig): Promise<v
   await writeFile(join(layout.stagingDir, 'versions.json'), `${JSON.stringify({
     generatorVersion: GENERATOR_VERSION,
     configHash: sha256(JSON.stringify(config)),
+    lockHash,
     packages,
     resolved: await resolvedVersions(layout),
   }, null, 2)}\n`)
@@ -247,6 +290,15 @@ export async function treeDiff(left: string, right: string): Promise<string[]> {
 export async function runGenerator(options: CliOptions, config?: TypesConfig): Promise<number> {
   const layout = layoutFor(options.packageDir)
   const activeConfig = config ?? await readConfig(layout.configFile)
+  if (options.check && options.updateLock) throw new Error('--check cannot be combined with --update-lock')
+  if (options.updateLock) {
+    await install(layout, activeConfig, true)
+    await generate(layout, activeConfig)
+    await rm(layout.typesDir, { recursive: true, force: true })
+    await rename(layout.stagingDir, layout.typesDir)
+    console.log('gen-types: refreshed types.lock.json and generated types/')
+    return 0
+  }
   if (options.check) {
     await install(layout, activeConfig)
     await generate(layout, activeConfig)
