@@ -245,3 +245,12 @@ export function createNoticeCenter(): NoticeCenter {
     clear,
   }
 }
+
+export {
+  createNoticeManager,
+  type ManagedNotice,
+  type NoticeManager,
+  type NoticeSource,
+} from './manager.js'
+export * from './warning-dismissal.js'
+export * from './plugin-update-notices.js'

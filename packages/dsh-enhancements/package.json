@@ -58,7 +58,6 @@
     }
   },
   "dependencies": {
-    "@monozx/dsh-runtime-checks": "workspace:^",
     "@monozx/dsh-compat": "workspace:^"
   },
   "devDependencies": {

@@ -61,7 +61,9 @@ describe('OfficialSideChatPanel', () => {
     await act(async () => { root = create(<OfficialSideChatPanel {...props} />) })
     await act(async () => { await Promise.resolve(); await Promise.resolve() })
 
-    expect(instanceText(root!.root)).toContain('officialStatusRunning')
+    const rendered = instanceText(root!.root)
+    expect(rendered.indexOf('compatPanelTitle')).toBeLessThan(rendered.indexOf('officialPanelTitle'))
+    expect(rendered).toContain('officialStatusRunning')
     expect(instanceText(root!.root)).toContain(OFFICIAL_VERSION)
     const openGuide = buttons(root!).find(button => instanceText(button) === 'installGuideOpen')
     expect(openGuide).toBeDefined()

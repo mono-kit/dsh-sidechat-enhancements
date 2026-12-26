@@ -49,10 +49,6 @@ importers:
         version: 1.10.3
 
   libs/dsh-compat:
-    dependencies:
-      '@monozx/dsh-runtime-checks':
-        specifier: workspace:^
-        version: link:../dsh-runtime-checks
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -65,10 +61,32 @@ importers:
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0)(yaml@1.10.3))
 
   libs/dsh-notices:
+    dependencies:
+      '@monozx/dsh-compat':
+        specifier: workspace:^
+        version: link:../dsh-compat
+      '@monozx/dsh-release':
+        specifier: workspace:^
+        version: link:../dsh-release
     devDependencies:
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: 0.3.0-rc.2
+        version: 0.3.0-rc.2(@deepseek-ai/cordis@4.2.2-alpha.3)
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      lightningcss:
+        specifier: 'catalog:'
+        version: 1.33.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.2(typescript@5.9.3)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -76,19 +94,7 @@ importers:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0)(yaml@1.10.3))
 
-  libs/dsh-release-check:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 22.20.7
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(less@4.9.1)(sass@1.109.0)(stylus@0.62.0)(yaml@1.10.3))
-
-  libs/dsh-runtime-checks:
+  libs/dsh-release:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -105,9 +111,6 @@ importers:
       '@monozx/dsh-compat':
         specifier: workspace:^
         version: link:../../libs/dsh-compat
-      '@monozx/dsh-runtime-checks':
-        specifier: workspace:^
-        version: link:../../libs/dsh-runtime-checks
     devDependencies:
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.4.0-alpha.1
@@ -154,12 +157,9 @@ importers:
       '@monozx/dsh-notices':
         specifier: workspace:^
         version: link:../../libs/dsh-notices
-      '@monozx/dsh-release-check':
+      '@monozx/dsh-release':
         specifier: workspace:^
-        version: link:../../libs/dsh-release-check
-      '@monozx/dsh-runtime-checks':
-        specifier: workspace:^
-        version: link:../../libs/dsh-runtime-checks
+        version: link:../../libs/dsh-release
     devDependencies:
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.3.0-rc.2

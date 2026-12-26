@@ -1,102 +1,48 @@
-/** The single shell overlay that renders every notice in the bundle. */
-import { useSyncExternalStore, type ReactElement } from 'react';
-import {
-  IconCheckCircleOutlineRegular,
-  IconWarningOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives/client';
-import type { NoticeTone } from '@monozx/dsh-notices';
+/** Sidechat-bound adapter for the shared generic notice overlay host. */
+import type { ReactElement } from 'react';
+import { NoticeHost as SharedNoticeHost } from '@monozx/dsh-notices/ui';
+import type { Notice } from '@monozx/dsh-notices';
 import { noticeCenter } from './center.ts';
 import {
   dismissDshWarning,
   dshVersionFromNoticeId,
 } from './dsh-warning-dismissal.ts';
-import css from './notices.module.css';
-import { SELF_VERSION } from './updater.ts';
+import { SELF_PACKAGE, SELF_VERSION } from './updater.ts';
 
-function ToneIcon({ tone }: { readonly tone: NoticeTone }): ReactElement | null {
-  if (tone === 'neutral') return null;
-  if (tone === 'success') {
-    return (
-      <span className={`${css.noticeIcon} ${css.noticeIconSuccess}`} aria-hidden>
-        <IconCheckCircleOutlineRegular size={16} />
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`${css.noticeIcon} ${tone === 'warning' ? css.noticeIconWarning : css.noticeIconError}`}
-      aria-hidden
-    >
-      <IconWarningOutlineRegular size={16} />
-    </span>
-  );
+/** Package badge for notices that describe this bundle or its updates. */
+function noticePlugin(notice: Notice): string | undefined {
+  return notice.id.startsWith('dsh-version:')
+    || notice.id.startsWith('compat:')
+    || notice.id.startsWith('self-update:')
+    || notice.id.startsWith('self-update-failed:')
+    ? SELF_PACKAGE
+    : undefined;
 }
 
 interface NoticeHostProps {
   readonly t: (key: string) => string
+  /** Open this bundle's row on the Plugins page when the badge is activated. */
+  readonly openPlugin?: () => void
 }
 
 /**
- * Render the current notice stack. The stack is ordered by the center and the
- * same component hosts transient feedback and sticky compatibility warnings.
+ * Render sidechat's notice stack through the shared generic host.
+ * @param props - translator and Plugins-page navigation callback.
+ * @returns the notice overlay while notices are present.
  */
-export function NoticeHost({ t }: NoticeHostProps): ReactElement | null {
-  const notices = useSyncExternalStore(noticeCenter.subscribe, noticeCenter.getSnapshot);
-  if (notices.length === 0) return null;
-
-  const dismiss = (id: string): void => {
-    noticeCenter.dismiss(id);
-    const dshVersion = dshVersionFromNoticeId(id);
-    if (dshVersion !== undefined) {
-      dismissDshWarning({ dshVersion, pluginVersion: SELF_VERSION });
-    }
-  };
-
+export function NoticeHost({ t, openPlugin }: NoticeHostProps): ReactElement | null {
   return (
-    <div className={css.noticeStack}>
-      {notices.map(notice => (
-        <div
-          key={notice.id}
-          className={`${css.notice} ${
-            notice.tone === 'success'
-              ? css.noticeSuccess
-              : notice.tone === 'warning'
-                ? css.noticeWarning
-                : notice.tone === 'error'
-                  ? css.noticeError
-                  : ''
-          }`}
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-          aria-live='polite'
-          title={notice.title}
-        >
-          <ToneIcon tone={notice.tone} />
-          <span className={css.noticeBody}>
-            <span className={css.noticeText}>{notice.message}</span>
-            {notice.title === undefined || notice.title.trim() === ''
-              ? null
-              : <span className={css.noticeDetail}>{notice.title}</span>}
-          </span>
-          {notice.action === undefined ? null : (
-            <button
-              type='button'
-              className={css.noticeAction}
-              onClick={() => { notice.action?.onClick(); }}
-            >
-              {notice.action.label}
-            </button>
-          )}
-          {notice.dismissible ? (
-            <button
-              type='button'
-              className={css.noticeAction}
-              onClick={() => { dismiss(notice.id); }}
-            >
-              {t('dismiss')}
-            </button>
-          ) : null}
-        </div>
-      ))}
-    </div>
+    <SharedNoticeHost
+      center={noticeCenter}
+      t={t}
+      pluginOf={noticePlugin}
+      onPluginClick={openPlugin === undefined ? undefined : () => { openPlugin(); }}
+      onDismiss={(notice) => {
+        const dshVersion = dshVersionFromNoticeId(notice.id);
+        if (dshVersion !== undefined) {
+          dismissDshWarning({ dshVersion, pluginVersion: SELF_VERSION });
+        }
+      }}
+    />
   );
 }

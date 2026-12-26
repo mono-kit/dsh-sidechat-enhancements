@@ -17,10 +17,9 @@ DSH-facing units are **product plugin bundles**, not internal features.
 ```
 packages/dsh-sidechat-enhancements   one DSH plugin bundle: side-chat features
 packages/dsh-enhancements            optional management UI for real bundles
-libs/dsh-runtime-checks                  runtime API checks for DSH plugins
-libs/dsh-compat                      DSH-shaped context wrapper + build helper
-libs/dsh-notices                     render-free notice center (toasts + sticky warnings)
-libs/dsh-release-check               npm/support.json release compatibility lookup
+libs/dsh-compat                      DSH-shaped context wrapper, API/capability checks + build helper
+libs/dsh-release                     DSH/npm version lookup, self-update and update receipts
+libs/dsh-notices                     notice instances/order center, update-warning policy + generic UI
 tools/*                              standalone CLI/tool packages
 ```
 
@@ -43,7 +42,7 @@ numbers.
 
 The side-chat bundle also publishes an npm dist-tag `dsh-<major>.<minor>` for each
 DSH release line it supports. Its unsupported-DSH warning detects available releases
-through `@monozx/dsh-release-check`: it reads the npm package metadata and each
+through `@monozx/dsh-release`: it reads the npm package metadata and each
 candidate's own `support.json`, then returns the newest release whose
 `dsh.supportedRange` accepts the running DSH version. Dist-tags are release metadata,
 not the compatibility decision, and DSH's `engines.dsh` field is neither required
@@ -67,24 +66,26 @@ scope:
 - **Right-sidebar tab styling** is a static CSS module. When the DOM anchors are
   absent its selectors are inert; it has no runtime service contract.
 
-`@monozx/dsh-runtime-checks` supplies `evaluateCapabilities`, `methodsCheck`,
-`formatCapabilityFailures`, `guardSync`/`guardAsync` and related helpers for DSH
-plugins. It imports no DSH runtime modules so it can be bundled into Host and
-Client artifacts, but it is scoped to DSH plugin needs rather than presented as
-a general-purpose framework. It knows nothing about Side chat, Session titles,
+`@monozx/dsh-compat` supplies `evaluateCapabilities`, `methodsCheck`,
+`formatCapabilityFailures`, `guardSync`/`guardAsync` and the feature capability
+checks alongside the Context wrapper and status store. It imports no DSH runtime
+modules so it can be bundled into Host and Client artifacts. `@monozx/dsh-notices`
+owns notice centers/managers, dismissal-aware release-warning policy and reusable
+React overlay/update-panel components; `@monozx/dsh-release` owns DSH/npm release
+versions, self-update orchestration and HMR receipts. It knows nothing about Side chat, Session titles,
 plugin names or versions. Product flows such as the official Side chat installer remain private
 to their plugin bundle. Only when a second real consumer needs the same installer
 behavior should a generic component be extracted, parameterized by caller-owned
 package name, version source/requirements, health checks, install/activate
 actions and localized status copy.
 
-`@monozx/dsh-notices` supplies the render-free `NoticeCenter` used by plugin UIs:
-priority ordering, deduplication by notice id, toast lifetimes, sticky notices,
-dismissal state and immutable snapshots for `useSyncExternalStore`. It imports no
-DSH runtime, React, DOM or locale modules. A plugin owns one center, projects its
-own sources (operation feedback, compat status, advisory version checks) into it
-and renders the snapshot through one overlay host; the library is not a
-cross-plugin global service.
+`@monozx/dsh-notices` supplies per-plugin `NoticeCenter` instances, a multi-source
+manager for stable ordering across registered centers, dismissal storage and the
+generic release/compatibility update-notice policy. Its root entry remains
+render-free and has no module-level singleton across bundles. The separate `./ui`
+entry provides the reusable React notice host and compatibility/update panel and
+injects its own styles when loaded. A plugin or shell owns its manager/center
+instances and projects its own sources and localized copy into them.
 
 ## Build-time wrapping
 

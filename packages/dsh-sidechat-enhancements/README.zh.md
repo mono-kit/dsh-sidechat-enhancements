@@ -62,6 +62,8 @@ dsh plugin --profile web add "github:mono-kit/dsh-enhancements#<commit>&path:pac
 
 本包在 **Plugins** 中的页面包含一块 **官方 Side chat 插件** 面板。面板会列出 Catalog 目标版本、最低支持版本、已安装版本与当前状态，并根据状态给出对应操作：安装目标版本、启用、将低于最低要求的版本更新，或重新激活。另有 **重新检测** 按钮，无论成功或失败均有反馈。该面板通过 `pluginManager.listBundles()` 读取官方包，在 `plugin-manager/changed` 与 `connection/reset` 之后刷新，不进行定时轮询。
 
+同一页面还包含本包的 **DSH 兼容性与更新** 区块，显示当前 DSH 版本、声明支持范围与验证基线、启动兼容性结果及不可用功能，并检测 `support.json` 声明支持当前 DSH 的最新 npm 发布。**检测兼容版本** 与通知使用同一套发布检测逻辑；找到匹配版本后会提供行内更新操作，并通过 Plugin Manager 展示进度、需要重启和失败反馈。
+
 状态包括未安装、已安装版本低于最低要求、已安装但未启用、已启用但尚未激活、运行中，以及 Catalog 目标版本低于最低要求。已安装版本只要达到最低要求就受支持，即使与 Catalog 目标版本不同；比目标更新的已安装版本绝不会被降级。需要处理时，每个浏览器会话对每类问题仅在页面顶部提醒一次，文案与操作均与当前状态相符；点击即可打开安装引导。安装引导可随时从 Plugins 面板重新打开；需要处理时，右侧栏 Start 页还会出现 **Side chat 安装引导** 卡片。若无法自动安装，引导会提供 **Plugins** 中官方插件的入口及手动步骤。安装进度与失败信息通过本包的统一通知浮层提示。
 
 ![DSH 窗口：顶部一次性提示需要官方 Side chat 插件](docs/screenshots/sidechat-install-prompt.png)
@@ -108,8 +110,8 @@ DSH 0.3.0-rc.2 没有公开的 `sidebar.right.tab.add.actions` 插槽或 `render
 - 本 bundle 不声明 `engines.dsh`，也不声明 DSH peer dependency 范围。Host 和 Client 入口把每个内部功能放在各自的注入作用域中，启动时探测该功能的 API 表面。
 - 某个功能因缺少服务而等待、接口形状不受支持或正在使用 fallback 时，本 bundle 会在启动稳定后显示一条可关闭的提示。状态记录来自共享的 `@monozx/dsh-compat` 状态 store；安装反馈、compat 与 DSH 版本检查这些提示统一由 `@monozx/dsh-notices` 的 NoticeCenter 管理，并渲染在同一个浮层栈中；文案由本包自己维护。
 - 本包还会从 Client modules manifest 读取当前 DSH 发布版本；若 Host 没有提供版本标识则不显示版本提示。当前版本超出 [`support.json`](support.json) 中 `dsh.supportedRange` 时，启动稳定后会显示一条可关闭的版本提示。这只是建议性提示，不阻止功能挂载，compat 探测也不会比较 DSH 版本号。
-  提示通过独立的 `@monozx/dsh-release-check` 检测可用版本，不依赖 DSH 的 Plugin Manager。该库读取 npm packument 以及每个候选版本自己的 `support.json`，返回最新的、未废弃且 `dsh.supportedRange` 接受当前 DSH 版本的 bundle；只要范围匹配，预发布版本也会参与选择。DSH 的 Plugin Manager 只用于确认当前安装是否可通过 registry 更新，并在可以更新时执行选中的版本；安装进度、需要重启及失败重试都复用同一条提示。由于 DSH 的 HMR 会先卸载旧 bundle 再加载新版本，点击更新前会在 `sessionStorage` 写入一条带短 TTL 的一次性回执，并以 `globalThis` 作为内存兜底；新版本启动后消费回执并显示更新成功，若旧版本被回滚则显示失败，并由版本警告重新提供重试操作。npm `dist-tags` 仍是发布元数据，但不再决定兼容性。`file:`、`link:` 本地安装和 Git 安装不能通过这条路径自动更新，仍只显示没有安装操作的警告。
-  点击**关闭**会把这次确认写入当前浏览器的 `localStorage`，键为 `sidechat-enhancements:dsh-warning-dismissal`，记录被警告的 DSH 版本与本包版本。两者都匹配时，刷新页面后警告保持隐藏；任一版本变化，或在页面内执行 enable、disable、卸载、更新导致 Client bundle 被销毁时，提示会重新出现。该状态按浏览器 origin 隔离，其他浏览器或 DSH host 不共享。
+  提示通过独立的 `@monozx/dsh-release` 检测可用版本，不依赖 DSH 的 Plugin Manager。该库读取 npm packument 以及每个候选版本自己的 `support.json`，返回最新的、未废弃且 `dsh.supportedRange` 接受当前 DSH 版本的 bundle；只要范围匹配，预发布版本也会参与选择。DSH 的 Plugin Manager 只用于确认当前安装是否可通过 registry 更新，并在可以更新时执行选中的版本；安装进度、需要重启及失败重试都复用同一条提示。由于 DSH 的 HMR 会先卸载旧 bundle 再加载新版本，点击更新前会在 `sessionStorage` 写入一条带短 TTL 的一次性回执，并以 `globalThis` 作为内存兜底；新版本启动后消费回执并显示更新成功，若旧版本被回滚则显示失败，并由版本警告重新提供重试操作。npm `dist-tags` 仍是发布元数据，但不再决定兼容性。`file:`、`link:` 本地安装和 Git 安装不能通过这条路径自动更新，仍只显示没有安装操作的警告。
+  点击**关闭**会把这次确认写入当前浏览器的 `localStorage`，键为 `sidechat-enhancements:dsh-warning-dismissal`，记录被警告的 DSH 版本与本包版本。两者都匹配时，刷新页面后警告保持隐藏；任一版本变化，或在页面内执行 enable、disable、卸载、更新导致 Client bundle 被销毁时，提示会重新出现。即使警告已关闭，启动时仍会在后台检查是否有兼容当前 DSH 的新版本；一旦找到，该次刷新会重新显示带更新操作的警告。当前插件已经支持所运行的 DSH（例如已更新到兼容版本）时，不再发起更新检测。该状态按浏览器 origin 隔离，其他浏览器或 DSH host 不共享。
 - 0.3.0-rc.2 的官方 Side chat 在来源会话的 Session panel 中以 **Side conversations** 活动区列出未归档的已用侧聊。本包仍保留自己的右侧栏加号菜单作为就地体验增强；它不依赖加号插槽，而是通过浮层菜单接到加号控件。详见[上游缺口台账](upstream-ledger/sidechat-closed-history-menu.yaml)。
 - 官方 Side chat 包并非本包的 npm 依赖。运行时通过 `pluginManager.listBundles()` 读取：`version` 为已安装版本，`installTarget.version` 是仅在需要安装或更新时使用的 Catalog 目标版本。本包要求的最低版本见 [`support.json`](support.json) 中 `requiredPlugins["@deepseek-ai/dsh-client-ui-sidechat"].minimumVersion`，安装流程与状态面板将它作为下限校验，而不是要求精确匹配。
 - [`types.config.json`](types.config.json) 锁定的是生成本包 `types/` 所用的官方包与版本。每个插件包各自拥有一份配置，以便未来不同插件跟进不同的 DSH 版本线；共享的生成器位于 [`tools/dsh-typegen`](../../tools/dsh-typegen/README.md)。它仅为构建期的类型来源，不决定 profile 实际加载哪一份官方插件。
@@ -166,12 +168,15 @@ src/client/               Client 端：入口、本地化、快捷键迁移
 src/client/sidechat/      已关闭侧聊加号菜单、弹层适配与标签宽度样式
 src/client/popup-menu/    行内可编辑的通用弹出菜单行列表
 src/client/install-guide/ 安装引导、Plugins 面板与引导入口卡片
-src/client/notices/       NoticeCenter 实例、来源适配与统一浮层宿主
+src/client/notices/       sidechat 通知中心绑定，以及共享策略/UI 的适配层
 tests/                    vitest 用例与浏览器 primitives stub
 locale/                   Plugin Manager 元数据、UI 文案与通知，每种语言一份 JSON
 lib/                      构建产物，随仓库提交
 types/                    生成的声明（gitignore）
 scripts/                  CSS Module shim
+../../libs/dsh-notices/     共享通知管理器、警告/更新策略与 UI 组件
+../../libs/dsh-release/     共享 DSH/npm 发布检测、自更新与更新回执
+../../libs/dsh-compat/      共享运行时兼容检查与 wrapper 生成构建辅助
 ../../tools/dsh-typegen/    共享 TypeScript 类型生成器（构建产物在 lib/）
 ```
 

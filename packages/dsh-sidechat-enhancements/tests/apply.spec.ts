@@ -10,9 +10,10 @@ import { CLOSED_HISTORY_NS } from '../src/client/sidechat/closed-history-menu.ts
 import { compatStatus } from '../src/client/compat-status.ts'
 import { NOTICES_NS } from '../src/client/notices/index.tsx'
 import { noticeCenter } from '../src/client/notices/center.ts'
+import { SELF_PACKAGE } from '../src/client/notices/updater.ts'
 
 /** Build a fake root with the minimal services that apply consumes. */
-function fakeRoot(hasOfficial = true): {
+function fakeRoot(hasOfficial = true, pluginNavigation?: { readonly openBundle: ReturnType<typeof vi.fn> }): {
   readonly ctx: ClientContext
   readonly registeredCopies: { namespace: string; locale: string }[]
   readonly slotOptions: Readonly<Record<string, unknown>>[]
@@ -36,6 +37,7 @@ function fakeRoot(hasOfficial = true): {
   const ctx = {
     get: (name: string) => name === 'remote.sidechat'
       ? (hasOfficial ? { archiveUnused: vi.fn(), fork: vi.fn() } : undefined)
+      : name === 'pluginNavigation' ? pluginNavigation
       : name === 'remote' ? ctx.remote
         : name === 'remote.session' ? sidechatRemote
         : name === 'slots' ? ctx.slots
@@ -112,6 +114,17 @@ describe('apply', () => {
     expect(disposeRemote).toHaveBeenCalledWith('plugin-manager/changed', expect.any(Function))
     expect(onConnectionReset).toHaveBeenCalledWith('connection/reset', expect.any(Function))
     expect(officialSideChat.getSnapshot().status).toBe('available')
+    await dispose()
+  })
+
+  it('opens the sidechat bundle through pluginNavigation from the notice badge action', async () => {
+    const openBundle = vi.fn()
+    const { ctx, slotOptions } = fakeRoot(true, { openBundle })
+    const dispose = await apply(ctx)
+    const noticeSlot = slotOptions.find(slot => slot.id === 'monozx-sidechat-enhancements.notices')
+    const injected = (noticeSlot?.inject as () => { readonly openPlugin?: () => void })()
+    injected.openPlugin?.()
+    expect(openBundle).toHaveBeenCalledExactlyOnceWith(SELF_PACKAGE)
     await dispose()
   })
 })

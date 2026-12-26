@@ -7,12 +7,14 @@
  * runtime surfaces it knows about before a `ctx.inject(...)` callback runs and
  * filters optional Remote namespaces that no longer satisfy their contract.
  */
-import { errorMessage, methodsCheck } from '@monozx/dsh-runtime-checks'
+import { errorMessage, methodsCheck } from './runtime-checks.js'
 import type { CompatStatusStore } from './status.js'
 
 export { createCompatStatusStore } from './status.js'
 export type { CompatFeatureStatus, CompatStatusPhase, CompatStatusUpdate } from './status.js'
 export type { CompatStatusStore }
+export * from './runtime-checks.js'
+export * from './issues.js'
 
 type SurfaceCheck = (value: unknown) => boolean | string
 
@@ -76,16 +78,36 @@ interface ResolvedCapability {
 function resolveCapability(ctx: GateContext, path: string): ResolvedCapability {
   const parts = path.split('.')
   if (parts.some(part => part.length === 0)) return { found: false, value: undefined }
-  let current = readService(ctx, parts[0] as string)
-  for (const part of parts.slice(1)) {
-    if (current === null || current === undefined) return { found: false, value: undefined }
-    if (typeof current !== 'object' && typeof current !== 'function') return { found: false, value: undefined }
-    if (!(part in current)) return { found: false, value: undefined }
-    current = (current as Record<string, unknown>)[part]
+  // A path may start with a Cordis associated service key (`uiSession.sessionStatus`
+  // in older runtimes, normalized from/to `uiSession:sessionStatus` in newer ones)
+  // and continue into properties of that service. Try the longest service-key
+  // prefix first, then read only the remaining properties. Do not use `in` or a
+  // bare property read on the parent: associated services are virtual properties
+  // and their access may also require an explicit child-service injection.
+  for (let count = parts.length; count >= 1; count -= 1) {
+    const prefix = parts.slice(0, count).join('.')
+    let current = readServiceSafely(ctx, prefix)
+    if (current === null || current === undefined) continue
+    let complete = true
+    for (const part of parts.slice(count)) {
+      if (typeof current !== 'object' && typeof current !== 'function') {
+        complete = false
+        break
+      }
+      try {
+        current = (current as Record<string, unknown>)[part]
+      } catch {
+        complete = false
+        break
+      }
+      if (current === null || current === undefined) {
+        complete = false
+        break
+      }
+    }
+    if (complete) return { found: true, value: current }
   }
-  return current === null || current === undefined
-    ? { found: false, value: undefined }
-    : { found: true, value: current }
+  return { found: false, value: undefined }
 }
 
 function checkCapabilityGroup(ctx: GateContext, shapes: CapabilityGroups | undefined, optional: boolean): true | string {
@@ -359,6 +381,15 @@ function readService(ctx: GateContext, name: string): unknown {
   const get = ctx.get
   if (typeof get === 'function') return get.call(ctx, name)
   return ctx[name]
+}
+
+/** Read a service or a service-key prefix without letting a virtual-property access throw. */
+function readServiceSafely(ctx: GateContext, name: string): unknown {
+  try {
+    return readService(ctx, name)
+  } catch {
+    return undefined
+  }
 }
 
 function featureRequirements(feature: CompatFeature<any>): readonly string[] {

@@ -15,21 +15,22 @@ import {
 test('discovers all publishable packages in dependency order', () => {
   const packages = discoverReleasePackages(process.cwd())
   assert.deepEqual(packages.map(packageInfo => packageInfo.name), [
-    '@monozx/dsh-notices',
-    '@monozx/dsh-release-check',
-    '@monozx/dsh-runtime-checks',
     '@monozx/dsh-compat',
+    '@monozx/dsh-release',
+    '@monozx/dsh-notices',
     '@monozx/dsh-enhancements',
     '@monozx/dsh-sidechat-enhancements',
     '@monozx/dsh-compat-matrix',
     '@monozx/dsh-typegen',
   ])
-  assert.equal(packages.length, 8)
+  assert.equal(packages.length, 7)
   const index = name => packages.findIndex(packageInfo => packageInfo.name === name)
-  assert.ok(index('@monozx/dsh-runtime-checks') < index('@monozx/dsh-compat'))
+  assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-notices'))
+  assert.ok(index('@monozx/dsh-release') < index('@monozx/dsh-notices'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-enhancements'))
   assert.ok(index('@monozx/dsh-compat') < index('@monozx/dsh-sidechat-enhancements'))
-  assert.ok(index('@monozx/dsh-release-check') < index('@monozx/dsh-sidechat-enhancements'))
+  assert.ok(index('@monozx/dsh-release') < index('@monozx/dsh-sidechat-enhancements'))
+  assert.ok(index('@monozx/dsh-notices') < index('@monozx/dsh-sidechat-enhancements'))
 })
 
 test('sorts dependencies before dependents and detects cycles', () => {

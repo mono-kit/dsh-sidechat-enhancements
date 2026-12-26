@@ -27,6 +27,13 @@ The official Side chat namespace check requires `archiveUnused` and `fork` to be
 present as functions; a missing namespace or malformed namespace is filtered to
 `undefined` by the wrapper.
 
+The package also carries the runtime capability helpers consolidated from the
+former `@monozx/dsh-runtime-checks`: `evaluateCapabilities`, `methodsCheck`,
+`formatCapabilityFailures`, guarded calls and related shapes. Feature capability
+contracts and `collectCompatIssues` / `formatCompatIssues` live here too, so a
+plugin can declare, probe and project degraded features without another shared
+package.
+
 ## Build helper
 
 The unified plugin build uses `wrappedEntry()` from
@@ -95,6 +102,11 @@ declare that contract separately in `capabilities`:
 
 - Keys are dot paths from the Context to an object, and values are the methods
   the feature calls on that object. They are not injected as services.
+- A path may begin with a Cordis associated-service key, such as
+  `uiSession.sessionStatus`. Resolution tries the longest service-key prefix
+  first (so DSH 0.3's dotted key and DSH 0.4's normalized colon key both
+  resolve), then descends the remaining properties without relying on `in` or
+  reading a virtual child property from an un-injected parent context.
 - `required` must exist with every listed method as a function, otherwise the
   feature is disabled/fallback as usual. A failure reason names the exact path.
 - `optional` allows the path or method to be absent. If it is present but not a

@@ -7,9 +7,9 @@ import { installSidechatShortcutSetting } from './sidechat-shortcut-setting.ts'
 export const compat = defineCompat<any>({
   features: {
     "install-guide": { policy: "optional", mount: mountInstallGuide, requires: ["remote", "slots", "locale", "sidebarRightTabs"] },
-    "shortcut": { policy: "optional", mount: installSidechatShortcutSetting, requires: ["shortcuts"] },
+    "shortcut": { policy: "optional", mount: installSidechatShortcutSetting, requires: ["shortcuts"], capabilities: {"required":{"shortcuts.config":["getSnapshot","subscribe"],"shortcuts.catalog":["getSnapshot","subscribe"]}} },
     "closed-history": { policy: "optional", mount: mountClosedHistory, requires: ["remote", "remote.session", "slots", "locale", "sidebarRight", "sessions", "workspaces", "contextMenus"], capabilities: {"required":{"sidebarRight":["openResourceIn","openTabIn"]}} },
-    "activity": { policy: "optional", mount: mountSidechatActivity, requires: ["slots", "locale", "sidebarRight", "sessions", "workspaces", "uiSession"], capabilities: {"required":{"sidebarRight.mounted":["getSnapshot","subscribe"]}} },
+    "activity": { policy: "optional", mount: mountSidechatActivity, requires: ["slots", "locale", "sidebarRight", "sessions", "workspaces", "uiSession"], capabilities: {"required":{"sidebarRight.mounted":["getSnapshot","subscribe"],"uiSession.sessionStatus":["getSnapshot","subscribe"]},"optional":{"uiSession.sessionStatus":["mark"],"uiSession.sessionStatus.readingReady":["getSnapshot","subscribe"],"sidebarRight":["isExpanded","active"]}} },
     "notices": { policy: "optional", mount: mountNotices, requires: ["slots", "locale"] },
   },
 })

@@ -29,7 +29,12 @@ export default defineConfig({
     // Workspace libraries are private to this plugin bundle. The Web module
     // loader only provides DSH/React externals, so keep every @monozx helper
     // inside client.js instead of emitting require("@monozx/...").
-    alwaysBundle: ['@monozx/dsh-runtime-checks', '@monozx/dsh-compat', '@monozx/dsh-notices', '@monozx/dsh-release-check'],
+    alwaysBundle: [
+      '@monozx/dsh-compat',
+      '@monozx/dsh-notices',
+      '@monozx/dsh-notices/ui',
+      '@monozx/dsh-release',
+    ],
     neverBundle: [/^react(\/|$)/, /^react-dom(\/|$)/, '@deepseek-ai/dsh-client-ui-primitives/client'],
   },
   plugins: [cssModules({ id: ID })],

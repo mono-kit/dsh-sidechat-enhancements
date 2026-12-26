@@ -31,7 +31,7 @@ without a compat checker, and `check:upstream` for the gap ledger.
 
 ### 1. Shared library contracts
 
-`libs/dsh-runtime-checks`, `libs/dsh-compat`, `libs/dsh-release-check` and
+`libs/dsh-compat`, `libs/dsh-release`, `libs/dsh-notices` and
 `tools/dsh-typegen` have no
 DSH bundle lifecycle. Their tests cover the generic mechanics that every plugin
 depends on:
@@ -84,9 +84,9 @@ Current dedicated capability suites:
 | | right-sidebar tab width (`sidechat-tab-min-width`) | `tests/tab-width.spec.ts` |
 | | right-sidebar plus menu for closed sidechats (`sidechat-closed-history-menu`) | `tests/closed-history-menu.spec.tsx`, `tests/add-tab-menu.spec.tsx`, `tests/popup-menu-list.spec.tsx`, `tests/sidechat-menu-actions.spec.ts` |
 | `packages/dsh-enhancements` | manager panel: catalog state, install/enable/disable/uninstall calls, unavailable Remote | `tests/manager-logic.spec.ts`, `tests/manager-ui.spec.tsx`, `tests/apply.spec.ts` |
-| `libs/dsh-runtime-checks` | generic checks/guards | `tests/kit.spec.ts` |
-| `libs/dsh-compat` | transparent context wrapper, feature gate, build helper | `tests/compat.spec.ts`, `tests/define-compat.spec.ts`, `tests/build.spec.ts` |
-| `libs/dsh-release-check` | npm/support.json compatible-release lookup | `tests/release-check.spec.ts`, `tests/semver.spec.ts` |
+| `libs/dsh-compat` | runtime checks, capability issues, transparent context wrapper, feature gate, build helper | `tests/runtime-checks.spec.ts`, `tests/issues.spec.ts`, `tests/compat.spec.ts`, `tests/define-compat.spec.ts`, `tests/build.spec.ts` |
+| `libs/dsh-release` | DSH/npm release lookup, self-update identity and update receipts | `tests/release-check.spec.ts`, `tests/semver.spec.ts`, `tests/dsh-version.spec.ts`, `tests/self-update.spec.ts`, `tests/update-receipt.spec.ts` |
+| `libs/dsh-notices` | notice centers/managers, dismissal storage, update-warning policy | `tests/notices.spec.ts`, `tests/manager.spec.ts`, `tests/warning-dismissal.spec.ts` |
 | `tools/dsh-typegen` | shared type generator CLI/config/declarations/locked installs | `tests/args.spec.ts`, `tests/config.spec.ts`, `tests/declarations.spec.ts`, `tests/generator.spec.ts` |
 
 Tests that cover several features (manifest completeness, locale dictionaries,
@@ -107,9 +107,9 @@ The root package exposes:
 `test:affected` builds the workspace dependency graph from package.json
 (`dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`)
 and selects the owning package plus all transitive reverse dependents. For
-example a change in `libs/dsh-runtime-checks` selects that library,
-`libs/dsh-compat`, both plugin packages, and is the reason common-library
-changes cannot silently skip downstream tests. Root files that configure the
+example a change in `libs/dsh-release` selects `libs/dsh-notices` and the
+sidechat package, and is the reason common-library changes cannot silently skip
+downstream tests. Root files that configure the
 whole workspace (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`,
 `scripts/`, root Vitest/TypeScript config) select every package.
 

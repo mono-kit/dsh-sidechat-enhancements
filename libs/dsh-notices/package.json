@@ -1,8 +1,8 @@
 {
   "name": "@monozx/dsh-notices",
-  "version": "0.1.1-alpha.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "A render-free notice center for transient toasts and sticky, deduplicated compatibility warnings.",
+  "description": "Notice centers and instance/order management, plus reusable DSH plugin release-warning and update notice policies.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -25,7 +25,11 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ui": {
+      "types": "./lib/ui/index.d.ts",
+      "import": "./lib/ui/index.js"
+    }
   },
   "files": [
     "lib",
@@ -33,7 +37,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsdown --config tsdown.ui.config.ts && tsc -p tsconfig.ui.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
@@ -43,7 +47,18 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
+    "@types/react": "catalog:",
+    "lightningcss": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:"
   },
-  "sideEffects": false
+  "sideEffects": [
+    "./lib/ui/index.js"
+  ],
+  "dependencies": {
+    "@monozx/dsh-compat": "workspace:^",
+    "@monozx/dsh-release": "workspace:^"
+  }
 }

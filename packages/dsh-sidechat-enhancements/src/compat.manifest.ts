@@ -23,6 +23,12 @@ export default defineDshCompatManifest({
       shortcut: {
         policy: 'optional',
         requires: ['shortcuts'],
+        capabilities: {
+          required: {
+            'shortcuts.config': ['getSnapshot', 'subscribe'],
+            'shortcuts.catalog': ['getSnapshot', 'subscribe'],
+          },
+        },
       },
       'closed-history': {
         policy: 'optional',
@@ -39,6 +45,12 @@ export default defineDshCompatManifest({
         capabilities: {
           required: {
             'sidebarRight.mounted': ['getSnapshot', 'subscribe'],
+            'uiSession.sessionStatus': ['getSnapshot', 'subscribe'],
+          },
+          optional: {
+            'uiSession.sessionStatus': ['mark'],
+            'uiSession.sessionStatus.readingReady': ['getSnapshot', 'subscribe'],
+            sidebarRight: ['isExpanded', 'active'],
           },
         },
       },

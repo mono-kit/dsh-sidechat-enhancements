@@ -23,6 +23,6 @@ export default defineConfig({
   dts: false,
   sourcemap: false,
   outExtensions: () => ({ js: '.js' }),
-  deps: { alwaysBundle: ['@monozx/dsh-runtime-checks', '@monozx/dsh-compat'], neverBundle: [/^react(\/|$)/, /^react-dom(\/|$)/, '@deepseek-ai/dsh-client-ui-primitives/client'] },
+    deps: { alwaysBundle: ['@monozx/dsh-compat'], neverBundle: [/^react(\/|$)/, /^react-dom(\/|$)/, '@deepseek-ai/dsh-client-ui-primitives/client'] },
   plugins: [cssModules({ id: ID })],
 })

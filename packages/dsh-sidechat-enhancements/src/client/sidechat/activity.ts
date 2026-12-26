@@ -284,7 +284,7 @@ export function installSidechatActivity(ctx: ClientContext, t: (key: string) => 
       const mounted = sidebar.mounted?.getSnapshot()
       const activeTab = mounted !== undefined && sidebar.isExpanded?.() === true ? sidebar.active?.() : undefined
       const visibleTabs = visibleActivityTabKeys(openTabs, mounted, activeTab)
-      const ready = statusService.readingReady?.getSnapshot() ?? true
+      const ready = statusService.readingReady?.getSnapshot?.() ?? true
 
       // A legacy reminder stops being suppressed once it clears or its sidechat
       // starts another turn; a new completion is then a genuinely new message.
@@ -345,7 +345,7 @@ export function installSidechatActivity(ctx: ClientContext, t: (key: string) => 
     const offTabs = sidebar.openTabs?.subscribe(schedule) ?? (() => {})
     const offMounted = sidebar.mounted?.subscribe(schedule) ?? (() => {})
     const offStatus = statusService.subscribe(schedule)
-    const offReady = statusService.readingReady?.subscribe(schedule) ?? (() => {})
+    const offReady = statusService.readingReady?.subscribe?.(schedule) ?? (() => {})
     document.addEventListener('click', pointerListener, true)
     document.addEventListener('keydown', pointerListener, true)
     document.addEventListener('focusin', pointerListener, true)

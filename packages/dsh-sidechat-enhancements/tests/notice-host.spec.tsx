@@ -7,7 +7,7 @@ import {
   readDshWarningDismissal,
 } from '../src/client/notices/dsh-warning-dismissal.ts'
 import { NoticeHost } from '../src/client/notices/NoticeHost.tsx'
-import { SELF_VERSION } from '../src/client/notices/updater.ts'
+import { SELF_PACKAGE, SELF_VERSION } from '../src/client/notices/updater.ts'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -30,9 +30,9 @@ function text(node: ReactTestInstance | string): string {
   return node.children.map(child => text(child)).join('')
 }
 
-async function renderHost(): Promise<ReactTestRenderer> {
+async function renderHost(openPlugin?: () => void): Promise<ReactTestRenderer> {
   let root: ReactTestRenderer | undefined
-  await act(async () => { root = create(<NoticeHost t={(key: string) => key} />) })
+  await act(async () => { root = create(<NoticeHost t={(key: string) => key} openPlugin={openPlugin} />) })
   return root as ReactTestRenderer
 }
 
@@ -115,8 +115,55 @@ describe('NoticeHost', () => {
     expect(body).toContain('Some side-chat enhancements are unavailable in this DSH version.')
     expect(body).toContain('Session activity — Disabled (missing: mark)')
     expect(body).toContain('Plugin install guide — Disabled (missing: slots)')
+    expect(body.indexOf(SELF_PACKAGE)).toBeLessThan(body.indexOf('Session activity — Disabled'))
+    expect(body.indexOf('Session activity — Disabled')).toBeLessThan(
+      body.indexOf('Some side-chat enhancements are unavailable in this DSH version.'),
+    )
     const detail = root.root.findAll(node => node.props.className?.includes?.('noticeDetail'))
     expect(detail).toHaveLength(1)
+    await act(async () => { root.unmount() })
+  })
+
+  it('shows the bundle name as a distinct mention-style badge on its warnings', async () => {
+    noticeCenter.upsert({
+      id: 'dsh-version:0.4.0-alpha.1',
+      message: 'Unsupported DSH',
+      tone: 'warning',
+      priority: 60,
+    })
+    noticeCenter.upsert({
+      id: 'compat:activity',
+      message: 'Unavailable feature',
+      tone: 'warning',
+      priority: 50,
+    })
+    noticeCenter.notify({
+      id: 'sidechat.install-feedback',
+      message: 'Official Side chat plugin missing',
+      ttlMs: 0,
+    })
+    const root = await renderHost()
+
+    const badges = root.root.findAll(node => node.props.className?.includes?.('noticePlugin'))
+    expect(badges).toHaveLength(2)
+    for (const badge of badges) expect(text(badge)).toBe(SELF_PACKAGE)
+    expect(text(root.root)).toContain('Official Side chat plugin missing')
+    await act(async () => { root.unmount() })
+  })
+
+  it('opens this bundle on the Plugins page when its badge is clicked', async () => {
+    const openPlugin = vi.fn()
+    noticeCenter.upsert({
+      id: 'dsh-version:0.4.0-alpha.1',
+      message: 'Unsupported DSH',
+      tone: 'warning',
+      priority: 60,
+    })
+    const root = await renderHost(openPlugin)
+    const badge = root.root.find(node => node.type === 'button' && text(node) === SELF_PACKAGE)
+    await act(async () => { badge.props.onClick() })
+    expect(openPlugin).toHaveBeenCalledOnce()
+    expect(noticeCenter.getSnapshot()).toEqual([])
     await act(async () => { root.unmount() })
   })
 })

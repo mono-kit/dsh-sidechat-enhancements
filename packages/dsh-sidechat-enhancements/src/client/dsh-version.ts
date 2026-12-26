@@ -1,38 +1,17 @@
-/** Read the running DSH release and check it against this package's support range. */
-import { isDshVersionSupported as supportsDshRange } from '@monozx/dsh-release-check';
+/** This bundle's DSH support range plus the shared release helpers. */
+import {
+  isDshVersionSupported as supportsDshRange,
+  readDshVersion,
+} from '@monozx/dsh-release';
 import support from '../../support.json';
-import type { ClientContext } from './context.ts';
+
+export { readDshVersion };
 
 /** Advisory range from support.json; it warns but never blocks loading. */
 export const SUPPORTED_DSH_RANGE = support.dsh.supportedRange;
 
 /** Exact DSH release this build was validated against. */
 export const DSH_BASELINE = support.dsh.baseline;
-
-interface ReleaseCarrier {
-  readonly manifest?: {
-    readonly release?: {
-      readonly version?: unknown
-    }
-  }
-}
-
-/**
- * Read the Host release version advertised to the Client module system.
- * Older or custom Hosts may omit the release field; absence is not a mismatch.
- * @param ctx - Client context carrying the modules service.
- * @returns the release version, or undefined when the Host does not advertise one.
- */
-export function readDshVersion(ctx: Pick<ClientContext, 'get'>): string | undefined {
-  try {
-    const read = ctx.get.bind(ctx) as (name: string) => unknown;
-    const modules = read('modules') as ReleaseCarrier | undefined;
-    const version = modules?.manifest?.release?.version;
-    return typeof version === 'string' && version.trim().length > 0 ? version.trim() : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Check one DSH version against an exact version or a caret range. The check

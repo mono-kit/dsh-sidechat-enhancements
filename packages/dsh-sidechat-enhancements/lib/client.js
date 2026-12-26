@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react = require("react");
 		let react_jsx_runtime = require("react/jsx-runtime");
-		//#region ../../libs/dsh-runtime-checks/lib/index.js
+		//#region ../../libs/dsh-compat/lib/runtime-checks.js
 		/**
 		* Convert an unknown thrown value to a concise message.
 		* @param error - the thrown value.
@@ -114,6 +114,62 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
+		//#region ../../libs/dsh-compat/lib/issues.js
+		/** Locale keys for the user-facing names of supported optional features. */
+		const COMPAT_FEATURE_KEYS = {
+			"auto-title": "featureAutoTitle",
+			"install-guide": "featureInstallGuide",
+			"shortcut": "featureShortcut",
+			"closed-history": "featureClosedHistory",
+			"activity": "featureActivity",
+			"notices": "featureNotices"
+		};
+		/** Locale keys for the phases a feature can be in when it deserves a notice. */
+		const COMPAT_PHASE_KEYS = {
+			pending: "phasePending",
+			disabled: "phaseDisabled",
+			fallback: "phaseFallback"
+		};
+		/**
+		* Project statuses into the states a user can act on: a missing required
+		* service, an unavailable contract, or a feature that runs through a fallback.
+		* @param snapshot - current compat status entries.
+		* @param options - feature exclusions.
+		* @returns issues in declaration order.
+		*/
+		function collectCompatIssues(snapshot, options = {}) {
+			const excluded = new Set(options.excludeFeatures ?? []);
+			const issues = [];
+			for (const entry of snapshot) {
+				if (excluded.has(entry.feature)) continue;
+				if (entry.phase === "pending" && entry.missing.length > 0) issues.push({
+					feature: entry.feature,
+					phase: "pending",
+					detail: `missing: ${entry.missing.join(", ")}`
+				});
+				else if (entry.phase === "disabled" || entry.phase === "fallback") issues.push({
+					feature: entry.feature,
+					phase: entry.phase,
+					detail: entry.reason ?? entry.phase
+				});
+			}
+			return issues;
+		}
+		/**
+		* Format compat issues as visible, localized detail lines for notice bodies.
+		* @param issues - issues collected from the compat status store.
+		* @param t - notice translator.
+		* @returns one line per affected feature, with its phase and technical reason.
+		*/
+		function formatCompatIssues(issues, t) {
+			return issues.map((issue) => {
+				const featureKey = COMPAT_FEATURE_KEYS[issue.feature];
+				const feature = featureKey === void 0 ? issue.feature : t(featureKey);
+				const phase = t(COMPAT_PHASE_KEYS[issue.phase]);
+				return issue.detail.trim() === "" ? `${feature} — ${phase}` : `${feature} — ${phase} (${issue.detail})`;
+			}).join("\n");
+		}
+		//#endregion
 		//#region ../../libs/dsh-compat/lib/index.js
 		/**
 		* Transparent DSH API compatibility wrappers.
@@ -163,28 +219,34 @@ window.__ModuleLoader__.load({
 				found: false,
 				value: void 0
 			};
-			let current = readService(ctx, parts[0]);
-			for (const part of parts.slice(1)) {
-				if (current === null || current === void 0) return {
-					found: false,
-					value: void 0
+			for (let count = parts.length; count >= 1; count -= 1) {
+				let current = readServiceSafely(ctx, parts.slice(0, count).join("."));
+				if (current === null || current === void 0) continue;
+				let complete = true;
+				for (const part of parts.slice(count)) {
+					if (typeof current !== "object" && typeof current !== "function") {
+						complete = false;
+						break;
+					}
+					try {
+						current = current[part];
+					} catch {
+						complete = false;
+						break;
+					}
+					if (current === null || current === void 0) {
+						complete = false;
+						break;
+					}
+				}
+				if (complete) return {
+					found: true,
+					value: current
 				};
-				if (typeof current !== "object" && typeof current !== "function") return {
-					found: false,
-					value: void 0
-				};
-				if (!(part in current)) return {
-					found: false,
-					value: void 0
-				};
-				current = current[part];
 			}
-			return current === null || current === void 0 ? {
+			return {
 				found: false,
 				value: void 0
-			} : {
-				found: true,
-				value: current
 			};
 		}
 		function checkCapabilityGroup(ctx, shapes, optional) {
@@ -340,6 +402,14 @@ window.__ModuleLoader__.load({
 			const get = ctx.get;
 			if (typeof get === "function") return get.call(ctx, name);
 			return ctx[name];
+		}
+		/** Read a service or a service-key prefix without letting a virtual-property access throw. */
+		function readServiceSafely(ctx, name) {
+			try {
+				return readService(ctx, name);
+			} catch {
+				return;
+			}
 		}
 		function featureRequirements(feature) {
 			return feature.requires ?? [];
@@ -617,17 +687,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "侧边对话",
 			"activityApproval": "等待审批",
 			"activityPlanReview": "计划待审",
-			"activityAnswer": "等待回答"
+			"activityAnswer": "等待回答",
+			"featureAutoTitle": "自动标题",
+			"featureInstallGuide": "插件安装引导",
+			"featureShortcut": "快捷键迁移",
+			"featureClosedHistory": "已关闭侧聊菜单",
+			"featureActivity": "会话活动指示器",
+			"featureNotices": "通知",
+			"phasePending": "等待依赖",
+			"phaseDisabled": "已停用",
+			"phaseFallback": "降级运行",
+			"compatPanelTitle": "DSH 兼容性与更新",
+			"compatPanelHint": "检查当前构建与所运行 DSH 版本的兼容性，并查找 support.json 声明支持该版本的最新 npm 发布。",
+			"compatDshVersion": "当前 DSH",
+			"compatDeclaredSupport": "声明支持范围",
+			"compatBaseline": "验证基线：{baseline}",
+			"compatCompatibility": "兼容性",
+			"compatSupported": "当前构建支持此 DSH 版本",
+			"compatUnknown": "未提供 DSH 版本信息",
+			"compatUnsupportedNoIssues": "超出声明支持范围；启动检查未发现已知不兼容项。此构建可能仍可使用，但不受支持。",
+			"compatUnsupportedWithIssues": "超出声明支持范围；以下功能不可用。",
+			"compatIssues": "不可用功能",
+			"compatUpdateTitle": "兼容更新",
+			"compatUpdateCheck": "检查更新",
+			"compatUpdateChecking": "正在检测…",
+			"compatUpdateAvailable": "检测到兼容的最新版本：{version}",
+			"compatUpdateNone": "没有发现更新的兼容版本",
+			"compatUpdateInstall": "更新到 {version}",
+			"compatUpdateInstalling": "正在更新到 {version}…",
+			"compatUpdateInstalled": "已更新到 {version}",
+			"compatUpdateRestart": "已更新到 {version}，请重启 DSH 使其生效",
+			"compatUpdateFailed": "更新失败",
+			"compatUpdateUnavailable": "无法检测兼容更新"
 		};
 		var notices$7 = {
 			"unavailable": "当前 DSH 版本不支持部分侧聊增强功能，已跳过不兼容的功能。",
-			"dshVersionUnsupported": "当前 DSH 版本不在本侧聊增强的支持范围内，部分功能可能无法正常工作。",
+			"dshVersionUnsupported": "当前 DSH 版本不在声明支持范围内。本次启动检查未发现已知不兼容项，这个构建可能仍可使用，但不受支持。建议尽快更新到支持当前 DSH 的版本。",
 			"dshUpdateAction": "更新到 {version}",
 			"dshUpdateBusy": "正在将侧聊增强更新到 {version}…",
 			"dshUpdateComplete": "已更新到 {version}。如未自动生效，请重启 DSH。",
 			"dshUpdateFailed": "无法将侧聊增强更新到 {version}。可重试，或到 Plugins 手动更新。",
 			"dismiss": "关闭",
-			"dshVersionDetail": "当前 DSH：{current} · 支持范围：{supported} · 验证基线：{baseline}",
+			"dshVersionDetail": "当前 DSH：{current}\n声明支持范围：{supported}（验证基线：{baseline}）",
 			"dshUpdateAvailable": "有可用更新：{version}",
 			"featureAutoTitle": "自动标题",
 			"featureInstallGuide": "插件安装引导",
@@ -637,7 +738,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "通知",
 			"phasePending": "等待依赖",
 			"phaseDisabled": "已停用",
-			"phaseFallback": "降级运行"
+			"phaseFallback": "降级运行",
+			"dshVersionUnsupportedIncompatible": "当前 DSH 版本不在声明支持范围内，且启动检查发现以下功能不可用。请查看下方明细，并更新到支持当前 DSH 的版本。"
 		};
 		//#endregion
 		//#region locale/en.json
@@ -716,17 +818,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Side conversation",
 			"activityApproval": "Awaiting approval",
 			"activityPlanReview": "Plan review",
-			"activityAnswer": "Waiting for answer"
+			"activityAnswer": "Waiting for answer",
+			"featureAutoTitle": "Automatic titles",
+			"featureInstallGuide": "Plugin install guide",
+			"featureShortcut": "Shortcut migration",
+			"featureClosedHistory": "Closed side-chat history",
+			"featureActivity": "Session activity indicators",
+			"featureNotices": "Notices",
+			"phasePending": "Waiting for dependencies",
+			"phaseDisabled": "Disabled",
+			"phaseFallback": "Running in fallback mode",
+			"compatPanelTitle": "DSH compatibility and updates",
+			"compatPanelHint": "Checks this build against the running DSH version and finds the newest npm release whose support.json accepts it.",
+			"compatDshVersion": "Running DSH",
+			"compatDeclaredSupport": "Declared support",
+			"compatBaseline": "Validated baseline: {baseline}",
+			"compatCompatibility": "Compatibility",
+			"compatSupported": "Supported by this build",
+			"compatUnknown": "DSH version is not advertised",
+			"compatUnsupportedNoIssues": "Outside the declared range; startup checks found no known incompatibilities. This build may still work but is not supported.",
+			"compatUnsupportedWithIssues": "Outside the declared range; some features are unavailable below.",
+			"compatIssues": "Unavailable features",
+			"compatUpdateTitle": "Compatible update",
+			"compatUpdateCheck": "Check for updates",
+			"compatUpdateChecking": "Checking…",
+			"compatUpdateAvailable": "Latest compatible release: {version}",
+			"compatUpdateNone": "No newer compatible release found",
+			"compatUpdateInstall": "Update to {version}",
+			"compatUpdateInstalling": "Updating to {version}…",
+			"compatUpdateInstalled": "Updated to {version}",
+			"compatUpdateRestart": "Updated to {version}; restart DSH to load it",
+			"compatUpdateFailed": "Update failed",
+			"compatUpdateUnavailable": "Could not check for a compatible update"
 		};
 		var notices$6 = {
 			"unavailable": "Some side-chat enhancements are unavailable in this DSH version.",
-			"dshVersionUnsupported": "This DSH version is outside the support range of this side-chat enhancement build; some features may not work correctly.",
+			"dshVersionUnsupported": "This DSH version is outside the declared support range. This startup check found no known incompatibilities, so this build may still work, but it is not supported. Please update to a release that supports this DSH version when one is available.",
 			"dshUpdateAction": "Update to {version}",
 			"dshUpdateBusy": "Updating Side chat enhancements to {version}…",
 			"dshUpdateComplete": "Updated to {version}. Restart DSH if it does not reload.",
 			"dshUpdateFailed": "Could not update Side chat enhancements to {version}. Retry, or update from Plugins.",
 			"dismiss": "Dismiss",
-			"dshVersionDetail": "Running DSH: {current} · Supported: {supported} · Validated baseline: {baseline}",
+			"dshVersionDetail": "Running DSH: {current}\nDeclared support: {supported} (validated baseline: {baseline})",
 			"dshUpdateAvailable": "Update available: {version}",
 			"featureAutoTitle": "Automatic titles",
 			"featureInstallGuide": "Plugin install guide",
@@ -736,7 +869,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Notices",
 			"phasePending": "Waiting for dependencies",
 			"phaseDisabled": "Disabled",
-			"phaseFallback": "Running in fallback mode"
+			"phaseFallback": "Running in fallback mode",
+			"dshVersionUnsupportedIncompatible": "This DSH version is outside the declared support range, and the startup check found unavailable features. See the details below and update to a release that supports this DSH version."
 		};
 		//#endregion
 		//#region locale/ja.json
@@ -815,17 +949,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "サイド会話",
 			"activityApproval": "承認待ち",
 			"activityPlanReview": "計画レビュー待ち",
-			"activityAnswer": "回答待ち"
+			"activityAnswer": "回答待ち",
+			"featureAutoTitle": "自動タイトル",
+			"featureInstallGuide": "プラグインインストールガイド",
+			"featureShortcut": "ショートカットの移行",
+			"featureClosedHistory": "閉じたサイド会話の履歴",
+			"featureActivity": "セッションのアクティビティ表示",
+			"featureNotices": "通知",
+			"phasePending": "依存関係を待機中",
+			"phaseDisabled": "無効",
+			"phaseFallback": "フォールバックで実行中",
+			"compatPanelTitle": "DSH の互換性と更新",
+			"compatPanelHint": "このビルドと実行中の DSH バージョンの互換性を確認し、support.json がそのバージョンに対応する最新の npm リリースを探します。",
+			"compatDshVersion": "実行中の DSH",
+			"compatDeclaredSupport": "宣言されている対応範囲",
+			"compatBaseline": "検証済みベースライン：{baseline}",
+			"compatCompatibility": "互換性",
+			"compatSupported": "このビルドはこの DSH バージョンに対応しています",
+			"compatUnknown": "DSH バージョンが提供されていません",
+			"compatUnsupportedNoIssues": "宣言された範囲外です。起動チェックでは既知の非互換は見つかりませんでした。このビルドは引き続き動作する可能性がありますが、サポート対象外です。",
+			"compatUnsupportedWithIssues": "宣言された範囲外です。以下の機能が利用できません。",
+			"compatIssues": "利用できない機能",
+			"compatUpdateTitle": "互換性のある更新",
+			"compatUpdateCheck": "更新を確認",
+			"compatUpdateChecking": "チェック中…",
+			"compatUpdateAvailable": "見つかった互換性のある最新リリース：{version}",
+			"compatUpdateNone": "新しい互換リリースは見つかりませんでした",
+			"compatUpdateInstall": "{version} に更新",
+			"compatUpdateInstalling": "{version} に更新中…",
+			"compatUpdateInstalled": "{version} に更新しました",
+			"compatUpdateRestart": "{version} に更新しました。DSH を再起動して読み込んでください",
+			"compatUpdateFailed": "更新に失敗しました",
+			"compatUpdateUnavailable": "互換更新をチェックできませんでした"
 		};
 		var notices$5 = {
 			"unavailable": "この DSH バージョンでは一部のサイド会話拡張機能を利用できません。",
-			"dshVersionUnsupported": "この DSH バージョンはこのサイド会話拡張のサポート範囲外です。一部の機能が正しく動作しない可能性があります。",
+			"dshVersionUnsupported": "この DSH バージョンは宣言された対応範囲外です。今回の起動チェックでは既知の非互換は見つかりませんでした。このビルドは引き続き動作する可能性がありますが、サポート対象外です。この DSH バージョンに対応するリリースへ早めに更新してください。",
 			"dshUpdateAction": "バージョン {version} に更新",
 			"dshUpdateBusy": "サイド会話拡張を {version} に更新しています…",
 			"dshUpdateComplete": "{version} に更新しました。自動で反映されない場合は DSH を再起動してください。",
 			"dshUpdateFailed": "サイド会話拡張を {version} に更新できませんでした。再試行するか、Plugins から更新してください。",
 			"dismiss": "閉じる",
-			"dshVersionDetail": "実行中の DSH：{current} · 対応範囲：{supported} · 検証済みベースライン：{baseline}",
+			"dshVersionDetail": "実行中の DSH：{current}\n宣言されている対応範囲：{supported}（検証済みベースライン：{baseline}）",
 			"dshUpdateAvailable": "利用可能な更新：{version}",
 			"featureAutoTitle": "自動タイトル",
 			"featureInstallGuide": "プラグインインストールガイド",
@@ -835,7 +1000,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "通知",
 			"phasePending": "依存関係を待機中",
 			"phaseDisabled": "無効",
-			"phaseFallback": "フォールバックで実行中"
+			"phaseFallback": "フォールバックで実行中",
+			"dshVersionUnsupportedIncompatible": "この DSH バージョンは宣言された対応範囲外で、起動チェックにより利用できない機能が見つかりました。下の詳細を確認し、この DSH バージョンに対応するリリースへ更新してください。"
 		};
 		//#endregion
 		//#region locale/es.json
@@ -914,17 +1080,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Conversación lateral",
 			"activityApproval": "Esperando aprobación",
 			"activityPlanReview": "Plan pendiente de revisión",
-			"activityAnswer": "Esperando respuesta"
+			"activityAnswer": "Esperando respuesta",
+			"featureAutoTitle": "Títulos automáticos",
+			"featureInstallGuide": "Guía de instalación de plugins",
+			"featureShortcut": "Migración de atajos",
+			"featureClosedHistory": "Historial de chats laterales cerrados",
+			"featureActivity": "Indicadores de actividad de sesiones",
+			"featureNotices": "Avisos",
+			"phasePending": "Esperando dependencias",
+			"phaseDisabled": "Desactivado",
+			"phaseFallback": "Ejecución en modo alternativo",
+			"compatPanelTitle": "Compatibilidad y actualizaciones de DSH",
+			"compatPanelHint": "Comprueba la compatibilidad de esta compilación con la versión de DSH en ejecución y busca la última versión de npm cuyo support.json la admita.",
+			"compatDshVersion": "DSH en ejecución",
+			"compatDeclaredSupport": "Soporte declarado",
+			"compatBaseline": "Base validada: {baseline}",
+			"compatCompatibility": "Compatibilidad",
+			"compatSupported": "Esta compilación admite esta versión de DSH",
+			"compatUnknown": "La versión de DSH no está anunciada",
+			"compatUnsupportedNoIssues": "Fuera del rango declarado; las comprobaciones de inicio no encontraron incompatibilidades conocidas. Esta compilación podría seguir funcionando, pero no está soportada.",
+			"compatUnsupportedWithIssues": "Fuera del rango declarado; algunas funciones no están disponibles (abajo).",
+			"compatIssues": "Funciones no disponibles",
+			"compatUpdateTitle": "Actualización compatible",
+			"compatUpdateCheck": "Buscar actualizaciones",
+			"compatUpdateChecking": "Comprobando…",
+			"compatUpdateAvailable": "Última versión compatible encontrada: {version}",
+			"compatUpdateNone": "No se encontró una versión compatible más reciente",
+			"compatUpdateInstall": "Actualizar a {version}",
+			"compatUpdateInstalling": "Actualizando a {version}…",
+			"compatUpdateInstalled": "Actualizado a {version}",
+			"compatUpdateRestart": "Actualizado a {version}; reinicia DSH para cargarla",
+			"compatUpdateFailed": "Error en la actualización",
+			"compatUpdateUnavailable": "No se pudo comprobar si hay una actualización compatible"
 		};
 		var notices$4 = {
 			"unavailable": "Algunas mejoras de las conversaciones laterales no están disponibles en esta versión de DSH.",
-			"dshVersionUnsupported": "Esta versión de DSH está fuera del rango de soporte de esta mejora de conversaciones laterales; algunas funciones podrían no funcionar correctamente.",
+			"dshVersionUnsupported": "Esta versión de DSH está fuera del rango de compatibilidad declarado. Esta comprobación de inicio no encontró incompatibilidades conocidas, por lo que esta compilación podría seguir funcionando, pero no está soportada. Actualiza a una versión que admita esta versión de DSH cuando esté disponible.",
 			"dshUpdateAction": "Actualizar a {version}",
 			"dshUpdateBusy": "Actualizando las mejoras de conversaciones laterales a {version}…",
 			"dshUpdateComplete": "Actualizado a {version}. Reinicia DSH si no se recarga.",
 			"dshUpdateFailed": "No se pudieron actualizar las mejoras de conversaciones laterales a {version}. Reintenta o actualiza desde Plugins.",
 			"dismiss": "Cerrar",
-			"dshVersionDetail": "DSH en ejecución: {current} · Compatible: {supported} · Base validada: {baseline}",
+			"dshVersionDetail": "DSH en ejecución: {current}\nRango de compatibilidad declarado: {supported} (base validada: {baseline})",
 			"dshUpdateAvailable": "Actualización disponible: {version}",
 			"featureAutoTitle": "Títulos automáticos",
 			"featureInstallGuide": "Guía de instalación de plugins",
@@ -934,7 +1131,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Avisos",
 			"phasePending": "Esperando dependencias",
 			"phaseDisabled": "Desactivado",
-			"phaseFallback": "Ejecución en modo alternativo"
+			"phaseFallback": "Ejecución en modo alternativo",
+			"dshVersionUnsupportedIncompatible": "Esta versión de DSH está fuera del rango de compatibilidad declarado y la comprobación de inicio encontró funciones no disponibles. Revisa los detalles debajo y actualiza a una versión que admita esta versión de DSH."
 		};
 		//#endregion
 		//#region locale/fr.json
@@ -1013,17 +1211,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Conversation latérale",
 			"activityApproval": "En attente d'approbation",
 			"activityPlanReview": "Plan en attente d'examen",
-			"activityAnswer": "En attente de réponse"
+			"activityAnswer": "En attente de réponse",
+			"featureAutoTitle": "Titres automatiques",
+			"featureInstallGuide": "Guide d'installation des plugins",
+			"featureShortcut": "Migration des raccourcis",
+			"featureClosedHistory": "Historique des conversations latérales fermées",
+			"featureActivity": "Indicateurs d'activité des sessions",
+			"featureNotices": "Notifications",
+			"phasePending": "En attente des dépendances",
+			"phaseDisabled": "Désactivé",
+			"phaseFallback": "Exécution en mode de secours",
+			"compatPanelTitle": "Compatibilité et mises à jour DSH",
+			"compatPanelHint": "Vérifie la compatibilité de cette version avec la version de DSH en cours et recherche la dernière version npm dont le support.json l’accepte.",
+			"compatDshVersion": "DSH en cours",
+			"compatDeclaredSupport": "Prise en charge déclarée",
+			"compatBaseline": "Référence validée : {baseline}",
+			"compatCompatibility": "Compatibilité",
+			"compatSupported": "Cette version prend en charge cette version de DSH",
+			"compatUnknown": "La version de DSH n’est pas annoncée",
+			"compatUnsupportedNoIssues": "Hors de la plage déclarée ; les contrôles de démarrage n’ont trouvé aucune incompatibilité connue. Cette version pourrait encore fonctionner, mais elle n’est pas prise en charge.",
+			"compatUnsupportedWithIssues": "Hors de la plage déclarée ; certaines fonctions sont indisponibles (ci-dessous).",
+			"compatIssues": "Fonctions indisponibles",
+			"compatUpdateTitle": "Mise à jour compatible",
+			"compatUpdateCheck": "Rechercher des mises à jour",
+			"compatUpdateChecking": "Vérification…",
+			"compatUpdateAvailable": "Dernière version compatible trouvée : {version}",
+			"compatUpdateNone": "Aucune version compatible plus récente trouvée",
+			"compatUpdateInstall": "Mettre à jour vers {version}",
+			"compatUpdateInstalling": "Mise à jour vers {version}…",
+			"compatUpdateInstalled": "Mis à jour vers {version}",
+			"compatUpdateRestart": "Mis à jour vers {version} ; redémarre DSH pour la charger",
+			"compatUpdateFailed": "Échec de la mise à jour",
+			"compatUpdateUnavailable": "Impossible de vérifier une mise à jour compatible"
 		};
 		var notices$3 = {
 			"unavailable": "Certaines améliorations des conversations latérales ne sont pas disponibles dans cette version de DSH.",
-			"dshVersionUnsupported": "Cette version de DSH est hors de la plage prise en charge par cette amélioration des conversations latérales ; certaines fonctionnalités peuvent ne pas fonctionner correctement.",
+			"dshVersionUnsupported": "Cette version de DSH est en dehors de la plage de prise en charge déclarée. Ce contrôle au démarrage n’a trouvé aucune incompatibilité connue ; cette version pourrait donc encore fonctionner, mais elle n’est pas prise en charge. Mettez-la à jour vers une version compatible avec cette version de DSH dès que possible.",
 			"dshUpdateAction": "Mettre à jour vers {version}",
 			"dshUpdateBusy": "Mise à jour des améliorations des conversations latérales vers {version}…",
 			"dshUpdateComplete": "Mis à jour vers {version}. Redémarrez DSH si le rechargement ne se fait pas.",
 			"dshUpdateFailed": "Impossible de mettre à jour les améliorations des conversations latérales vers {version}. Réessayez ou mettez-les à jour depuis Plugins.",
 			"dismiss": "Fermer",
-			"dshVersionDetail": "DSH en cours : {current} · Pris en charge : {supported} · Référence validée : {baseline}",
+			"dshVersionDetail": "DSH en cours : {current}\nPlage de prise en charge déclarée : {supported} (référence validée : {baseline})",
 			"dshUpdateAvailable": "Mise à jour disponible : {version}",
 			"featureAutoTitle": "Titres automatiques",
 			"featureInstallGuide": "Guide d'installation des plugins",
@@ -1033,7 +1262,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Notifications",
 			"phasePending": "En attente des dépendances",
 			"phaseDisabled": "Désactivé",
-			"phaseFallback": "Exécution en mode de secours"
+			"phaseFallback": "Exécution en mode de secours",
+			"dshVersionUnsupportedIncompatible": "Cette version de DSH est en dehors de la plage de prise en charge déclarée et le contrôle au démarrage a trouvé des fonctionnalités indisponibles. Consultez les détails ci-dessous et mettez à jour vers une version compatible avec cette version de DSH."
 		};
 		//#endregion
 		//#region locale/de.json
@@ -1112,17 +1342,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Seitengespräch",
 			"activityApproval": "Wartet auf Genehmigung",
 			"activityPlanReview": "Plan wartet auf Überprüfung",
-			"activityAnswer": "Wartet auf Antwort"
+			"activityAnswer": "Wartet auf Antwort",
+			"featureAutoTitle": "Automatische Titel",
+			"featureInstallGuide": "Plugin-Installationshilfe",
+			"featureShortcut": "Tastenkürzel-Migration",
+			"featureClosedHistory": "Verlauf geschlossener Seitengespräche",
+			"featureActivity": "Sitzungsaktivitätsanzeigen",
+			"featureNotices": "Hinweise",
+			"phasePending": "Wartet auf Abhängigkeiten",
+			"phaseDisabled": "Deaktiviert",
+			"phaseFallback": "Eingeschränkter Modus",
+			"compatPanelTitle": "DSH-Kompatibilität und Updates",
+			"compatPanelHint": "Prüft die Kompatibilität dieses Builds mit der laufenden DSH-Version und sucht die neueste npm-Version, deren support.json sie unterstützt.",
+			"compatDshVersion": "Laufendes DSH",
+			"compatDeclaredSupport": "Deklarierter Support",
+			"compatBaseline": "Geprüfte Basis: {baseline}",
+			"compatCompatibility": "Kompatibilität",
+			"compatSupported": "Dieser Build unterstützt diese DSH-Version",
+			"compatUnknown": "DSH-Version wird nicht angegeben",
+			"compatUnsupportedNoIssues": "Außerhalb des deklarierten Bereichs; die Startprüfungen fanden keine bekannten Inkompatibilitäten. Dieser Build funktioniert eventuell weiterhin, wird aber nicht unterstützt.",
+			"compatUnsupportedWithIssues": "Außerhalb des deklarierten Bereichs; einige Funktionen sind nicht verfügbar (siehe unten).",
+			"compatIssues": "Nicht verfügbare Funktionen",
+			"compatUpdateTitle": "Kompatibles Update",
+			"compatUpdateCheck": "Nach Updates suchen",
+			"compatUpdateChecking": "Wird geprüft…",
+			"compatUpdateAvailable": "Neueste kompatible Version gefunden: {version}",
+			"compatUpdateNone": "Keine neuere kompatible Version gefunden",
+			"compatUpdateInstall": "Auf {version} aktualisieren",
+			"compatUpdateInstalling": "Wird auf {version} aktualisiert…",
+			"compatUpdateInstalled": "Auf {version} aktualisiert",
+			"compatUpdateRestart": "Auf {version} aktualisiert; starte DSH neu, um sie zu laden",
+			"compatUpdateFailed": "Update fehlgeschlagen",
+			"compatUpdateUnavailable": "Kompatibles Update konnte nicht geprüft werden"
 		};
 		var notices$2 = {
 			"unavailable": "Einige Seitenchat-Erweiterungen sind in dieser DSH-Version nicht verfügbar.",
-			"dshVersionUnsupported": "Diese DSH-Version liegt außerhalb des Unterstützungsbereichs dieser Seitenchat-Erweiterung; einige Funktionen funktionieren möglicherweise nicht richtig.",
+			"dshVersionUnsupported": "Diese DSH-Version liegt außerhalb des deklarierten Unterstützungsbereichs. Diese Startprüfung hat keine bekannten Inkompatibilitäten gefunden; dieser Build könnte daher noch funktionieren, wird aber nicht unterstützt. Bitte aktualisiere auf eine Version, die diese DSH-Version unterstützt, sobald sie verfügbar ist.",
 			"dshUpdateAction": "Auf {version} aktualisieren",
 			"dshUpdateBusy": "Seitenchat-Erweiterungen werden auf {version} aktualisiert…",
 			"dshUpdateComplete": "Auf {version} aktualisiert. Starte DSH neu, falls es nicht automatisch neu lädt.",
 			"dshUpdateFailed": "Die Seitenchat-Erweiterungen konnten nicht auf {version} aktualisiert werden. Versuche es erneut oder aktualisiere über Plugins.",
 			"dismiss": "Schließen",
-			"dshVersionDetail": "Ausgeführtes DSH: {current} · Unterstützt: {supported} · Geprüfte Basis: {baseline}",
+			"dshVersionDetail": "Ausgeführtes DSH: {current}\nDeklarierter Unterstützungsbereich: {supported} (geprüfte Basis: {baseline})",
 			"dshUpdateAvailable": "Verfügbares Update: {version}",
 			"featureAutoTitle": "Automatische Titel",
 			"featureInstallGuide": "Plugin-Installationshilfe",
@@ -1132,7 +1393,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Hinweise",
 			"phasePending": "Wartet auf Abhängigkeiten",
 			"phaseDisabled": "Deaktiviert",
-			"phaseFallback": "Eingeschränkter Modus"
+			"phaseFallback": "Eingeschränkter Modus",
+			"dshVersionUnsupportedIncompatible": "Diese DSH-Version liegt außerhalb des deklarierten Unterstützungsbereichs und die Startprüfung hat nicht verfügbare Funktionen gefunden. Sieh dir die Details unten an und aktualisiere auf eine Version, die diese DSH-Version unterstützt."
 		};
 		//#endregion
 		//#region locale/ru.json
@@ -1211,17 +1473,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Боковой разговор",
 			"activityApproval": "Ожидает одобрения",
 			"activityPlanReview": "План ждёт проверки",
-			"activityAnswer": "Ожидает ответа"
+			"activityAnswer": "Ожидает ответа",
+			"featureAutoTitle": "Автоматические заголовки",
+			"featureInstallGuide": "Мастер установки плагина",
+			"featureShortcut": "Миграция горячих клавиш",
+			"featureClosedHistory": "История закрытых боковых диалогов",
+			"featureActivity": "Индикаторы активности сессий",
+			"featureNotices": "Уведомления",
+			"phasePending": "Ожидание зависимостей",
+			"phaseDisabled": "Отключено",
+			"phaseFallback": "Работа в резервном режиме",
+			"compatPanelTitle": "Совместимость и обновления DSH",
+			"compatPanelHint": "Проверяет совместимость этой сборки с запущенной версией DSH и ищет новейшую версию npm, support.json которой её поддерживает.",
+			"compatDshVersion": "Запущенный DSH",
+			"compatDeclaredSupport": "Заявленная поддержка",
+			"compatBaseline": "Проверенная база: {baseline}",
+			"compatCompatibility": "Совместимость",
+			"compatSupported": "Эта сборка поддерживает данную версию DSH",
+			"compatUnknown": "Версия DSH не указана",
+			"compatUnsupportedNoIssues": "Вне заявленного диапазона; проверки при запуске не нашли известных несовместимостей. Сборка может продолжать работать, но не поддерживается.",
+			"compatUnsupportedWithIssues": "Вне заявленного диапазона; некоторые функции недоступны (см. ниже).",
+			"compatIssues": "Недоступные функции",
+			"compatUpdateTitle": "Совместимое обновление",
+			"compatUpdateCheck": "Проверить обновления",
+			"compatUpdateChecking": "Проверка…",
+			"compatUpdateAvailable": "Найдена новейшая совместимая версия: {version}",
+			"compatUpdateNone": "Более новая совместимая версия не найдена",
+			"compatUpdateInstall": "Обновить до {version}",
+			"compatUpdateInstalling": "Обновление до {version}…",
+			"compatUpdateInstalled": "Обновлено до {version}",
+			"compatUpdateRestart": "Обновлено до {version}; перезапустите DSH, чтобы загрузить её",
+			"compatUpdateFailed": "Ошибка обновления",
+			"compatUpdateUnavailable": "Не удалось проверить наличие совместимого обновления"
 		};
 		var notices$1 = {
 			"unavailable": "Некоторые улучшения боковых разговоров недоступны в этой версии DSH.",
-			"dshVersionUnsupported": "Эта версия DSH выходит за пределы поддерживаемого диапазона этого расширения боковых разговоров; некоторые функции могут работать неправильно.",
+			"dshVersionUnsupported": "Эта версия DSH выходит за пределы заявленного диапазона поддержки. Проверка при запуске не обнаружила известных несовместимостей, поэтому сборка может продолжать работать, но она не поддерживается. Обновитесь до версии, поддерживающей эту версию DSH, когда она станет доступна.",
 			"dshUpdateAction": "Обновить до версии {version}",
 			"dshUpdateBusy": "Обновление улучшений боковых разговоров до версии {version}…",
 			"dshUpdateComplete": "Обновлено до версии {version}. Перезапустите DSH, если обновление не применилось автоматически.",
 			"dshUpdateFailed": "Не удалось обновить улучшения боковых разговоров до версии {version}. Повторите попытку или обновитесь через Plugins.",
 			"dismiss": "Закрыть",
-			"dshVersionDetail": "Запущен DSH: {current} · Поддерживается: {supported} · Проверенная версия: {baseline}",
+			"dshVersionDetail": "Запущенная версия DSH: {current}\nЗаявленный диапазон поддержки: {supported} (проверенная база: {baseline})",
 			"dshUpdateAvailable": "Доступно обновление: {version}",
 			"featureAutoTitle": "Автоматические заголовки",
 			"featureInstallGuide": "Мастер установки плагина",
@@ -1231,7 +1524,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Уведомления",
 			"phasePending": "Ожидание зависимостей",
 			"phaseDisabled": "Отключено",
-			"phaseFallback": "Работа в резервном режиме"
+			"phaseFallback": "Работа в резервном режиме",
+			"dshVersionUnsupportedIncompatible": "Эта версия DSH выходит за пределы заявленного диапазона поддержки, а проверка при запуске обнаружила недоступные функции. См. подробности ниже и обновитесь до версии, поддерживающей эту версию DSH."
 		};
 		//#endregion
 		//#region locale/pt.json
@@ -1310,17 +1604,48 @@ window.__ModuleLoader__.load({
 			"sidechatFallbackTitle": "Conversa lateral",
 			"activityApproval": "Aguardando aprovação",
 			"activityPlanReview": "Plano aguardando revisão",
-			"activityAnswer": "Aguardando resposta"
+			"activityAnswer": "Aguardando resposta",
+			"featureAutoTitle": "Títulos automáticos",
+			"featureInstallGuide": "Guia de instalação de plugins",
+			"featureShortcut": "Migração de atalhos",
+			"featureClosedHistory": "Histórico de conversas laterais fechadas",
+			"featureActivity": "Indicadores de atividade das sessões",
+			"featureNotices": "Avisos",
+			"phasePending": "Aguardando dependências",
+			"phaseDisabled": "Desativado",
+			"phaseFallback": "Executando em modo alternativo",
+			"compatPanelTitle": "Compatibilidade e atualizações do DSH",
+			"compatPanelHint": "Verifica a compatibilidade desta compilação com a versão do DSH em execução e procura a versão mais recente no npm cujo support.json a aceite.",
+			"compatDshVersion": "DSH em execução",
+			"compatDeclaredSupport": "Suporte declarado",
+			"compatBaseline": "Base validada: {baseline}",
+			"compatCompatibility": "Compatibilidade",
+			"compatSupported": "Esta compilação é compatível com esta versão do DSH",
+			"compatUnknown": "A versão do DSH não foi informada",
+			"compatUnsupportedNoIssues": "Fora do intervalo declarado; as verificações de inicialização não encontraram incompatibilidades conhecidas. Esta compilação ainda pode funcionar, mas não é suportada.",
+			"compatUnsupportedWithIssues": "Fora do intervalo declarado; alguns recursos estão indisponíveis (abaixo).",
+			"compatIssues": "Recursos indisponíveis",
+			"compatUpdateTitle": "Atualização compatível",
+			"compatUpdateCheck": "Verificar atualizações",
+			"compatUpdateChecking": "Verificando…",
+			"compatUpdateAvailable": "Versão compatível mais recente encontrada: {version}",
+			"compatUpdateNone": "Nenhuma versão compatível mais recente encontrada",
+			"compatUpdateInstall": "Atualizar para {version}",
+			"compatUpdateInstalling": "Atualizando para {version}…",
+			"compatUpdateInstalled": "Atualizado para {version}",
+			"compatUpdateRestart": "Atualizado para {version}; reinicie o DSH para carregá-la",
+			"compatUpdateFailed": "Falha na atualização",
+			"compatUpdateUnavailable": "Não foi possível verificar uma atualização compatível"
 		};
 		var notices = {
 			"unavailable": "Algumas melhorias das conversas laterais não estão disponíveis nesta versão do DSH.",
-			"dshVersionUnsupported": "Esta versão do DSH está fora do intervalo de suporte desta melhoria de conversas laterais; algumas funções podem não funcionar corretamente.",
+			"dshVersionUnsupported": "Esta versão do DSH está fora da faixa de suporte declarada. Esta verificação de inicialização não encontrou incompatibilidades conhecidas, portanto esta compilação ainda pode funcionar, mas não é suportada. Atualize para uma versão compatível com esta versão do DSH quando disponível.",
 			"dshUpdateAction": "Atualizar para {version}",
 			"dshUpdateBusy": "Atualizando as melhorias de conversas laterais para {version}…",
 			"dshUpdateComplete": "Atualizado para {version}. Reinicie o DSH se não recarregar.",
 			"dshUpdateFailed": "Não foi possível atualizar as melhorias de conversas laterais para {version}. Tente novamente ou atualize em Plugins.",
 			"dismiss": "Fechar",
-			"dshVersionDetail": "DSH em execução: {current} · Compatível: {supported} · Base validada: {baseline}",
+			"dshVersionDetail": "DSH em execução: {current}\nFaixa de suporte declarada: {supported} (base validada: {baseline})",
 			"dshUpdateAvailable": "Atualização disponível: {version}",
 			"featureAutoTitle": "Títulos automáticos",
 			"featureInstallGuide": "Guia de instalação de plugins",
@@ -1330,7 +1655,8 @@ window.__ModuleLoader__.load({
 			"featureNotices": "Avisos",
 			"phasePending": "Aguardando dependências",
 			"phaseDisabled": "Desativado",
-			"phaseFallback": "Executando em modo alternativo"
+			"phaseFallback": "Executando em modo alternativo",
+			"dshVersionUnsupportedIncompatible": "Esta versão do DSH está fora da faixa de suporte declarada e a verificação de inicialização encontrou recursos indisponíveis. Consulte os detalhes abaixo e atualize para uma versão compatível com esta versão do DSH."
 		};
 		//#endregion
 		//#region src/client/locales.ts
@@ -1365,6 +1691,805 @@ window.__ModuleLoader__.load({
 		//#region src/types.ts
 		/** Stable identity of this bundle: Client module id and Plugins-page bundle config key. */
 		const PLUGIN_ID = "@monozx/dsh-sidechat-enhancements";
+		//#endregion
+		//#region ../../libs/dsh-notices/lib/warning-dismissal.js
+		/** Browser-local dismissal state for DSH compatibility warnings. */
+		const DISMISSAL_SCHEMA = 1;
+		/** Prefix of sticky notice ids for unsupported DSH releases. */
+		const DSH_VERSION_NOTICE_PREFIX = "dsh-version:";
+		function defaultStorage() {
+			try {
+				return typeof localStorage === "undefined" ? void 0 : localStorage;
+			} catch {
+				return;
+			}
+		}
+		function isDismissal(value) {
+			if (value === null || typeof value !== "object") return false;
+			const candidate = value;
+			return candidate.schema === DISMISSAL_SCHEMA && typeof candidate.dshVersion === "string" && candidate.dshVersion.length > 0 && typeof candidate.pluginVersion === "string" && candidate.pluginVersion.length > 0 && typeof candidate.dismissedAt === "number" && Number.isFinite(candidate.dismissedAt);
+		}
+		/** Build the sticky notice id for an unsupported DSH release. */
+		function dshVersionNoticeId(dshVersion) {
+			return `${DSH_VERSION_NOTICE_PREFIX}${dshVersion}`;
+		}
+		/** Extract the warned DSH release from a version-warning notice id. */
+		function dshVersionFromNoticeId(id) {
+			if (!id.startsWith("dsh-version:")) return void 0;
+			const version = id.slice(12);
+			return version.length > 0 ? version : void 0;
+		}
+		/**
+		* Create per-plugin warning dismissal storage. Each plugin owns a distinct
+		* storage key so multiple bundles can keep independent acknowledgements.
+		* @param options - plugin-scoped storage key and optional fixed storage.
+		* @returns read/isDismissed/dismiss/clear operations.
+		*/
+		function createWarningDismissalStore(options) {
+			const resolveStorage = (storage) => storage ?? options.storage ?? defaultStorage();
+			return {
+				read(storage) {
+					try {
+						const raw = resolveStorage(storage)?.getItem(options.storageKey);
+						if (raw === null || raw === void 0) return void 0;
+						const parsed = JSON.parse(raw);
+						return isDismissal(parsed) ? parsed : void 0;
+					} catch {
+						return;
+					}
+				},
+				isDismissed(identity, storage) {
+					const record = this.read(storage);
+					return record !== void 0 && record.dshVersion === identity.dshVersion && record.pluginVersion === identity.pluginVersion;
+				},
+				dismiss(identity, dismissedAt = Date.now(), storage) {
+					const record = {
+						schema: DISMISSAL_SCHEMA,
+						dshVersion: identity.dshVersion,
+						pluginVersion: identity.pluginVersion,
+						dismissedAt
+					};
+					try {
+						resolveStorage(storage)?.setItem(options.storageKey, JSON.stringify(record));
+					} catch {}
+				},
+				clear(storage) {
+					try {
+						resolveStorage(storage)?.removeItem(options.storageKey);
+					} catch {}
+				}
+			};
+		}
+		//#endregion
+		//#region ../../libs/dsh-release/lib/semver.js
+		/** Minimal semantic-version support for release selection and DSH support ranges. */
+		const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+		function parseVersion$1(version) {
+			const match = VERSION_PATTERN.exec(version.trim());
+			if (match === null) return void 0;
+			const prerelease = match[4] === void 0 ? [] : match[4].split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part);
+			if (prerelease.some((part) => part === "")) return void 0;
+			return {
+				major: Number(match[1]),
+				minor: Number(match[2]),
+				patch: Number(match[3]),
+				prerelease
+			};
+		}
+		function comparePrerelease$1(left, right) {
+			if (left.length === 0 && right.length === 0) return 0;
+			if (left.length === 0) return 1;
+			if (right.length === 0) return -1;
+			const length = Math.max(left.length, right.length);
+			for (let index = 0; index < length; index += 1) {
+				const a = left[index];
+				const b = right[index];
+				if (a === void 0) return -1;
+				if (b === void 0) return 1;
+				if (a === b) continue;
+				if (typeof a === "number" && typeof b === "number") return a > b ? 1 : -1;
+				if (typeof a === "number") return -1;
+				if (typeof b === "number") return 1;
+				return a > b ? 1 : -1;
+			}
+			return 0;
+		}
+		/**
+		* Compare two semantic versions, including prerelease precedence.
+		* @param left - a version such as `0.3.0-rc.2`.
+		* @param right - a version such as `0.3.0`.
+		* @returns negative when left is older, zero when equal, positive when newer.
+		*/
+		function compareVersions(left, right) {
+			const a = parseVersion$1(left);
+			const b = parseVersion$1(right);
+			if (a === void 0 || b === void 0) throw new TypeError(`invalid semantic version: ${a === void 0 ? left : right}`);
+			if (a.major !== b.major) return a.major > b.major ? 1 : -1;
+			if (a.minor !== b.minor) return a.minor > b.minor ? 1 : -1;
+			if (a.patch !== b.patch) return a.patch > b.patch ? 1 : -1;
+			return comparePrerelease$1(a.prerelease, b.prerelease);
+		}
+		/** Whether a string is a semantic version understood by this package. */
+		function isValidVersion(version) {
+			return parseVersion$1(version) !== void 0;
+		}
+		/**
+		* Test one DSH version against an exact or caret range such as `^0.3.0-rc.2`.
+		* The caret upper bound follows npm's 0.x rules: `^0.3.x` stops before 0.4.0
+		* and `^0.x.y` stops before 0.(x+1).0. Prereleases are compared by semver
+		* precedence, so a caret range may include prereleases of its line.
+		* @param version - running DSH version.
+		* @param range - exact version or caret range from a release's support.json.
+		* @returns true when the version falls within the range.
+		*/
+		function isDshVersionSupported(version, range) {
+			const candidate = version.trim();
+			const wanted = range.trim();
+			if (!isValidVersion(candidate) || wanted.length === 0) return false;
+			if (!wanted.startsWith("^")) return candidate.replace(/^v/, "") === wanted.replace(/^v/, "");
+			const base = wanted.slice(1).trim();
+			const parsed = parseVersion$1(base);
+			if (parsed === void 0 || compareVersions(candidate, base) < 0) return false;
+			return compareVersions(candidate, parsed.major > 0 ? `${parsed.major + 1}.0.0-0` : parsed.minor > 0 ? `0.${parsed.minor + 1}.0-0` : `0.0.${parsed.patch + 1}-0`) < 0;
+		}
+		/** Default immutable-ish file origins used to read a release's support.json. */
+		const DEFAULT_SUPPORT_BASE_URLS = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];
+		const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+		const DEFAULT_TIMEOUT_MS = 1e4;
+		function isRecord(value) {
+			return value !== null && typeof value === "object" && !Array.isArray(value);
+		}
+		function errorMessage(error) {
+			if (error instanceof Error && error.message.trim().length > 0) return error.message;
+			const text = String(error).trim();
+			return text.length > 0 ? text : "unknown error";
+		}
+		function normalizeBaseUrl(value) {
+			try {
+				const url = new URL(value);
+				if (url.protocol !== "https:" && url.protocol !== "http:") return void 0;
+				url.search = "";
+				url.hash = "";
+				return `${url.href.replace(/\/+$/u, "")}/`;
+			} catch {
+				return;
+			}
+		}
+		function supportPath(value) {
+			const segments = value.split("/");
+			if (segments.length === 0 || segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")) return;
+			return segments.map((segment) => encodeURIComponent(segment)).join("/");
+		}
+		function encodedPackageName(packageName) {
+			return packageName.startsWith("@") ? `@${encodeURIComponent(packageName.slice(1)).replaceAll("%2F", "%2f")}` : encodeURIComponent(packageName);
+		}
+		function isBundleVersion(metadata) {
+			if (!isRecord(metadata.dsh) || !isRecord(metadata.dsh.bundle)) return false;
+			return typeof metadata.dsh.bundle.patch === "string" && metadata.dsh.bundle.patch.trim().length > 0;
+		}
+		function readPackument(value) {
+			if (!isRecord(value) || !isRecord(value.versions)) return void 0;
+			const versions = /* @__PURE__ */ new Map();
+			for (const [version, metadata] of Object.entries(value.versions)) {
+				if (!isValidVersion(version) || !isRecord(metadata)) continue;
+				if (metadata.deprecated !== void 0) continue;
+				if (typeof metadata.version === "string" && metadata.version !== version) continue;
+				if (!isBundleVersion(metadata)) continue;
+				versions.set(version, metadata);
+			}
+			const distTags = value["dist-tags"];
+			const latestVersion = isRecord(distTags) && typeof distTags.latest === "string" ? distTags.latest : void 0;
+			return {
+				...latestVersion === void 0 ? {} : { latestVersion },
+				versions
+			};
+		}
+		function readSupportPolicy(value) {
+			if (!isRecord(value) || !isRecord(value.dsh)) return void 0;
+			const supportedRange = value.dsh.supportedRange;
+			if (typeof supportedRange !== "string" || supportedRange.trim().length === 0) return void 0;
+			const baseline = typeof value.dsh.baseline === "string" && value.dsh.baseline.trim().length > 0 ? value.dsh.baseline.trim() : void 0;
+			let requiredPlugins;
+			if (value.requiredPlugins !== void 0) {
+				if (!isRecord(value.requiredPlugins)) return void 0;
+				const entries = [];
+				for (const [name, requirement] of Object.entries(value.requiredPlugins)) {
+					if (!isRecord(requirement) || typeof requirement.minimumVersion !== "string") return void 0;
+					entries.push([name, { minimumVersion: requirement.minimumVersion }]);
+				}
+				requiredPlugins = Object.fromEntries(entries);
+			}
+			return {
+				supportedRange: supportedRange.trim(),
+				...baseline === void 0 ? {} : { baseline },
+				...requiredPlugins === void 0 ? {} : { requiredPlugins }
+			};
+		}
+		/**
+		* Find the newest npm release of a DSH plugin whose own support.json accepts
+		* the running DSH version. npm `dist-tags` are not used for compatibility:
+		* every candidate is checked against its release's published range.
+		* @param options - package, running DSH version, optional installed version and transport.
+		* @returns a compatible release, none when no candidate accepts the version, or an error.
+		*/
+		async function findCompatibleRelease(options) {
+			const packageName = options.packageName.trim();
+			if (!PACKAGE_NAME.test(packageName)) return {
+				status: "error",
+				reason: `invalid npm package name: ${options.packageName}`
+			};
+			const dshVersion = options.dshVersion.trim();
+			if (!isValidVersion(dshVersion)) return {
+				status: "error",
+				reason: `invalid DSH version: ${options.dshVersion}`
+			};
+			const installedVersion = options.installedVersion?.trim();
+			if (installedVersion !== void 0 && !isValidVersion(installedVersion)) return {
+				status: "error",
+				reason: `invalid installed plugin version: ${options.installedVersion}`
+			};
+			const registry = normalizeBaseUrl(options.registry ?? "https://registry.npmjs.org/");
+			if (registry === void 0) return {
+				status: "error",
+				reason: `invalid npm registry: ${String(options.registry)}`
+			};
+			const supportFile = supportPath(options.supportFile ?? "support.json");
+			if (supportFile === void 0) return {
+				status: "error",
+				reason: `invalid support file path: ${String(options.supportFile)}`
+			};
+			const bases = [];
+			for (const rawBase of options.supportBaseUrls ?? DEFAULT_SUPPORT_BASE_URLS) {
+				const base = normalizeBaseUrl(rawBase);
+				if (base === void 0) return {
+					status: "error",
+					reason: `invalid support metadata origin: ${rawBase}`
+				};
+				bases.push(base);
+			}
+			if (bases.length === 0) return {
+				status: "error",
+				reason: "no support metadata origin configured"
+			};
+			const fetchImpl = options.fetch ?? globalThis.fetch;
+			if (typeof fetchImpl !== "function") return {
+				status: "error",
+				reason: "fetch is unavailable"
+			};
+			const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+			if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return {
+				status: "error",
+				reason: `invalid timeout: ${String(options.timeoutMs)}`
+			};
+			const callerSignal = options.signal;
+			const controller = new AbortController();
+			let timedOut = false;
+			const onAbort = () => {
+				controller.abort();
+			};
+			if (callerSignal !== void 0) if (callerSignal.aborted) controller.abort();
+			else callerSignal.addEventListener("abort", onAbort, { once: true });
+			const timer = setTimeout(() => {
+				timedOut = true;
+				controller.abort();
+			}, timeoutMs);
+			const cleanup = () => {
+				clearTimeout(timer);
+				callerSignal?.removeEventListener("abort", onAbort);
+			};
+			const abortedReason = () => {
+				if (callerSignal?.aborted === true) return "request cancelled";
+				if (timedOut) return `request timed out after ${timeoutMs} ms`;
+			};
+			const requestJson = async (url) => {
+				const cancelled = abortedReason();
+				if (cancelled !== void 0) return {
+					ok: false,
+					reason: cancelled
+				};
+				try {
+					const response = await fetchImpl(url, {
+						headers: { accept: "application/json" },
+						signal: controller.signal
+					});
+					if (!response.ok) return {
+						ok: false,
+						reason: `HTTP ${response.status}`,
+						status: response.status
+					};
+					try {
+						return {
+							ok: true,
+							value: await response.json()
+						};
+					} catch (error) {
+						return {
+							ok: false,
+							reason: `invalid JSON response: ${errorMessage(error)}`
+						};
+					}
+				} catch (error) {
+					return {
+						ok: false,
+						reason: abortedReason() ?? errorMessage(error)
+					};
+				}
+			};
+			try {
+				const fetched = await requestJson(`${registry}${encodedPackageName(packageName)}`);
+				if (!fetched.ok) return {
+					status: "error",
+					reason: `could not read ${packageName} from ${registry}: ${abortedReason() ?? fetched.reason}`
+				};
+				const packument = readPackument(fetched.value);
+				if (packument === void 0) return {
+					status: "error",
+					reason: `invalid npm metadata for ${packageName}`
+				};
+				const candidates = [...packument.versions.keys()].filter((version) => installedVersion === void 0 || compareVersions(version, installedVersion) > 0).sort((left, right) => compareVersions(right, left));
+				const latestVersion = packument.latestVersion === void 0 ? {} : { latestVersion: packument.latestVersion };
+				let lastSupportProblem;
+				for (const version of candidates) {
+					const cancelled = abortedReason();
+					if (cancelled !== void 0) return {
+						status: "error",
+						reason: cancelled
+					};
+					let support;
+					let problem;
+					for (const base of bases) {
+						const url = `${base}${packageName}@${encodeURIComponent(version)}/${supportFile}`;
+						const candidate = await requestJson(url);
+						if (candidate.ok) {
+							support = readSupportPolicy(candidate.value);
+							if (support !== void 0) break;
+							problem = `invalid support metadata at ${url}`;
+						} else if (candidate.status !== 404) problem = candidate.reason;
+						if (abortedReason() !== void 0) break;
+					}
+					if (support === void 0) {
+						const cancelled = abortedReason();
+						if (cancelled !== void 0) return {
+							status: "error",
+							reason: cancelled
+						};
+						if (problem !== void 0) lastSupportProblem = `${packageName}@${version}: ${problem}`;
+						continue;
+					}
+					if (isDshVersionSupported(dshVersion, support.supportedRange)) return {
+						status: "found",
+						release: {
+							name: packageName,
+							version,
+							registry,
+							support
+						},
+						...latestVersion
+					};
+				}
+				if (lastSupportProblem !== void 0) return {
+					status: "error",
+					reason: lastSupportProblem
+				};
+				return {
+					status: "none",
+					...latestVersion
+				};
+			} finally {
+				cleanup();
+			}
+		}
+		//#endregion
+		//#region ../../libs/dsh-release/lib/dsh-version.js
+		/** Read the running DSH release advertised to a Client plugin. */
+		/**
+		* Read the Host release version advertised to the Client module system.
+		* Older or custom Hosts may omit the release field; absence is not a mismatch.
+		* @param ctx - context exposing the modules service through `get`.
+		* @returns the release version, or undefined when the Host does not advertise one.
+		*/
+		function readDshVersion(ctx) {
+			try {
+				const version = ctx.get.bind(ctx)("modules")?.manifest?.release?.version;
+				return typeof version === "string" && version.trim().length > 0 ? version.trim() : void 0;
+			} catch {
+				return;
+			}
+		}
+		//#endregion
+		//#region ../../libs/dsh-release/lib/self-update.js
+		/** Generic self-update discovery and installation for DSH plugin bundles. */
+		function managerOf(ctx) {
+			try {
+				return ctx.get.bind(ctx)("remote.pluginManager");
+			} catch {
+				return;
+			}
+		}
+		function problemText(problem) {
+			const text = problem?.diagnostic?.trim() || problem?.message?.trim() || problem?.code?.trim();
+			return text === void 0 || text.length === 0 ? void 0 : text;
+		}
+		function errorText(error) {
+			return error instanceof Error && error.message.trim().length > 0 ? error.message : String(error);
+		}
+		/**
+		* Detect a newer compatible release directly from npm metadata and each
+		* release's support.json. DSH's Plugin Manager is consulted only afterwards,
+		* to confirm that this installation can be updated from the registry.
+		* @param ctx - context carrying `remote.pluginManager`.
+		* @param dshVersion - running DSH release version.
+		* @param identity - package name and installed version.
+		* @param options - optional transport overrides for tests or a custom lookup.
+		* @returns classified lookup result; failures never throw.
+		*/
+		async function checkSelfUpdate(ctx, dshVersion, identity, options = {}) {
+			const detection = await findCompatibleRelease({
+				packageName: identity.packageName,
+				dshVersion,
+				installedVersion: identity.installedVersion,
+				...options.fetch === void 0 ? {} : { fetch: options.fetch },
+				...options.registry === void 0 ? {} : { registry: options.registry },
+				...options.signal === void 0 ? {} : { signal: options.signal },
+				...options.timeoutMs === void 0 ? {} : { timeoutMs: options.timeoutMs }
+			});
+			if (detection.status === "error") return {
+				status: "error",
+				reason: detection.reason
+			};
+			if (detection.status === "none") return {
+				status: "none",
+				...detection.latestVersion === void 0 ? {} : { latestVersion: detection.latestVersion }
+			};
+			const candidate = {
+				version: detection.release.version,
+				registry: detection.release.registry
+			};
+			const manager = managerOf(ctx);
+			if (manager === void 0 || typeof manager.listBundles !== "function") return {
+				status: "unavailable",
+				reason: "Plugin Manager is unavailable"
+			};
+			try {
+				const answer = await manager.listBundles();
+				if (!answer.ok) return {
+					status: "unavailable",
+					reason: problemText(answer.error) ?? "Plugin Manager request failed"
+				};
+				if (answer.value.find((item) => item.name === identity.packageName)?.update !== "registry") return {
+					status: "unavailable",
+					reason: "this installation is not updatable from the npm registry"
+				};
+				return {
+					status: "available",
+					installed: identity.installedVersion,
+					candidate
+				};
+			} catch (error) {
+				return {
+					status: "unavailable",
+					reason: errorText(error)
+				};
+			}
+		}
+		/**
+		* Install the chosen release through the Plugin Manager from the registry that
+		* supplied the compatible release. DSH replaces the installed bundle and rolls
+		* back its own removal if the target installation fails.
+		* @param ctx - context carrying `remote.pluginManager`.
+		* @param identity - package name and installed version.
+		* @param candidate - version and registry returned by {@link checkSelfUpdate}.
+		* @returns whether the update was applied and whether it needs a restart.
+		*/
+		async function installSelfUpdate(ctx, identity, candidate) {
+			const failed = (error) => ({
+				ok: false,
+				restartRequired: false,
+				error
+			});
+			const manager = managerOf(ctx);
+			if (manager === void 0) return failed("Plugin Manager is unavailable");
+			try {
+				const answer = await manager.updateBundle(identity.packageName, candidate.version, { registry: candidate.registry });
+				if (!answer.ok) return failed(problemText(answer.error) ?? "Plugin Manager request failed");
+				const { step, result } = answer.value;
+				if (step !== "install") return failed(problemText(result.error) ?? `Update stopped at ${step}`);
+				if (result.application === "failed" || result.application === "cancelled" || result.application === "overridden") return failed(problemText(result.error) ?? `Update ${result.application}`);
+				return {
+					ok: true,
+					restartRequired: result.application === "restart-required"
+				};
+			} catch (error) {
+				return failed(errorText(error));
+			}
+		}
+		//#endregion
+		//#region ../../libs/dsh-release/lib/update-receipt.js
+		/**
+		* One-time receipt for an in-flight self-update. DSH replaces a plugin via
+		* HMR before updateBundle settles; the new version reads this receipt on
+		* startup to confirm the update it completed, and a restored old version
+		* reads it to report a rolled-back update.
+		*/
+		/** Default lifetime of a pending update receipt. */
+		const DEFAULT_UPDATE_RECEIPT_TTL_MS = 300 * 1e3;
+		function sessionStore() {
+			try {
+				return typeof sessionStorage === "undefined" ? void 0 : sessionStorage;
+			} catch {
+				return;
+			}
+		}
+		function isReceipt(value) {
+			if (value === null || typeof value !== "object") return false;
+			const candidate = value;
+			return typeof candidate.from === "string" && candidate.from.length > 0 && typeof candidate.to === "string" && candidate.to.length > 0 && typeof candidate.startedAt === "number" && Number.isFinite(candidate.startedAt);
+		}
+		/**
+		* Create receipt persistence for one plugin identity. The caller owns the
+		* storage and memory keys so multiple plugins can coexist in one page.
+		* @param options - plugin-scoped storage keys and TTL.
+		* @returns write/consume/clear operations for that plugin.
+		*/
+		function createUpdateReceiptStore(options) {
+			const ttlMs = options.ttlMs ?? 3e5;
+			const carrier = globalThis;
+			const fresh = (receipt, now) => {
+				const age = now - receipt.startedAt;
+				return age >= 0 && age <= ttlMs;
+			};
+			return {
+				write(from, to, now = Date.now()) {
+					const receipt = {
+						from,
+						to,
+						startedAt: now
+					};
+					carrier[options.memoryKey] = receipt;
+					try {
+						sessionStore()?.setItem(options.storageKey, JSON.stringify(receipt));
+					} catch {}
+					return receipt;
+				},
+				consume(now = Date.now()) {
+					const memory = carrier[options.memoryKey];
+					delete carrier[options.memoryKey];
+					let stored;
+					try {
+						const storage = sessionStore();
+						const raw = storage?.getItem(options.storageKey);
+						if (raw !== null && raw !== void 0) {
+							storage?.removeItem(options.storageKey);
+							try {
+								stored = JSON.parse(raw);
+							} catch {}
+						}
+					} catch {}
+					for (const candidate of [memory, stored]) if (isReceipt(candidate) && fresh(candidate, now)) return candidate;
+				},
+				clear() {
+					delete carrier[options.memoryKey];
+					try {
+						sessionStore()?.removeItem(options.storageKey);
+					} catch {}
+				}
+			};
+		}
+		/**
+		* Keep one plugin's notice center in sync with its compat status and DSH
+		* release check. Returns a disposer that removes timers, listeners and notices.
+		* @param options - plugin identity, support policy and storage bindings.
+		* @returns disposer for subscriptions, timers and emitted notices.
+		*/
+		function startPluginUpdateNotices(options) {
+			const { ctx, center, t, packageName, installedVersion, support, compatStatus, dismissal, receipts } = options;
+			const versionPriority = options.versionPriority ?? 60;
+			const compatPriority = options.compatPriority ?? 50;
+			const settleDelayMs = options.settleDelayMs ?? 1500;
+			let disposed = false;
+			let compatTimer;
+			let compatId;
+			let compatSignature = "";
+			let compatDetail = "";
+			let versionTimer;
+			let versionId;
+			let updating = false;
+			let updatePhase = "idle";
+			let availableUpdate;
+			let versionEmitted = false;
+			const currentVersion = readDshVersion(ctx);
+			const versionDismissed = currentVersion !== void 0 && dismissal.isDismissed({
+				dshVersion: currentVersion,
+				pluginVersion: installedVersion
+			});
+			const versionOutOfRange = currentVersion !== void 0 && !isDshVersionSupported(currentVersion, support.supportedRange);
+			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
+			const versionDetail = currentVersion === void 0 ? "" : t("dshVersionDetail").replaceAll("{current}", currentVersion).replaceAll("{supported}", support.supportedRange).replaceAll("{baseline}", support.baseline);
+			function publishVersionWarning() {
+				if (disposed || currentVersion === void 0 || !versionOutOfRange || updatePhase !== "idle") return;
+				if (versionDismissed && availableUpdate === void 0) return;
+				const id = dshVersionNoticeId(currentVersion);
+				const title = [
+					versionDetail,
+					compatDetail,
+					availableUpdate === void 0 ? "" : withVersion("dshUpdateAvailable", availableUpdate.version)
+				].filter((line) => line !== "").join("\n");
+				center.upsert({
+					id,
+					message: t(compatDetail === "" ? "dshVersionUnsupported" : "dshVersionUnsupportedIncompatible"),
+					tone: "warning",
+					priority: versionPriority,
+					title,
+					...availableUpdate === void 0 ? {} : { action: {
+						label: withVersion("dshUpdateAction", availableUpdate.version),
+						onClick: () => {
+							runSelfUpdate(id, availableUpdate);
+						}
+					} }
+				});
+				versionId = id;
+			}
+			function checkForCompatibleUpdate() {
+				if (disposed || currentVersion === void 0 || !versionOutOfRange || updatePhase !== "idle") return;
+				checkSelfUpdate(ctx, currentVersion, {
+					packageName,
+					installedVersion
+				}).then((check) => {
+					if (disposed || updating || updatePhase !== "idle" || check.status !== "available") return;
+					const firstCandidate = availableUpdate === void 0;
+					availableUpdate = check.candidate;
+					versionEmitted = true;
+					if (firstCandidate) center.remove(dshVersionNoticeId(currentVersion));
+					publishVersionWarning();
+				}).catch(() => {});
+			}
+			const clearCompat = () => {
+				if (compatTimer !== void 0) {
+					clearTimeout(compatTimer);
+					compatTimer = void 0;
+				}
+				if (compatId !== void 0) {
+					center.remove(compatId);
+					compatId = void 0;
+				}
+				compatSignature = "";
+				compatDetail = "";
+			};
+			const syncCompat = () => {
+				if (disposed) return;
+				const issues = collectCompatIssues(compatStatus.getSnapshot(), { excludeFeatures: options.compatExcludeFeatures ?? [] });
+				const signature = issues.map((issue) => `${issue.feature}:${issue.phase}:${issue.detail}`).join("|");
+				if (signature === "") {
+					const hadDetail = compatDetail !== "";
+					clearCompat();
+					if (hadDetail && versionEmitted && updatePhase === "idle") publishVersionWarning();
+					return;
+				}
+				if (signature === compatSignature) return;
+				if (compatTimer !== void 0) {
+					clearTimeout(compatTimer);
+					compatTimer = void 0;
+				}
+				if (compatId !== void 0) {
+					center.remove(compatId);
+					compatId = void 0;
+				}
+				compatSignature = signature;
+				compatDetail = formatCompatIssues(issues, t);
+				if (versionOutOfRange) {
+					if (versionEmitted && updatePhase === "idle") publishVersionWarning();
+					return;
+				}
+				compatTimer = setTimeout(() => {
+					compatTimer = void 0;
+					if (disposed || compatSignature !== signature) return;
+					center.upsert({
+						id: `compat:${signature}`,
+						message: t("unavailable"),
+						tone: "warning",
+						priority: compatPriority,
+						title: compatDetail
+					});
+					compatId = `compat:${signature}`;
+				}, settleDelayMs);
+			};
+			const unsubscribe = compatStatus.subscribe(syncCompat);
+			syncCompat();
+			let pageUnloading = false;
+			const onPageHide = () => {
+				pageUnloading = true;
+			};
+			const onPageShow = () => {
+				pageUnloading = false;
+			};
+			if (typeof window !== "undefined") {
+				window.addEventListener("pagehide", onPageHide);
+				window.addEventListener("pageshow", onPageShow);
+			}
+			const receipt = receipts.consume();
+			if (receipt !== void 0) if (installedVersion === receipt.to) center.upsert({
+				id: `self-update:${receipt.to}`,
+				message: withVersion("dshUpdateComplete", receipt.to),
+				tone: "success",
+				priority: versionPriority,
+				title: `Updated ${packageName} from ${receipt.from} to ${receipt.to}`
+			});
+			else center.upsert({
+				id: `self-update-failed:${receipt.to}`,
+				message: withVersion("dshUpdateFailed", receipt.to),
+				tone: "error",
+				priority: versionPriority,
+				title: `Update to ${packageName}@${receipt.to} did not complete; running ${installedVersion}`
+			});
+			async function runSelfUpdate(id, candidate) {
+				if (disposed || updating) return;
+				updating = true;
+				updatePhase = "busy";
+				receipts.write(installedVersion, candidate.version);
+				center.upsert({
+					id,
+					message: withVersion("dshUpdateBusy", candidate.version),
+					tone: "warning",
+					priority: versionPriority,
+					title: `Installing ${packageName}@${candidate.version}`,
+					dismissible: false
+				});
+				const outcome = await installSelfUpdate(ctx, {
+					packageName,
+					installedVersion
+				}, candidate);
+				updating = false;
+				if (disposed) return;
+				if (outcome.ok) {
+					updatePhase = "done";
+					center.upsert({
+						id,
+						message: withVersion("dshUpdateComplete", candidate.version),
+						tone: "success",
+						priority: versionPriority,
+						title: `Updated ${packageName} to ${candidate.version}` + (outcome.restartRequired ? "; restart DSH to load it" : "; reloading")
+					});
+					return;
+				}
+				updatePhase = "done";
+				receipts.clear();
+				center.upsert({
+					id,
+					message: withVersion("dshUpdateFailed", candidate.version),
+					tone: "error",
+					priority: versionPriority,
+					title: outcome.error ?? "update failed",
+					action: {
+						label: withVersion("dshUpdateAction", candidate.version),
+						onClick: () => {
+							runSelfUpdate(id, candidate);
+						}
+					}
+				});
+			}
+			if (currentVersion !== void 0 && versionOutOfRange) versionTimer = setTimeout(() => {
+				versionTimer = void 0;
+				if (disposed) return;
+				if (!versionDismissed) {
+					versionEmitted = true;
+					publishVersionWarning();
+				}
+				checkForCompatibleUpdate();
+			}, settleDelayMs);
+			return () => {
+				disposed = true;
+				if (typeof window !== "undefined") {
+					window.removeEventListener("pagehide", onPageHide);
+					window.removeEventListener("pageshow", onPageShow);
+				}
+				if (!pageUnloading) dismissal.clear();
+				if (compatTimer !== void 0) clearTimeout(compatTimer);
+				if (versionTimer !== void 0) clearTimeout(versionTimer);
+				if (compatId !== void 0) center.remove(compatId);
+				if (versionId !== void 0) center.remove(versionId);
+				unsubscribe();
+			};
+		}
 		function sameNotice(left, right) {
 			return left !== void 0 && left.policy === right.policy && left.message === right.message && left.tone === right.tone && left.priority === right.priority && left.dismissible === right.dismissible && left.title === right.title && left.action?.label === right.action?.label && left.action?.onClick === right.action?.onClick;
 		}
@@ -1537,6 +2662,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region \0dsh-css-module:src/client/install-guide/panel.module.css.mjs
 		var panel_module_css_default = {
+			"configPage": "r2hSOW_configPage",
 			"officialCard": "r2hSOW_officialCard",
 			"officialCheckArea": "r2hSOW_officialCheckArea",
 			"officialCheckError": "r2hSOW_officialCheckError",
@@ -1550,6 +2676,7 @@ window.__ModuleLoader__.load({
 			"officialRowMain": "r2hSOW_officialRowMain",
 			"officialState": "r2hSOW_officialState",
 			"officialStateOn": "r2hSOW_officialStateOn",
+			"officialTitleGroup": "r2hSOW_officialTitleGroup",
 			"officialValue": "r2hSOW_officialValue"
 		};
 		//#endregion
@@ -1611,7 +2738,7 @@ window.__ModuleLoader__.load({
 		/** Catalog-less fallback: never lower than the supported minimum. */
 		const OFFICIAL_VERSION = OFFICIAL_MIN_VERSION;
 		/** Parse the strict `major.minor.patch[-prerelease][+build]` versions the catalog uses. */
-		function parseVersion$1(value) {
+		function parseVersion(value) {
 			const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value.trim());
 			if (match === null) return null;
 			return {
@@ -1624,7 +2751,7 @@ window.__ModuleLoader__.load({
 			};
 		}
 		/** Compare one SemVer prerelease identifier set; `null` means invalid input. */
-		function comparePrerelease$1(left, right) {
+		function comparePrerelease(left, right) {
 			if (left.length === 0 && right.length === 0) return 0;
 			if (left.length === 0) return 1;
 			if (right.length === 0) return -1;
@@ -1651,14 +2778,14 @@ window.__ModuleLoader__.load({
 		* @returns true when `version >= minimum` by SemVer precedence.
 		*/
 		function officialVersionAtLeast(version, minimum = OFFICIAL_MIN_VERSION) {
-			const left = parseVersion$1(version);
-			const right = parseVersion$1(minimum);
+			const left = parseVersion(version);
+			const right = parseVersion(minimum);
 			if (left === null || right === null) return false;
 			for (let index = 0; index < 3; index += 1) {
 				const difference = (left.main[index] ?? 0) - (right.main[index] ?? 0);
 				if (difference !== 0) return difference > 0;
 			}
-			const compared = comparePrerelease$1(left.prerelease, right.prerelease);
+			const compared = comparePrerelease(left.prerelease, right.prerelease);
 			return compared !== null && compared >= 0;
 		}
 		/** Tiny observable store for the official plugin's availability. */
@@ -2098,6 +3225,418 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
+		//#region ../../libs/dsh-notices/lib/ui/index.js
+		var notices_module_css_default = {
+			"notice": "-LgFmW_notice",
+			"noticeAction": "-LgFmW_noticeAction",
+			"noticeBody": "-LgFmW_noticeBody",
+			"noticeDetail": "-LgFmW_noticeDetail",
+			"noticeError": "-LgFmW_noticeError",
+			"noticeIcon": "-LgFmW_noticeIcon",
+			"noticeIconError": "-LgFmW_noticeIconError",
+			"noticeIconSuccess": "-LgFmW_noticeIconSuccess",
+			"noticeIconWarning": "-LgFmW_noticeIconWarning",
+			"noticePlugin": "-LgFmW_noticePlugin",
+			"noticeStack": "-LgFmW_noticeStack",
+			"noticeSuccess": "-LgFmW_noticeSuccess",
+			"noticeText": "-LgFmW_noticeText",
+			"noticeWarning": "-LgFmW_noticeWarning",
+			"notices-in": "-LgFmW_notices-in"
+		};
+		/** Generic React overlay host for one notice center. */
+		function ToneIcon({ tone }) {
+			if (tone === "neutral") return null;
+			if (tone === "success") return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${notices_module_css_default.noticeIconSuccess}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: `${notices_module_css_default.noticeIcon} ${tone === "warning" ? notices_module_css_default.noticeIconWarning : notices_module_css_default.noticeIconError}`,
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
+			});
+		}
+		/**
+		* Render the current notice stack ordered by the center.
+		* @param props - notice center, translator and optional plugin badge hooks.
+		* @returns the visible notice stack, or null while empty.
+		*/
+		function NoticeHost$1({ center, t, pluginOf, onPluginClick, onDismiss }) {
+			const notices = (0, react.useSyncExternalStore)(center.subscribe, center.getSnapshot);
+			if (notices.length === 0) return null;
+			const dismiss = (notice) => {
+				center.dismiss(notice.id);
+				onDismiss?.(notice);
+			};
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+				className: notices_module_css_default.noticeStack,
+				children: notices.map((notice) => {
+					const plugin = pluginOf?.(notice);
+					return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: `${notices_module_css_default.notice} ${notice.tone === "success" ? notices_module_css_default.noticeSuccess : notice.tone === "warning" ? notices_module_css_default.noticeWarning : notice.tone === "error" ? notices_module_css_default.noticeError : ""}`,
+						role: notice.tone === "error" ? "alert" : "status",
+						"aria-live": "polite",
+						title: notice.title,
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								className: notices_module_css_default.noticeBody,
+								children: [
+									plugin === void 0 ? null : onPluginClick === void 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: notices_module_css_default.noticePlugin,
+										children: plugin
+									}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: notices_module_css_default.noticePlugin,
+										onClick: () => {
+											onPluginClick(notice, plugin);
+											dismiss(notice);
+										},
+										children: plugin
+									}),
+									notice.title === void 0 || notice.title.trim() === "" ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: notices_module_css_default.noticeDetail,
+										children: notice.title
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: notices_module_css_default.noticeText,
+										children: notice.message
+									})
+								]
+							}),
+							notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: notices_module_css_default.noticeAction,
+								onClick: () => {
+									notice.action?.onClick();
+								},
+								children: notice.action.label
+							}),
+							notice.dismissible ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: notices_module_css_default.noticeAction,
+								onClick: () => {
+									dismiss(notice);
+								},
+								children: t("dismiss")
+							}) : null
+						]
+					}, notice.id);
+				})
+			});
+		}
+		var compat_module_css_default = {
+			"compatCard": "_7umsVG_compatCard",
+			"compatHeader": "_7umsVG_compatHeader",
+			"compatHeaderAction": "_7umsVG_compatHeaderAction",
+			"compatIssueList": "_7umsVG_compatIssueList",
+			"compatLabel": "_7umsVG_compatLabel",
+			"compatNote": "_7umsVG_compatNote",
+			"compatPanel": "_7umsVG_compatPanel",
+			"compatRow": "_7umsVG_compatRow",
+			"compatRowMain": "_7umsVG_compatRowMain",
+			"compatStatus": "_7umsVG_compatStatus",
+			"compatStatusInfo": "_7umsVG_compatStatusInfo",
+			"compatStatusSuccess": "_7umsVG_compatStatusSuccess",
+			"compatStatusWarning": "_7umsVG_compatStatusWarning",
+			"compatValue": "_7umsVG_compatValue",
+			"configPage": "_7umsVG_configPage",
+			"officialCard": "_7umsVG_officialCard",
+			"officialCheckArea": "_7umsVG_officialCheckArea",
+			"officialCheckError": "_7umsVG_officialCheckError",
+			"officialCheckSuccess": "_7umsVG_officialCheckSuccess",
+			"officialError": "_7umsVG_officialError",
+			"officialHeader": "_7umsVG_officialHeader",
+			"officialLabel": "_7umsVG_officialLabel",
+			"officialPackage": "_7umsVG_officialPackage",
+			"officialPanel": "_7umsVG_officialPanel",
+			"officialRow": "_7umsVG_officialRow",
+			"officialRowMain": "_7umsVG_officialRowMain",
+			"officialState": "_7umsVG_officialState",
+			"officialStateOn": "_7umsVG_officialStateOn",
+			"officialTitleGroup": "_7umsVG_officialTitleGroup",
+			"officialValue": "_7umsVG_officialValue"
+		};
+		/** DSH compatibility and compatible-release update section for a plugin page. */
+		/**
+		* Show the running DSH compatibility state, unavailable features, and the
+		* newest npm release whose support.json accepts this DSH version.
+		* @param props - plugin identity, support policy, compat store and translator.
+		* @returns the compatibility/update section.
+		*/
+		function CompatibilityUpdatePanel$1({ ctx, t, packageName, installedVersion, support, compatStatus, receipts, compatExcludeFeatures }) {
+			const currentDshVersion = (0, react.useMemo)(() => readDshVersion(ctx), [ctx]);
+			const compatSnapshot = (0, react.useSyncExternalStore)(compatStatus.subscribe, compatStatus.getSnapshot);
+			const issues = (0, react.useMemo)(() => collectCompatIssues(compatSnapshot, { excludeFeatures: compatExcludeFeatures ?? [] }), [compatSnapshot, compatExcludeFeatures]);
+			const issueText = (0, react.useMemo)(() => formatCompatIssues(issues, t), [issues, t]);
+			const [update, setUpdate] = (0, react.useState)({ kind: "checking" });
+			const checkSequence = (0, react.useRef)(0);
+			const checkForUpdate = (0, react.useCallback)(async () => {
+				const sequence = ++checkSequence.current;
+				if (currentDshVersion === void 0) {
+					setUpdate({
+						kind: "unavailable",
+						reason: t("compatUnknown")
+					});
+					return;
+				}
+				setUpdate({ kind: "checking" });
+				try {
+					const result = await checkSelfUpdate(ctx, currentDshVersion, {
+						packageName,
+						installedVersion
+					});
+					if (sequence !== checkSequence.current) return;
+					if (result.status === "available") setUpdate({
+						kind: "available",
+						candidate: result.candidate
+					});
+					else if (result.status === "none") setUpdate({ kind: "none" });
+					else setUpdate({
+						kind: "unavailable",
+						reason: result.reason
+					});
+				} catch (error) {
+					if (sequence !== checkSequence.current) return;
+					setUpdate({
+						kind: "unavailable",
+						reason: error instanceof Error ? error.message : String(error)
+					});
+				}
+			}, [
+				ctx,
+				currentDshVersion,
+				packageName,
+				installedVersion,
+				t
+			]);
+			(0, react.useEffect)(() => {
+				checkForUpdate();
+				return () => {
+					checkSequence.current += 1;
+				};
+			}, [checkForUpdate]);
+			const runUpdate = (0, react.useCallback)(async (candidate) => {
+				const sequence = ++checkSequence.current;
+				setUpdate({
+					kind: "installing",
+					candidate
+				});
+				receipts.write(installedVersion, candidate.version);
+				try {
+					const outcome = await installSelfUpdate(ctx, {
+						packageName,
+						installedVersion
+					}, candidate);
+					if (sequence !== checkSequence.current) return;
+					if (outcome.ok) setUpdate({
+						kind: "installed",
+						candidate,
+						restartRequired: outcome.restartRequired
+					});
+					else {
+						receipts.clear();
+						setUpdate({
+							kind: "failed",
+							candidate,
+							error: outcome.error ?? t("compatUpdateFailed")
+						});
+					}
+				} catch (error) {
+					receipts.clear();
+					setUpdate({
+						kind: "failed",
+						candidate,
+						error: error instanceof Error ? error.message : String(error)
+					});
+				}
+			}, [
+				ctx,
+				installedVersion,
+				packageName,
+				receipts,
+				t
+			]);
+			const supported = currentDshVersion !== void 0 && isDshVersionSupported(currentDshVersion, support.supportedRange);
+			const unknownVersion = currentDshVersion === void 0;
+			const hasIssues = issues.length > 0;
+			const compatibilityText = unknownVersion ? t("compatUnknown") : supported ? t("compatSupported") : hasIssues ? t("compatUnsupportedWithIssues") : t("compatUnsupportedNoIssues");
+			const compatibilityIcon = supported ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, {
+				size: 14,
+				"aria-hidden": true
+			}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, {
+				size: 14,
+				"aria-hidden": true
+			});
+			const compatibilityClass = supported ? compat_module_css_default.compatStatusSuccess : compat_module_css_default.compatStatusWarning;
+			const busy = update.kind === "checking" || update.kind === "installing";
+			const candidate = update.kind === "available" || update.kind === "installing" || update.kind === "installed" || update.kind === "failed" ? update.candidate : void 0;
+			const updateText = update.kind === "checking" ? t("compatUpdateChecking") : update.kind === "available" ? t("compatUpdateAvailable").replace("{version}", update.candidate.version) : update.kind === "none" ? t("compatUpdateNone") : update.kind === "unavailable" ? t("compatUpdateUnavailable") : update.kind === "installing" ? t("compatUpdateInstalling").replace("{version}", update.candidate.version) : update.kind === "installed" ? update.restartRequired ? t("compatUpdateRestart").replace("{version}", update.candidate.version) : t("compatUpdateInstalled").replace("{version}", update.candidate.version) : t("compatUpdateFailed");
+			const updateNote = update.kind === "unavailable" || update.kind === "failed" ? update.kind === "unavailable" ? update.reason : update.error : void 0;
+			const updateTone = update.kind === "installed" && !update.restartRequired ? compat_module_css_default.compatStatusSuccess : update.kind === "failed" || update.kind === "unavailable" ? compat_module_css_default.compatStatusWarning : compat_module_css_default.compatStatusInfo;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+				className: compat_module_css_default.compatPanel,
+				"aria-label": t("compatPanelTitle"),
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: compat_module_css_default.compatHeader,
+					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h3", { children: t("compatPanelTitle") }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", { children: t("compatPanelHint") })] }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+						className: compat_module_css_default.compatHeaderAction,
+						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+							size: "sm",
+							variant: "outline",
+							disabled: busy,
+							onClick: () => {
+								checkForUpdate();
+							},
+							children: update.kind === "checking" ? t("compatUpdateChecking") : t("compatUpdateCheck")
+						})
+					})]
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: compat_module_css_default.compatCard,
+					children: [
+						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: compat_module_css_default.compatRow,
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: compat_module_css_default.compatRowMain,
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+									className: compat_module_css_default.compatLabel,
+									children: t("compatDshVersion")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+									className: compat_module_css_default.compatValue,
+									children: currentDshVersion ?? t("compatUnknown")
+								})]
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: compat_module_css_default.compatRowMain,
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: compat_module_css_default.compatLabel,
+										children: t("compatDeclaredSupport")
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+										className: compat_module_css_default.compatValue,
+										children: support.supportedRange
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: compat_module_css_default.compatNote,
+										children: t("compatBaseline").replace("{baseline}", support.baseline)
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+							className: compat_module_css_default.compatRow,
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: compat_module_css_default.compatRowMain,
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: compat_module_css_default.compatLabel,
+										children: t("compatCompatibility")
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+										className: `${compat_module_css_default.compatStatus} ${compatibilityClass}`,
+										role: "status",
+										children: [compatibilityIcon, compatibilityText]
+									}),
+									hasIssues ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("pre", {
+										className: compat_module_css_default.compatIssueList,
+										"aria-label": t("compatIssues"),
+										children: issueText
+									}) : null
+								]
+							})
+						}),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: compat_module_css_default.compatRow,
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: compat_module_css_default.compatRowMain,
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: compat_module_css_default.compatLabel,
+										children: t("compatUpdateTitle")
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: `${compat_module_css_default.compatStatus} ${updateTone}`,
+										role: "status",
+										"aria-live": "polite",
+										children: updateText
+									}),
+									updateNote === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: compat_module_css_default.compatNote,
+										children: updateNote
+									})
+								]
+							}), candidate === void 0 || update.kind === "installed" ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+								size: "sm",
+								variant: "primary",
+								disabled: busy,
+								onClick: () => {
+									runUpdate(candidate);
+								},
+								children: update.kind === "installing" ? t("compatUpdateInstalling").replace("{version}", candidate.version) : t("compatUpdateInstall").replace("{version}", candidate.version)
+							})]
+						})
+					]
+				})]
+			});
+		}
+		if (typeof document !== "undefined" && !document.getElementById("dsh-notices-ui")) {
+			const style = document.createElement("style");
+			style.id = "dsh-notices-ui";
+			style.textContent = ".-LgFmW_noticeStack{z-index:1100;pointer-events:none;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(640px,100vw - 48px);display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.-LgFmW_notice{box-sizing:border-box;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:fit-content;max-width:100%;color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out -LgFmW_notices-in;display:flex}.-LgFmW_noticeBody{flex-direction:column;gap:2px;min-width:0;display:flex}.-LgFmW_noticeText{min-width:0}.-LgFmW_noticePlugin{background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);max-width:100%;color:var(--dsw-alias-state-business-primary);white-space:nowrap;text-overflow:ellipsis;border-radius:999px;align-self:flex-start;align-items:center;padding:1px 8px;font-size:12px;font-weight:500;line-height:18px;display:inline-flex;overflow:hidden}button.-LgFmW_noticePlugin{cursor:pointer;pointer-events:auto;border:0;font-family:inherit;transition:background .12s}button.-LgFmW_noticePlugin:hover{background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent)}button.-LgFmW_noticePlugin:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}.-LgFmW_noticeDetail{min-width:0;color:color-mix(in srgb, var(--dsw-alias-toast-label) 76%, transparent);white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:18px}.-LgFmW_noticeAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.-LgFmW_noticeAction:hover{opacity:.8}.-LgFmW_noticeIcon{flex:none;place-items:center;display:grid}.-LgFmW_noticeIconSuccess{color:var(--dsw-alias-state-success-primary)}.-LgFmW_noticeIconError{color:var(--dsw-alias-state-error-primary)}.-LgFmW_noticeIconWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}.-LgFmW_noticeSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.-LgFmW_noticeError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}.-LgFmW_noticeWarning{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 35%, transparent)}@keyframes -LgFmW_notices-in{0%{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@media (prefers-reduced-motion:reduce){.-LgFmW_notice{animation:none}}\n._7umsVG_configPage{gap:28px;min-width:0;display:grid}._7umsVG_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}._7umsVG_officialHeader{grid-template-columns:minmax(0,1fr) auto;align-items:flex-start;gap:16px;display:grid}._7umsVG_officialTitleGroup{gap:2px;min-width:0;display:grid}._7umsVG_officialPanel h3{margin:0;font-size:14px;font-weight:600}._7umsVG_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}._7umsVG_officialPackage{color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere;font-size:11px;font-weight:400;line-height:18px}._7umsVG_officialCheckArea{flex-wrap:wrap;flex:none;justify-content:flex-end;align-items:center;gap:8px 12px;display:flex}._7umsVG_officialCheckSuccess,._7umsVG_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}._7umsVG_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}._7umsVG_officialCheckError{color:var(--dsw-alias-state-error-primary)}._7umsVG_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}._7umsVG_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}._7umsVG_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}._7umsVG_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}._7umsVG_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}._7umsVG_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}._7umsVG_officialState,._7umsVG_officialStateOn{color:var(--dsw-alias-label-secondary)}._7umsVG_officialStateOn{color:var(--dsw-alias-state-success-primary)}._7umsVG_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}._7umsVG_compatPanel{gap:12px;min-width:0;font-size:13px;display:grid}._7umsVG_compatHeader{grid-template-columns:minmax(0,1fr) auto;align-items:flex-start;gap:16px;display:grid}._7umsVG_compatHeaderAction{white-space:nowrap;flex:none}._7umsVG_compatPanel h3{margin:0;font-size:14px;font-weight:600}._7umsVG_compatPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}._7umsVG_compatCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}._7umsVG_compatCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}._7umsVG_compatRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}._7umsVG_compatRowMain{flex:1;gap:4px;min-width:180px;display:grid}._7umsVG_compatLabel{color:var(--dsw-alias-label-primary);font-weight:500}._7umsVG_compatValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}._7umsVG_compatNote{color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere;font-size:12px;line-height:1.6}._7umsVG_compatStatus{align-items:center;gap:5px;line-height:1.6;display:inline-flex}._7umsVG_compatStatusSuccess{color:var(--dsw-alias-state-success-primary)}._7umsVG_compatStatusWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}._7umsVG_compatStatusInfo{color:var(--dsw-alias-label-secondary)}._7umsVG_compatIssueList{border-radius:var(--dsw-radius-sm);background:color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 10%, transparent);color:var(--dsw-alias-state-warning-primary,#d97706);white-space:pre-line;overflow-wrap:anywhere;margin:4px 0 0;padding:8px 10px;font-family:inherit;font-size:12px;line-height:1.7}@media (width<=560px){._7umsVG_officialHeader,._7umsVG_compatHeader{grid-template-columns:minmax(0,1fr)}}";
+			document.head.appendChild(style);
+		}
+		//#endregion
+		//#region src/client/compat-status.ts
+		/** Sidechat-bound view of the shared compat issue projection. */
+		/** The bundle-wide compat status store; a separate artifact gets its own instance. */
+		const compatStatus = createCompatStatusStore();
+		//#endregion
+		//#region src/client/dsh-version.ts
+		/** Advisory range from support.json; it warns but never blocks loading. */
+		const SUPPORTED_DSH_RANGE = dsh.supportedRange;
+		/** Exact DSH release this build was validated against. */
+		const DSH_BASELINE = dsh.baseline;
+		/** Sidechat-bound store shared with the notice controller and update panel. */
+		const updateReceiptStore = createUpdateReceiptStore({
+			storageKey: "sidechat-enhancements:self-update-receipt",
+			memoryKey: "__monozxSidechatUpdateReceipt",
+			ttlMs: DEFAULT_UPDATE_RECEIPT_TTL_MS
+		});
+		//#endregion
+		//#region package.json
+		var name = "@monozx/dsh-sidechat-enhancements";
+		var version = "0.3.2";
+		//#endregion
+		//#region src/client/notices/updater.ts
+		/** Package whose compatible release is offered by the DSH version warning. */
+		const SELF_PACKAGE = name;
+		/** Version of the currently running sidechat bundle. */
+		const SELF_VERSION = version;
+		//#endregion
+		//#region src/client/install-guide/CompatibilityUpdatePanel.tsx
+		/**
+		* Bind sidechat's package identity, support policy, compat store and receipt
+		* store to the shared Plugins-page compatibility/update component.
+		* @param props - root context and bundle translator.
+		* @returns the compatibility/update section.
+		*/
+		function CompatibilityUpdatePanel({ ctx, t }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CompatibilityUpdatePanel$1, {
+				ctx,
+				t,
+				packageName: SELF_PACKAGE,
+				installedVersion: SELF_VERSION,
+				support: {
+					supportedRange: SUPPORTED_DSH_RANGE,
+					baseline: DSH_BASELINE
+				},
+				compatStatus,
+				receipts: updateReceiptStore,
+				compatExcludeFeatures: ["notices"]
+			});
+		}
+		//#endregion
 		//#region src/client/install-guide/Panel.tsx
 		/**
 		* Render the official plugin's version/install state on the bundle page.
@@ -2112,122 +3651,135 @@ window.__ModuleLoader__.load({
 				if (result.ok && result.status !== void 0) showInstallFeedback(`${t("officialCheckedSuccess")}: ${officialStatusText(result.status, t)}`, void 0, "success");
 				else showInstallFeedback(`${t("officialCheckedFailed")}: ${result.error ?? t("officialCheckedUnknownError")}`, void 0, "error");
 			};
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
-				className: panel_module_css_default.officialPanel,
-				"aria-label": t("officialPanelTitle"),
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-					className: panel_module_css_default.officialHeader,
-					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("h3", { children: [t("officialPanelTitle"), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
-						className: panel_module_css_default.officialPackage,
-						children: OFFICIAL_PACKAGE
-					})] }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", { children: t("officialPanelHint") })] }), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-						className: panel_module_css_default.officialCheckArea,
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				className: panel_module_css_default.configPage,
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(CompatibilityUpdatePanel, {
+					ctx,
+					t
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+					className: panel_module_css_default.officialPanel,
+					"aria-label": t("officialPanelTitle"),
+					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: panel_module_css_default.officialHeader,
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: panel_module_css_default.officialTitleGroup,
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h3", { children: t("officialPanelTitle") }),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+									className: panel_module_css_default.officialPackage,
+									children: OFFICIAL_PACKAGE
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", { children: t("officialPanelHint") })
+							]
+						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: panel_module_css_default.officialCheckArea,
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									size: "sm",
+									variant: "outline",
+									onClick: () => {
+										officialSideChatGuide.open();
+									},
+									children: t("installGuideOpen")
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									size: "sm",
+									variant: "outline",
+									disabled: checking,
+									onClick: () => {
+										checkStatus();
+									},
+									children: checking ? t("officialChecking") : t("officialActionRefresh")
+								}),
+								checkResult === null ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+									className: checkResult === "success" ? panel_module_css_default.officialCheckSuccess : panel_module_css_default.officialCheckError,
+									role: "status",
+									"aria-live": "polite",
+									children: [checkResult === "success" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, {
+										size: 13,
+										"aria-hidden": true
+									}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, {
+										size: 13,
+										"aria-hidden": true
+									}), checkResult === "success" ? t("officialCheckedSuccess") : t("officialCheckedFailed")]
+								})
+							]
+						})]
+					}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: panel_module_css_default.officialCard,
 						children: [
-							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								size: "sm",
-								variant: "outline",
-								onClick: () => {
-									officialSideChatGuide.open();
-								},
-								children: t("installGuideOpen")
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: panel_module_css_default.officialRow,
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+									className: panel_module_css_default.officialRowMain,
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: panel_module_css_default.officialLabel,
+										children: t("officialExpectedVersion")
+									})
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+									className: panel_module_css_default.officialValue,
+									children: status?.expected ?? "…"
+								})]
 							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								size: "sm",
-								variant: "outline",
-								disabled: checking,
-								onClick: () => {
-									checkStatus();
-								},
-								children: checking ? t("officialChecking") : t("officialActionRefresh")
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: panel_module_css_default.officialRow,
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+									className: panel_module_css_default.officialRowMain,
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: panel_module_css_default.officialLabel,
+										children: t("officialMinimumVersion")
+									})
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+									className: panel_module_css_default.officialValue,
+									children: OFFICIAL_MIN_VERSION
+								})]
 							}),
-							checkResult === null ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-								className: checkResult === "success" ? panel_module_css_default.officialCheckSuccess : panel_module_css_default.officialCheckError,
-								role: "status",
-								"aria-live": "polite",
-								children: [checkResult === "success" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, {
-									size: 13,
-									"aria-hidden": true
-								}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, {
-									size: 13,
-									"aria-hidden": true
-								}), checkResult === "success" ? t("officialCheckedSuccess") : t("officialCheckedFailed")]
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: panel_module_css_default.officialRow,
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+									className: panel_module_css_default.officialRowMain,
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: panel_module_css_default.officialLabel,
+										children: t("officialInstalledVersion")
+									})
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
+									className: panel_module_css_default.officialValue,
+									children: status?.version ?? (status?.installed === false ? t("officialStatusNotInstalled") : "…")
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: panel_module_css_default.officialRow,
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: panel_module_css_default.officialRowMain,
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
+										className: panel_module_css_default.officialLabel,
+										children: t("officialStatus")
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: settled ? panel_module_css_default.officialStateOn : panel_module_css_default.officialState,
+										children: status === null ? t("officialChecking") : officialStatusText(status, t)
+									})]
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									size: "sm",
+									variant: settled || unavailable ? "outline" : "primary",
+									disabled: !canAct,
+									onClick: () => {
+										runAction();
+									},
+									children: actionLabel
+								})]
+							}),
+							error === null ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+								className: panel_module_css_default.officialError,
+								role: "alert",
+								children: error
+							}),
+							status?.error === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+								className: panel_module_css_default.officialError,
+								role: "alert",
+								children: status.error
 							})
 						]
 					})]
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-					className: panel_module_css_default.officialCard,
-					children: [
-						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: panel_module_css_default.officialRow,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-								className: panel_module_css_default.officialRowMain,
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
-									className: panel_module_css_default.officialLabel,
-									children: t("officialExpectedVersion")
-								})
-							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
-								className: panel_module_css_default.officialValue,
-								children: status?.expected ?? "…"
-							})]
-						}),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: panel_module_css_default.officialRow,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-								className: panel_module_css_default.officialRowMain,
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
-									className: panel_module_css_default.officialLabel,
-									children: t("officialMinimumVersion")
-								})
-							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
-								className: panel_module_css_default.officialValue,
-								children: OFFICIAL_MIN_VERSION
-							})]
-						}),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: panel_module_css_default.officialRow,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-								className: panel_module_css_default.officialRowMain,
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
-									className: panel_module_css_default.officialLabel,
-									children: t("officialInstalledVersion")
-								})
-							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("code", {
-								className: panel_module_css_default.officialValue,
-								children: status?.version ?? (status?.installed === false ? t("officialStatusNotInstalled") : "…")
-							})]
-						}),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: panel_module_css_default.officialRow,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: panel_module_css_default.officialRowMain,
-								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", {
-									className: panel_module_css_default.officialLabel,
-									children: t("officialStatus")
-								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-									className: settled ? panel_module_css_default.officialStateOn : panel_module_css_default.officialState,
-									children: status === null ? t("officialChecking") : officialStatusText(status, t)
-								})]
-							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								size: "sm",
-								variant: settled || unavailable ? "outline" : "primary",
-								disabled: !canAct,
-								onClick: () => {
-									runAction();
-								},
-								children: actionLabel
-							})]
-						}),
-						error === null ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
-							className: panel_module_css_default.officialError,
-							role: "alert",
-							children: error
-						}),
-						status?.error === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
-							className: panel_module_css_default.officialError,
-							role: "alert",
-							children: status.error
-						})
-					]
 				})]
 			});
 		}
@@ -4095,7 +5647,7 @@ window.__ModuleLoader__.load({
 					const openTabs = sidebar.openTabs?.getSnapshot() ?? [];
 					const mounted = sidebar.mounted?.getSnapshot();
 					const visibleTabs = visibleActivityTabKeys(openTabs, mounted, mounted !== void 0 && sidebar.isExpanded?.() === true ? sidebar.active?.() : void 0);
-					const ready = statusService.readingReady?.getSnapshot() ?? true;
+					const ready = statusService.readingReady?.getSnapshot?.() ?? true;
 					for (const id of [...suppressedUnread]) {
 						const status = statuses.get(id);
 						if (status === void 0 || status.completionUnread !== true || status.running === true) suppressedUnread.delete(id);
@@ -4144,7 +5696,7 @@ window.__ModuleLoader__.load({
 				const offTabs = sidebar.openTabs?.subscribe(schedule) ?? (() => {});
 				const offMounted = sidebar.mounted?.subscribe(schedule) ?? (() => {});
 				const offStatus = statusService.subscribe(schedule);
-				const offReady = statusService.readingReady?.subscribe(schedule) ?? (() => {});
+				const offReady = statusService.readingReady?.subscribe?.(schedule) ?? (() => {});
 				document.addEventListener("click", pointerListener, true);
 				document.addEventListener("keydown", pointerListener, true);
 				document.addEventListener("focusin", pointerListener, true);
@@ -4370,502 +5922,19 @@ window.__ModuleLoader__.load({
 			for (const [locale, dictionary] of Object.entries(dictionaries)) ctx.effect(() => ctx.locale.register(ACTIVITY_NS, locale, dictionary), `dsh-sidechat-enhancements: activity ${locale} copy`);
 			startSidechatActivity(ctx, ctx.locale.bind(ACTIVITY_NS));
 		}
-		//#endregion
-		//#region src/client/compat-status.ts
-		/** Render-free compat status for the Side chat bundle. */
-		/** The bundle-wide compat status store; a separate artifact gets its own instance. */
-		const compatStatus = createCompatStatusStore();
-		/** Locale keys for the user-facing names of the bundle's optional features. */
-		const COMPAT_FEATURE_KEYS = {
-			"auto-title": "featureAutoTitle",
-			"install-guide": "featureInstallGuide",
-			"shortcut": "featureShortcut",
-			"closed-history": "featureClosedHistory",
-			"activity": "featureActivity",
-			"notices": "featureNotices"
-		};
-		/** Locale keys for the phases a feature can be in when it deserves a notice. */
-		const COMPAT_PHASE_KEYS = {
-			pending: "phasePending",
-			disabled: "phaseDisabled",
-			fallback: "phaseFallback"
-		};
-		/**
-		* Format compat issues as visible, localized detail lines for the notice body.
-		* @param issues - issues collected from the compat status store.
-		* @param t - notice translator.
-		* @returns one line per affected feature, with its phase and technical reason.
-		*/
-		function formatCompatIssues(issues, t) {
-			return issues.map((issue) => {
-				const featureKey = COMPAT_FEATURE_KEYS[issue.feature];
-				const feature = featureKey === void 0 ? issue.feature : t(featureKey);
-				const phase = t(COMPAT_PHASE_KEYS[issue.phase]);
-				return issue.detail.trim() === "" ? `${feature} — ${phase}` : `${feature} — ${phase} (${issue.detail})`;
-			}).join("\n");
+		/** The store shared by the notice controller and the notice host. */
+		const dshWarningDismissalStore = createWarningDismissalStore({ storageKey: "sidechat-enhancements:dsh-warning-dismissal" });
+		/** Read the current dismissal record. */
+		function readDshWarningDismissal(storage) {
+			return dshWarningDismissalStore.read(storage);
 		}
-		/**
-		* Project statuses into the states a user can act on: a missing required
-		* service, an unavailable contract, or a feature that runs through a fallback.
-		* The notice renderer itself is not a user-facing issue.
-		* @param snapshot - current compat status entries.
-		* @returns issues in declaration order.
-		*/
-		function collectCompatIssues(snapshot) {
-			const issues = [];
-			for (const entry of snapshot) {
-				if (entry.feature === "notices") continue;
-				if (entry.phase === "pending" && entry.missing.length > 0) issues.push({
-					feature: entry.feature,
-					phase: "pending",
-					detail: `missing: ${entry.missing.join(", ")}`
-				});
-				else if (entry.phase === "disabled" || entry.phase === "fallback") issues.push({
-					feature: entry.feature,
-					phase: entry.phase,
-					detail: entry.reason ?? entry.phase
-				});
-			}
-			return issues;
+		/** Persist the user's dismissal. */
+		function dismissDshWarning(identity, dismissedAt = Date.now(), storage) {
+			dshWarningDismissalStore.dismiss(identity, dismissedAt, storage);
 		}
-		//#endregion
-		//#region ../../libs/dsh-release-check/lib/semver.js
-		/** Minimal semantic-version support for release selection and DSH support ranges. */
-		const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-		function parseVersion(version) {
-			const match = VERSION_PATTERN.exec(version.trim());
-			if (match === null) return void 0;
-			const prerelease = match[4] === void 0 ? [] : match[4].split(".").map((part) => /^\d+$/.test(part) ? Number(part) : part);
-			if (prerelease.some((part) => part === "")) return void 0;
-			return {
-				major: Number(match[1]),
-				minor: Number(match[2]),
-				patch: Number(match[3]),
-				prerelease
-			};
-		}
-		function comparePrerelease(left, right) {
-			if (left.length === 0 && right.length === 0) return 0;
-			if (left.length === 0) return 1;
-			if (right.length === 0) return -1;
-			const length = Math.max(left.length, right.length);
-			for (let index = 0; index < length; index += 1) {
-				const a = left[index];
-				const b = right[index];
-				if (a === void 0) return -1;
-				if (b === void 0) return 1;
-				if (a === b) continue;
-				if (typeof a === "number" && typeof b === "number") return a > b ? 1 : -1;
-				if (typeof a === "number") return -1;
-				if (typeof b === "number") return 1;
-				return a > b ? 1 : -1;
-			}
-			return 0;
-		}
-		/**
-		* Compare two semantic versions, including prerelease precedence.
-		* @param left - a version such as `0.3.0-rc.2`.
-		* @param right - a version such as `0.3.0`.
-		* @returns negative when left is older, zero when equal, positive when newer.
-		*/
-		function compareVersions(left, right) {
-			const a = parseVersion(left);
-			const b = parseVersion(right);
-			if (a === void 0 || b === void 0) throw new TypeError(`invalid semantic version: ${a === void 0 ? left : right}`);
-			if (a.major !== b.major) return a.major > b.major ? 1 : -1;
-			if (a.minor !== b.minor) return a.minor > b.minor ? 1 : -1;
-			if (a.patch !== b.patch) return a.patch > b.patch ? 1 : -1;
-			return comparePrerelease(a.prerelease, b.prerelease);
-		}
-		/** Whether a string is a semantic version understood by this package. */
-		function isValidVersion(version) {
-			return parseVersion(version) !== void 0;
-		}
-		/**
-		* Test one DSH version against an exact or caret range such as `^0.3.0-rc.2`.
-		* The caret upper bound follows npm's 0.x rules: `^0.3.x` stops before 0.4.0
-		* and `^0.x.y` stops before 0.(x+1).0. Prereleases are compared by semver
-		* precedence, so a caret range may include prereleases of its line.
-		* @param version - running DSH version.
-		* @param range - exact version or caret range from a release's support.json.
-		* @returns true when the version falls within the range.
-		*/
-		function isDshVersionSupported$1(version, range) {
-			const candidate = version.trim();
-			const wanted = range.trim();
-			if (!isValidVersion(candidate) || wanted.length === 0) return false;
-			if (!wanted.startsWith("^")) return candidate.replace(/^v/, "") === wanted.replace(/^v/, "");
-			const base = wanted.slice(1).trim();
-			const parsed = parseVersion(base);
-			if (parsed === void 0 || compareVersions(candidate, base) < 0) return false;
-			return compareVersions(candidate, parsed.major > 0 ? `${parsed.major + 1}.0.0-0` : parsed.minor > 0 ? `0.${parsed.minor + 1}.0-0` : `0.0.${parsed.patch + 1}-0`) < 0;
-		}
-		/** Default immutable-ish file origins used to read a release's support.json. */
-		const DEFAULT_SUPPORT_BASE_URLS = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];
-		const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
-		const DEFAULT_TIMEOUT_MS = 1e4;
-		function isRecord(value) {
-			return value !== null && typeof value === "object" && !Array.isArray(value);
-		}
-		function errorMessage(error) {
-			if (error instanceof Error && error.message.trim().length > 0) return error.message;
-			const text = String(error).trim();
-			return text.length > 0 ? text : "unknown error";
-		}
-		function normalizeBaseUrl(value) {
-			try {
-				const url = new URL(value);
-				if (url.protocol !== "https:" && url.protocol !== "http:") return void 0;
-				url.search = "";
-				url.hash = "";
-				return `${url.href.replace(/\/+$/u, "")}/`;
-			} catch {
-				return;
-			}
-		}
-		function supportPath(value) {
-			const segments = value.split("/");
-			if (segments.length === 0 || segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")) return;
-			return segments.map((segment) => encodeURIComponent(segment)).join("/");
-		}
-		function encodedPackageName(packageName) {
-			return packageName.startsWith("@") ? `@${encodeURIComponent(packageName.slice(1)).replaceAll("%2F", "%2f")}` : encodeURIComponent(packageName);
-		}
-		function isBundleVersion(metadata) {
-			if (!isRecord(metadata.dsh) || !isRecord(metadata.dsh.bundle)) return false;
-			return typeof metadata.dsh.bundle.patch === "string" && metadata.dsh.bundle.patch.trim().length > 0;
-		}
-		function readPackument(value) {
-			if (!isRecord(value) || !isRecord(value.versions)) return void 0;
-			const versions = /* @__PURE__ */ new Map();
-			for (const [version, metadata] of Object.entries(value.versions)) {
-				if (!isValidVersion(version) || !isRecord(metadata)) continue;
-				if (metadata.deprecated !== void 0) continue;
-				if (typeof metadata.version === "string" && metadata.version !== version) continue;
-				if (!isBundleVersion(metadata)) continue;
-				versions.set(version, metadata);
-			}
-			const distTags = value["dist-tags"];
-			const latestVersion = isRecord(distTags) && typeof distTags.latest === "string" ? distTags.latest : void 0;
-			return {
-				...latestVersion === void 0 ? {} : { latestVersion },
-				versions
-			};
-		}
-		function readSupportPolicy(value) {
-			if (!isRecord(value) || !isRecord(value.dsh)) return void 0;
-			const supportedRange = value.dsh.supportedRange;
-			if (typeof supportedRange !== "string" || supportedRange.trim().length === 0) return void 0;
-			const baseline = typeof value.dsh.baseline === "string" && value.dsh.baseline.trim().length > 0 ? value.dsh.baseline.trim() : void 0;
-			let requiredPlugins;
-			if (value.requiredPlugins !== void 0) {
-				if (!isRecord(value.requiredPlugins)) return void 0;
-				const entries = [];
-				for (const [name, requirement] of Object.entries(value.requiredPlugins)) {
-					if (!isRecord(requirement) || typeof requirement.minimumVersion !== "string") return void 0;
-					entries.push([name, { minimumVersion: requirement.minimumVersion }]);
-				}
-				requiredPlugins = Object.fromEntries(entries);
-			}
-			return {
-				supportedRange: supportedRange.trim(),
-				...baseline === void 0 ? {} : { baseline },
-				...requiredPlugins === void 0 ? {} : { requiredPlugins }
-			};
-		}
-		/**
-		* Find the newest npm release of a DSH plugin whose own support.json accepts
-		* the running DSH version. npm `dist-tags` are not used for compatibility:
-		* every candidate is checked against its release's published range.
-		* @param options - package, running DSH version, optional installed version and transport.
-		* @returns a compatible release, none when no candidate accepts the version, or an error.
-		*/
-		async function findCompatibleRelease(options) {
-			const packageName = options.packageName.trim();
-			if (!PACKAGE_NAME.test(packageName)) return {
-				status: "error",
-				reason: `invalid npm package name: ${options.packageName}`
-			};
-			const dshVersion = options.dshVersion.trim();
-			if (!isValidVersion(dshVersion)) return {
-				status: "error",
-				reason: `invalid DSH version: ${options.dshVersion}`
-			};
-			const installedVersion = options.installedVersion?.trim();
-			if (installedVersion !== void 0 && !isValidVersion(installedVersion)) return {
-				status: "error",
-				reason: `invalid installed plugin version: ${options.installedVersion}`
-			};
-			const registry = normalizeBaseUrl(options.registry ?? "https://registry.npmjs.org/");
-			if (registry === void 0) return {
-				status: "error",
-				reason: `invalid npm registry: ${String(options.registry)}`
-			};
-			const supportFile = supportPath(options.supportFile ?? "support.json");
-			if (supportFile === void 0) return {
-				status: "error",
-				reason: `invalid support file path: ${String(options.supportFile)}`
-			};
-			const bases = [];
-			for (const rawBase of options.supportBaseUrls ?? DEFAULT_SUPPORT_BASE_URLS) {
-				const base = normalizeBaseUrl(rawBase);
-				if (base === void 0) return {
-					status: "error",
-					reason: `invalid support metadata origin: ${rawBase}`
-				};
-				bases.push(base);
-			}
-			if (bases.length === 0) return {
-				status: "error",
-				reason: "no support metadata origin configured"
-			};
-			const fetchImpl = options.fetch ?? globalThis.fetch;
-			if (typeof fetchImpl !== "function") return {
-				status: "error",
-				reason: "fetch is unavailable"
-			};
-			const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-			if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return {
-				status: "error",
-				reason: `invalid timeout: ${String(options.timeoutMs)}`
-			};
-			const callerSignal = options.signal;
-			const controller = new AbortController();
-			let timedOut = false;
-			const onAbort = () => {
-				controller.abort();
-			};
-			if (callerSignal !== void 0) if (callerSignal.aborted) controller.abort();
-			else callerSignal.addEventListener("abort", onAbort, { once: true });
-			const timer = setTimeout(() => {
-				timedOut = true;
-				controller.abort();
-			}, timeoutMs);
-			const cleanup = () => {
-				clearTimeout(timer);
-				callerSignal?.removeEventListener("abort", onAbort);
-			};
-			const abortedReason = () => {
-				if (callerSignal?.aborted === true) return "request cancelled";
-				if (timedOut) return `request timed out after ${timeoutMs} ms`;
-			};
-			const requestJson = async (url) => {
-				const cancelled = abortedReason();
-				if (cancelled !== void 0) return {
-					ok: false,
-					reason: cancelled
-				};
-				try {
-					const response = await fetchImpl(url, {
-						headers: { accept: "application/json" },
-						signal: controller.signal
-					});
-					if (!response.ok) return {
-						ok: false,
-						reason: `HTTP ${response.status}`,
-						status: response.status
-					};
-					try {
-						return {
-							ok: true,
-							value: await response.json()
-						};
-					} catch (error) {
-						return {
-							ok: false,
-							reason: `invalid JSON response: ${errorMessage(error)}`
-						};
-					}
-				} catch (error) {
-					return {
-						ok: false,
-						reason: abortedReason() ?? errorMessage(error)
-					};
-				}
-			};
-			try {
-				const fetched = await requestJson(`${registry}${encodedPackageName(packageName)}`);
-				if (!fetched.ok) return {
-					status: "error",
-					reason: `could not read ${packageName} from ${registry}: ${abortedReason() ?? fetched.reason}`
-				};
-				const packument = readPackument(fetched.value);
-				if (packument === void 0) return {
-					status: "error",
-					reason: `invalid npm metadata for ${packageName}`
-				};
-				const candidates = [...packument.versions.keys()].filter((version) => installedVersion === void 0 || compareVersions(version, installedVersion) > 0).sort((left, right) => compareVersions(right, left));
-				const latestVersion = packument.latestVersion === void 0 ? {} : { latestVersion: packument.latestVersion };
-				let lastSupportProblem;
-				for (const version of candidates) {
-					const cancelled = abortedReason();
-					if (cancelled !== void 0) return {
-						status: "error",
-						reason: cancelled
-					};
-					let support;
-					let problem;
-					for (const base of bases) {
-						const url = `${base}${packageName}@${encodeURIComponent(version)}/${supportFile}`;
-						const candidate = await requestJson(url);
-						if (candidate.ok) {
-							support = readSupportPolicy(candidate.value);
-							if (support !== void 0) break;
-							problem = `invalid support metadata at ${url}`;
-						} else if (candidate.status !== 404) problem = candidate.reason;
-						if (abortedReason() !== void 0) break;
-					}
-					if (support === void 0) {
-						const cancelled = abortedReason();
-						if (cancelled !== void 0) return {
-							status: "error",
-							reason: cancelled
-						};
-						if (problem !== void 0) lastSupportProblem = `${packageName}@${version}: ${problem}`;
-						continue;
-					}
-					if (isDshVersionSupported$1(dshVersion, support.supportedRange)) return {
-						status: "found",
-						release: {
-							name: packageName,
-							version,
-							registry,
-							support
-						},
-						...latestVersion
-					};
-				}
-				if (lastSupportProblem !== void 0) return {
-					status: "error",
-					reason: lastSupportProblem
-				};
-				return {
-					status: "none",
-					...latestVersion
-				};
-			} finally {
-				cleanup();
-			}
-		}
-		//#endregion
-		//#region src/client/dsh-version.ts
-		/** Read the running DSH release and check it against this package's support range. */
-		/** Advisory range from support.json; it warns but never blocks loading. */
-		const SUPPORTED_DSH_RANGE = dsh.supportedRange;
-		/** Exact DSH release this build was validated against. */
-		const DSH_BASELINE = dsh.baseline;
-		/**
-		* Read the Host release version advertised to the Client module system.
-		* Older or custom Hosts may omit the release field; absence is not a mismatch.
-		* @param ctx - Client context carrying the modules service.
-		* @returns the release version, or undefined when the Host does not advertise one.
-		*/
-		function readDshVersion(ctx) {
-			try {
-				const version = ctx.get.bind(ctx)("modules")?.manifest?.release?.version;
-				return typeof version === "string" && version.trim().length > 0 ? version.trim() : void 0;
-			} catch {
-				return;
-			}
-		}
-		/**
-		* Check one DSH version against an exact version or a caret range. The check
-		* follows the same caret bounds used by the package's advisory range.
-		* @param version - running DSH release version.
-		* @param range - exact version or caret range from support.json.
-		* @returns true when the version is inside the range.
-		*/
-		function isDshVersionSupported(version, range = SUPPORTED_DSH_RANGE) {
-			return isDshVersionSupported$1(version, range);
-		}
-		//#endregion
-		//#region src/client/notices/dsh-warning-dismissal.ts
-		/**
-		* Browser-local dismissal for the unsupported-DSH warning. The record is tied
-		* to the running DSH release and this package's installed version, so either
-		* changing re-arms the warning. Plugin unmount clears it for a live
-		* enable/disable/uninstall/update; a page refresh does not unmount the bundle.
-		*/
-		/** localStorage key owned by this bundle for the DSH release warning. */
-		const DSH_WARNING_DISMISSAL_STORAGE_KEY = "sidechat-enhancements:dsh-warning-dismissal";
-		/** Prefix of the sticky notice id for an unsupported DSH release. */
-		const DSH_VERSION_NOTICE_PREFIX = "dsh-version:";
-		const DISMISSAL_SCHEMA = 1;
-		function defaultStorage() {
-			try {
-				return typeof localStorage === "undefined" ? void 0 : localStorage;
-			} catch {
-				return;
-			}
-		}
-		function isDismissal(value) {
-			if (value === null || typeof value !== "object") return false;
-			const candidate = value;
-			return candidate.schema === DISMISSAL_SCHEMA && typeof candidate.dshVersion === "string" && candidate.dshVersion.length > 0 && typeof candidate.pluginVersion === "string" && candidate.pluginVersion.length > 0 && typeof candidate.dismissedAt === "number" && Number.isFinite(candidate.dismissedAt);
-		}
-		/** Build the sticky notice id for an unsupported DSH release. */
-		function dshVersionNoticeId(dshVersion) {
-			return `${DSH_VERSION_NOTICE_PREFIX}${dshVersion}`;
-		}
-		/** Extract the warned DSH release from a version-warning notice id. */
-		function dshVersionFromNoticeId(id) {
-			if (!id.startsWith("dsh-version:")) return void 0;
-			const version = id.slice(12);
-			return version.length > 0 ? version : void 0;
-		}
-		/**
-		* Read the current dismissal record. Malformed JSON, unknown schemas and
-		* inaccessible storage all behave like no record.
-		* @param storage - browser storage, injectable for tests.
-		* @returns the valid record, or undefined.
-		*/
-		function readDshWarningDismissal(storage = defaultStorage()) {
-			try {
-				const raw = storage?.getItem(DSH_WARNING_DISMISSAL_STORAGE_KEY);
-				if (raw === null || raw === void 0) return void 0;
-				const parsed = JSON.parse(raw);
-				return isDismissal(parsed) ? parsed : void 0;
-			} catch {
-				return;
-			}
-		}
-		/**
-		* Whether the warning was dismissed for this exact DSH and plugin version.
-		* @param identity - the running versions.
-		* @param storage - browser storage, injectable for tests.
-		* @returns true only when the persisted record matches both versions.
-		*/
-		function isDshWarningDismissed(identity, storage = defaultStorage()) {
-			const record = readDshWarningDismissal(storage);
-			return record !== void 0 && record.dshVersion === identity.dshVersion && record.pluginVersion === identity.pluginVersion;
-		}
-		/**
-		* Persist the user's dismissal. A storage failure never breaks the notice or
-		* the rest of the bundle; it only loses persistence for the next page load.
-		* @param identity - versions the acknowledgement applies to.
-		* @param dismissedAt - clock, injectable for tests.
-		* @param storage - browser storage, injectable for tests.
-		*/
-		function dismissDshWarning(identity, dismissedAt = Date.now(), storage = defaultStorage()) {
-			const record = {
-				schema: DISMISSAL_SCHEMA,
-				dshVersion: identity.dshVersion,
-				pluginVersion: identity.pluginVersion,
-				dismissedAt
-			};
-			try {
-				storage?.setItem(DSH_WARNING_DISMISSAL_STORAGE_KEY, JSON.stringify(record));
-			} catch {}
-		}
-		/**
-		* Remove the dismissal record. Called when the bundle is torn down so a later
-		* enable, reinstall or update warns again; a normal page refresh keeps it.
-		* @param storage - browser storage, injectable for tests.
-		*/
-		function clearDshWarningDismissal(storage = defaultStorage()) {
-			try {
-				storage?.removeItem(DSH_WARNING_DISMISSAL_STORAGE_KEY);
-			} catch {}
+		/** Remove the persisted dismissal record. */
+		function clearDshWarningDismissal(storage) {
+			dshWarningDismissalStore.clear(storage);
 		}
 		//#endregion
 		//#region src/client/notices/dev-tools.ts
@@ -4899,283 +5968,32 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
-		//#region \0dsh-css-module:src/client/notices/notices.module.css.mjs
-		var notices_module_css_default = {
-			"notice": "l82VVq_notice",
-			"noticeAction": "l82VVq_noticeAction",
-			"noticeBody": "l82VVq_noticeBody",
-			"noticeDetail": "l82VVq_noticeDetail",
-			"noticeError": "l82VVq_noticeError",
-			"noticeIcon": "l82VVq_noticeIcon",
-			"noticeIconError": "l82VVq_noticeIconError",
-			"noticeIconSuccess": "l82VVq_noticeIconSuccess",
-			"noticeIconWarning": "l82VVq_noticeIconWarning",
-			"noticeStack": "l82VVq_noticeStack",
-			"noticeSuccess": "l82VVq_noticeSuccess",
-			"noticeText": "l82VVq_noticeText",
-			"noticeWarning": "l82VVq_noticeWarning",
-			"notices-in": "l82VVq_notices-in"
-		};
-		//#endregion
-		//#region package.json
-		var version = "0.3.2";
-		//#endregion
-		//#region src/client/notices/updater.ts
-		/** Discover a newer compatible sidechat build from npm and install it through DSH. */
-		/** Package whose compatible release is offered by the DSH version warning. */
-		const SELF_PACKAGE = "@monozx/dsh-sidechat-enhancements";
-		/** Version of the currently running sidechat bundle. */
-		const SELF_VERSION = version;
-		function managerOf(ctx) {
-			try {
-				return ctx.get.bind(ctx)("remote.pluginManager");
-			} catch {
-				return;
-			}
-		}
-		function problemText(problem) {
-			const text = problem?.diagnostic?.trim() || problem?.message?.trim() || problem?.code?.trim();
-			return text === void 0 || text.length === 0 ? void 0 : text;
-		}
-		function errorText(error) {
-			return error instanceof Error && error.message.trim().length > 0 ? error.message : String(error);
-		}
-		/**
-		* Detect a newer compatible release directly from npm metadata and each
-		* release's support.json. DSH's Plugin Manager is consulted only afterwards,
-		* to confirm that this installation can be updated from the registry.
-		* @param ctx - Client context carrying `remote.pluginManager`.
-		* @param dshVersion - running DSH release version.
-		* @param options - optional transport overrides for tests or a custom lookup.
-		* @returns classified lookup result; failures never throw.
-		*/
-		async function checkSelfUpdate(ctx, dshVersion, options = {}) {
-			const detection = await findCompatibleRelease({
-				packageName: SELF_PACKAGE,
-				dshVersion,
-				installedVersion: SELF_VERSION,
-				...options.fetch === void 0 ? {} : { fetch: options.fetch },
-				...options.registry === void 0 ? {} : { registry: options.registry },
-				...options.signal === void 0 ? {} : { signal: options.signal },
-				...options.timeoutMs === void 0 ? {} : { timeoutMs: options.timeoutMs }
-			});
-			if (detection.status === "error") return {
-				status: "error",
-				reason: detection.reason
-			};
-			if (detection.status === "none") return {
-				status: "none",
-				...detection.latestVersion === void 0 ? {} : { latestVersion: detection.latestVersion }
-			};
-			const candidate = {
-				version: detection.release.version,
-				registry: detection.release.registry
-			};
-			const manager = managerOf(ctx);
-			if (manager === void 0 || typeof manager.listBundles !== "function") return {
-				status: "unavailable",
-				reason: "Plugin Manager is unavailable"
-			};
-			try {
-				const answer = await manager.listBundles();
-				if (!answer.ok) return {
-					status: "unavailable",
-					reason: problemText(answer.error) ?? "Plugin Manager request failed"
-				};
-				if (answer.value.find((item) => item.name === "@monozx/dsh-sidechat-enhancements")?.update !== "registry") return {
-					status: "unavailable",
-					reason: "this installation is not updatable from the npm registry"
-				};
-				return {
-					status: "available",
-					installed: SELF_VERSION,
-					candidate
-				};
-			} catch (error) {
-				return {
-					status: "unavailable",
-					reason: errorText(error)
-				};
-			}
-		}
-		/**
-		* Install the chosen release through the Plugin Manager from the registry that
-		* supplied the compatible release. DSH replaces the installed bundle and rolls
-		* back its own removal if the target installation fails.
-		* @param ctx - Client context carrying `remote.pluginManager`.
-		* @param candidate - version and registry returned by {@link checkSelfUpdate}.
-		* @returns whether the update was applied and whether it needs a restart.
-		*/
-		async function installSelfUpdate(ctx, candidate) {
-			const failed = (error) => ({
-				ok: false,
-				restartRequired: false,
-				error
-			});
-			const manager = managerOf(ctx);
-			if (manager === void 0) return failed("Plugin Manager is unavailable");
-			try {
-				const answer = await manager.updateBundle(SELF_PACKAGE, candidate.version, { registry: candidate.registry });
-				if (!answer.ok) return failed(problemText(answer.error) ?? "Plugin Manager request failed");
-				const { step, result } = answer.value;
-				if (step !== "install") return failed(problemText(result.error) ?? `Update stopped at ${step}`);
-				if (result.application === "failed" || result.application === "cancelled" || result.application === "overridden") return failed(problemText(result.error) ?? `Update ${result.application}`);
-				return {
-					ok: true,
-					restartRequired: result.application === "restart-required"
-				};
-			} catch (error) {
-				return failed(errorText(error));
-			}
-		}
-		//#endregion
 		//#region src/client/notices/NoticeHost.tsx
-		/** The single shell overlay that renders every notice in the bundle. */
-		function ToneIcon({ tone }) {
-			if (tone === "neutral") return null;
-			if (tone === "success") return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: `${notices_module_css_default.noticeIcon} ${notices_module_css_default.noticeIconSuccess}`,
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckCircleOutlineRegular, { size: 16 })
-			});
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: `${notices_module_css_default.noticeIcon} ${tone === "warning" ? notices_module_css_default.noticeIconWarning : notices_module_css_default.noticeIconError}`,
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular, { size: 16 })
-			});
+		/** Package badge for notices that describe this bundle or its updates. */
+		function noticePlugin(notice) {
+			return notice.id.startsWith("dsh-version:") || notice.id.startsWith("compat:") || notice.id.startsWith("self-update:") || notice.id.startsWith("self-update-failed:") ? SELF_PACKAGE : void 0;
 		}
 		/**
-		* Render the current notice stack. The stack is ordered by the center and the
-		* same component hosts transient feedback and sticky compatibility warnings.
+		* Render sidechat's notice stack through the shared generic host.
+		* @param props - translator and Plugins-page navigation callback.
+		* @returns the notice overlay while notices are present.
 		*/
-		function NoticeHost({ t }) {
-			const notices = (0, react.useSyncExternalStore)(noticeCenter.subscribe, noticeCenter.getSnapshot);
-			if (notices.length === 0) return null;
-			const dismiss = (id) => {
-				noticeCenter.dismiss(id);
-				const dshVersion = dshVersionFromNoticeId(id);
-				if (dshVersion !== void 0) dismissDshWarning({
-					dshVersion,
-					pluginVersion: SELF_VERSION
-				});
-			};
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-				className: notices_module_css_default.noticeStack,
-				children: notices.map((notice) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-					className: `${notices_module_css_default.notice} ${notice.tone === "success" ? notices_module_css_default.noticeSuccess : notice.tone === "warning" ? notices_module_css_default.noticeWarning : notice.tone === "error" ? notices_module_css_default.noticeError : ""}`,
-					role: notice.tone === "error" ? "alert" : "status",
-					"aria-live": "polite",
-					title: notice.title,
-					children: [
-						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ToneIcon, { tone: notice.tone }),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-							className: notices_module_css_default.noticeBody,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-								className: notices_module_css_default.noticeText,
-								children: notice.message
-							}), notice.title === void 0 || notice.title.trim() === "" ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-								className: notices_module_css_default.noticeDetail,
-								children: notice.title
-							})]
-						}),
-						notice.action === void 0 ? null : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: notices_module_css_default.noticeAction,
-							onClick: () => {
-								notice.action?.onClick();
-							},
-							children: notice.action.label
-						}),
-						notice.dismissible ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: notices_module_css_default.noticeAction,
-							onClick: () => {
-								dismiss(notice.id);
-							},
-							children: t("dismiss")
-						}) : null
-					]
-				}, notice.id))
-			});
-		}
-		//#endregion
-		//#region src/client/notices/update-receipt.ts
-		/**
-		* One-time receipt for an in-flight self-update. DSH replaces this plugin via
-		* HMR before updateBundle settles, which unmounts the old notice host. The new
-		* version reads this receipt on startup to confirm the update it completed;
-		* the restored old version reads it to report a rolled-back update.
-		*/
-		/** Receipt storage key owned by this bundle in the tab's sessionStorage. */
-		const UPDATE_RECEIPT_STORAGE_KEY = "sidechat-enhancements:self-update-receipt";
-		function carrier() {
-			return globalThis;
-		}
-		function sessionStore() {
-			try {
-				return typeof sessionStorage === "undefined" ? void 0 : sessionStorage;
-			} catch {
-				return;
-			}
-		}
-		function isReceipt(value) {
-			if (value === null || typeof value !== "object") return false;
-			const candidate = value;
-			return typeof candidate.from === "string" && candidate.from.length > 0 && typeof candidate.to === "string" && candidate.to.length > 0 && typeof candidate.startedAt === "number" && Number.isFinite(candidate.startedAt);
-		}
-		function fresh(receipt, now) {
-			const age = now - receipt.startedAt;
-			return age >= 0 && age <= 3e5;
-		}
-		/**
-		* Persist the pending update before Plugin Manager removes the running bundle.
-		* The globalThis copy survives same-document HMR when Web Storage is unavailable.
-		* @param from - currently running package version.
-		* @param to - target package version.
-		* @param now - start time, injectable for tests.
-		* @returns the stored receipt.
-		*/
-		function writeUpdateReceipt(from, to, now = Date.now()) {
-			const receipt = {
-				from,
-				to,
-				startedAt: now
-			};
-			carrier().__monozxSidechatUpdateReceipt = receipt;
-			try {
-				sessionStore()?.setItem(UPDATE_RECEIPT_STORAGE_KEY, JSON.stringify(receipt));
-			} catch {}
-			return receipt;
-		}
-		/**
-		* Read and consume the pending update receipt exactly once.
-		* @param now - clock used for the TTL check, injectable for tests.
-		* @returns the fresh receipt, or undefined when absent, malformed or stale.
-		*/
-		function consumeUpdateReceipt(now = Date.now()) {
-			const holder = carrier();
-			const memory = holder.__monozxSidechatUpdateReceipt;
-			delete holder.__monozxSidechatUpdateReceipt;
-			let stored;
-			try {
-				const storage = sessionStore();
-				const raw = storage?.getItem(UPDATE_RECEIPT_STORAGE_KEY);
-				if (raw !== null && raw !== void 0) {
-					storage?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
-					try {
-						stored = JSON.parse(raw);
-					} catch {}
+		function NoticeHost({ t, openPlugin }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(NoticeHost$1, {
+				center: noticeCenter,
+				t,
+				pluginOf: noticePlugin,
+				onPluginClick: openPlugin === void 0 ? void 0 : () => {
+					openPlugin();
+				},
+				onDismiss: (notice) => {
+					const dshVersion = dshVersionFromNoticeId(notice.id);
+					if (dshVersion !== void 0) dismissDshWarning({
+						dshVersion,
+						pluginVersion: SELF_VERSION
+					});
 				}
-			} catch {}
-			const candidates = [memory, stored];
-			for (const candidate of candidates) if (isReceipt(candidate) && fresh(candidate, now)) return candidate;
-		}
-		/** Drop a pending receipt after the old version handled a synchronous failure. */
-		function clearUpdateReceipt() {
-			delete carrier().__monozxSidechatUpdateReceipt;
-			try {
-				sessionStore()?.removeItem(UPDATE_RECEIPT_STORAGE_KEY);
-			} catch {}
+			});
 		}
 		//#endregion
 		//#region src/client/notices/index.tsx
@@ -5183,208 +6001,31 @@ window.__ModuleLoader__.load({
 		const NOTICES_NS = "sideChatNotices";
 		/** Copy for every bundle notice. */
 		const NOTICE_COPY = noticeDictionaries;
-		/** Wait for boot-time service registration before showing durable warnings. */
-		const SETTLE_DELAY_MS = 1500;
 		/**
-		* Keep the notice center in sync with compat state and the DSH release check.
-		* Sticky ids include the issue signature or release version, so a dismissed
-		* warning remains hidden until the condition meaningfully changes or clears.
+		* Bind the shared update/compat notice policy to sidechat's package identity,
+		* support policy, compat store and storage keys.
 		* @param ctx - Client context carrying the modules service.
 		* @param t - notice translator.
 		* @returns disposer for subscriptions, timers and emitted notices.
 		*/
 		function startNoticeSources(ctx, t) {
-			let disposed = false;
-			let compatTimer;
-			let compatId;
-			let compatSignature = "";
-			let compatDetail = "";
-			let versionTimer;
-			let versionId;
-			let updating = false;
-			let updatePhase = "idle";
-			let availableUpdate;
-			let versionEmitted = false;
-			const currentVersion = readDshVersion(ctx);
-			const versionDismissed = currentVersion !== void 0 && isDshWarningDismissed({
-				dshVersion: currentVersion,
-				pluginVersion: SELF_VERSION
+			return startPluginUpdateNotices({
+				ctx,
+				center: noticeCenter,
+				t,
+				packageName: SELF_PACKAGE,
+				installedVersion: SELF_VERSION,
+				support: {
+					supportedRange: SUPPORTED_DSH_RANGE,
+					baseline: DSH_BASELINE
+				},
+				compatStatus,
+				dismissal: dshWarningDismissalStore,
+				receipts: updateReceiptStore,
+				versionPriority: NOTICE_PRIORITY.version,
+				compatPriority: NOTICE_PRIORITY.compat,
+				compatExcludeFeatures: ["notices"]
 			});
-			const versionOutOfRange = currentVersion !== void 0 && !isDshVersionSupported(currentVersion);
-			const versionShouldWarn = versionOutOfRange && !versionDismissed;
-			const withVersion = (key, version) => t(key).replaceAll("{version}", version);
-			const versionDetail = currentVersion === void 0 ? "" : t("dshVersionDetail").replaceAll("{current}", currentVersion).replaceAll("{supported}", SUPPORTED_DSH_RANGE).replaceAll("{baseline}", DSH_BASELINE);
-			function publishVersionWarning() {
-				if (disposed || currentVersion === void 0 || !versionShouldWarn || updatePhase !== "idle") return;
-				const id = dshVersionNoticeId(currentVersion);
-				const title = [
-					versionDetail,
-					compatDetail,
-					availableUpdate === void 0 ? "" : withVersion("dshUpdateAvailable", availableUpdate.version)
-				].filter((line) => line !== "").join("\n");
-				noticeCenter.upsert({
-					id,
-					message: t("dshVersionUnsupported"),
-					tone: "warning",
-					priority: NOTICE_PRIORITY.version,
-					title,
-					...availableUpdate === void 0 ? {} : { action: {
-						label: withVersion("dshUpdateAction", availableUpdate.version),
-						onClick: () => {
-							runSelfUpdate(id, availableUpdate);
-						}
-					} }
-				});
-				versionId = id;
-			}
-			const clearCompat = () => {
-				if (compatTimer !== void 0) {
-					clearTimeout(compatTimer);
-					compatTimer = void 0;
-				}
-				if (compatId !== void 0) {
-					noticeCenter.remove(compatId);
-					compatId = void 0;
-				}
-				compatSignature = "";
-				compatDetail = "";
-			};
-			const syncCompat = () => {
-				if (disposed) return;
-				const issues = collectCompatIssues(compatStatus.getSnapshot());
-				const signature = issues.map((issue) => `${issue.feature}:${issue.phase}:${issue.detail}`).join("|");
-				if (signature === "") {
-					const hadDetail = compatDetail !== "";
-					clearCompat();
-					if (hadDetail && versionEmitted && updatePhase === "idle") publishVersionWarning();
-					return;
-				}
-				if (signature === compatSignature) return;
-				if (compatTimer !== void 0) {
-					clearTimeout(compatTimer);
-					compatTimer = void 0;
-				}
-				if (compatId !== void 0) {
-					noticeCenter.remove(compatId);
-					compatId = void 0;
-				}
-				compatSignature = signature;
-				compatDetail = formatCompatIssues(issues, t);
-				if (versionOutOfRange) {
-					if (versionEmitted && updatePhase === "idle") publishVersionWarning();
-					return;
-				}
-				compatTimer = setTimeout(() => {
-					compatTimer = void 0;
-					if (disposed || compatSignature !== signature) return;
-					noticeCenter.upsert({
-						id: `compat:${signature}`,
-						message: t("unavailable"),
-						tone: "warning",
-						priority: NOTICE_PRIORITY.compat,
-						title: compatDetail
-					});
-					compatId = `compat:${signature}`;
-				}, SETTLE_DELAY_MS);
-			};
-			const unsubscribe = compatStatus.subscribe(syncCompat);
-			syncCompat();
-			let pageUnloading = false;
-			const onPageHide = () => {
-				pageUnloading = true;
-			};
-			const onPageShow = () => {
-				pageUnloading = false;
-			};
-			if (typeof window !== "undefined") {
-				window.addEventListener("pagehide", onPageHide);
-				window.addEventListener("pageshow", onPageShow);
-			}
-			const receipt = consumeUpdateReceipt();
-			if (receipt !== void 0) if (SELF_VERSION === receipt.to) noticeCenter.upsert({
-				id: `self-update:${receipt.to}`,
-				message: withVersion("dshUpdateComplete", receipt.to),
-				tone: "success",
-				priority: NOTICE_PRIORITY.version,
-				title: `Updated ${SELF_PACKAGE} from ${receipt.from} to ${receipt.to}`
-			});
-			else noticeCenter.upsert({
-				id: `self-update-failed:${receipt.to}`,
-				message: withVersion("dshUpdateFailed", receipt.to),
-				tone: "error",
-				priority: NOTICE_PRIORITY.version,
-				title: `Update to ${SELF_PACKAGE}@${receipt.to} did not complete; running ${SELF_VERSION}`
-			});
-			async function runSelfUpdate(id, candidate) {
-				if (disposed || updating) return;
-				updating = true;
-				updatePhase = "busy";
-				writeUpdateReceipt(SELF_VERSION, candidate.version);
-				noticeCenter.upsert({
-					id,
-					message: withVersion("dshUpdateBusy", candidate.version),
-					tone: "warning",
-					priority: NOTICE_PRIORITY.version,
-					title: `Installing ${SELF_PACKAGE}@${candidate.version}`,
-					dismissible: false
-				});
-				const outcome = await installSelfUpdate(ctx, candidate);
-				updating = false;
-				if (disposed) return;
-				if (outcome.ok) {
-					updatePhase = "done";
-					noticeCenter.upsert({
-						id,
-						message: withVersion("dshUpdateComplete", candidate.version),
-						tone: "success",
-						priority: NOTICE_PRIORITY.version,
-						title: `Updated ${SELF_PACKAGE} to ${candidate.version}` + (outcome.restartRequired ? "; restart DSH to load it" : "; reloading")
-					});
-					return;
-				}
-				updatePhase = "done";
-				clearUpdateReceipt();
-				noticeCenter.upsert({
-					id,
-					message: withVersion("dshUpdateFailed", candidate.version),
-					tone: "error",
-					priority: NOTICE_PRIORITY.version,
-					title: outcome.error ?? "update failed",
-					action: {
-						label: withVersion("dshUpdateAction", candidate.version),
-						onClick: () => {
-							runSelfUpdate(id, candidate);
-						}
-					}
-				});
-			}
-			if (currentVersion !== void 0 && versionShouldWarn) {
-				const id = dshVersionNoticeId(currentVersion);
-				versionTimer = setTimeout(() => {
-					versionTimer = void 0;
-					if (disposed) return;
-					versionEmitted = true;
-					publishVersionWarning();
-					checkSelfUpdate(ctx, currentVersion).then((check) => {
-						if (disposed || versionId !== id || updating || updatePhase !== "idle" || check.status !== "available") return;
-						availableUpdate = check.candidate;
-						publishVersionWarning();
-					}).catch(() => {});
-				}, SETTLE_DELAY_MS);
-			}
-			return () => {
-				disposed = true;
-				if (typeof window !== "undefined") {
-					window.removeEventListener("pagehide", onPageHide);
-					window.removeEventListener("pageshow", onPageShow);
-				}
-				if (!pageUnloading) clearDshWarningDismissal();
-				if (compatTimer !== void 0) clearTimeout(compatTimer);
-				if (versionTimer !== void 0) clearTimeout(versionTimer);
-				if (compatId !== void 0) noticeCenter.remove(compatId);
-				if (versionId !== void 0) noticeCenter.remove(versionId);
-				unsubscribe();
-			};
 		}
 		/**
 		* Register the localized copy, the single notice overlay host and the notice
@@ -5397,7 +6038,12 @@ window.__ModuleLoader__.load({
 			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
 				name: "shell.overlay",
 				id: "monozx-sidechat-enhancements.notices",
-				inject: () => ({ t })
+				inject: () => ({
+					t,
+					openPlugin: () => {
+						ctx.get("pluginNavigation")?.openBundle?.(SELF_PACKAGE);
+					}
+				})
 			}, NoticeHost)), "dsh-sidechat-enhancements: notice host");
 			ctx.effect(() => installSidechatDevTools(), "dsh-sidechat-enhancements: development tools");
 			ctx.effect(() => startNoticeSources(ctx, t), "dsh-sidechat-enhancements: notice sources");
@@ -5486,7 +6132,11 @@ window.__ModuleLoader__.load({
 			"shortcut": {
 				policy: "optional",
 				mount: installSidechatShortcutSetting,
-				requires: ["shortcuts"]
+				requires: ["shortcuts"],
+				capabilities: { "required": {
+					"shortcuts.config": ["getSnapshot", "subscribe"],
+					"shortcuts.catalog": ["getSnapshot", "subscribe"]
+				} }
 			},
 			"closed-history": {
 				policy: "optional",
@@ -5514,7 +6164,17 @@ window.__ModuleLoader__.load({
 					"workspaces",
 					"uiSession"
 				],
-				capabilities: { "required": { "sidebarRight.mounted": ["getSnapshot", "subscribe"] } }
+				capabilities: {
+					"required": {
+						"sidebarRight.mounted": ["getSnapshot", "subscribe"],
+						"uiSession.sessionStatus": ["getSnapshot", "subscribe"]
+					},
+					"optional": {
+						"uiSession.sessionStatus": ["mark"],
+						"uiSession.sessionStatus.readingReady": ["getSnapshot", "subscribe"],
+						"sidebarRight": ["isExpanded", "active"]
+					}
+				}
 			},
 			"notices": {
 				policy: "optional",
@@ -5546,13 +6206,12 @@ window.__ModuleLoader__.load({
 		return module.exports;
 	},
 	meta: () => ({ stylesheets: {
-		"src/client/install-guide/panel.module.css": { text: () => ".r2hSOW_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.r2hSOW_officialHeader{justify-content:space-between;align-items:flex-start;gap:16px;display:flex}.r2hSOW_officialPanel h3{margin:0;font-size:14px;font-weight:500}.r2hSOW_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.r2hSOW_officialPackage{color:var(--dsw-alias-label-tertiary);margin-left:8px;font-size:11px;font-weight:400}.r2hSOW_officialCheckArea{flex-direction:column;flex:none;align-items:flex-end;gap:6px;display:flex}.r2hSOW_officialCheckSuccess,.r2hSOW_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.r2hSOW_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialCheckError{color:var(--dsw-alias-state-error-primary)}.r2hSOW_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.r2hSOW_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.r2hSOW_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.r2hSOW_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.r2hSOW_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.r2hSOW_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.r2hSOW_officialState,.r2hSOW_officialStateOn{color:var(--dsw-alias-label-secondary)}.r2hSOW_officialStateOn{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.r2hSOW_officialHeader{flex-direction:column}}" },
+		"src/client/install-guide/panel.module.css": { text: () => ".r2hSOW_configPage{gap:28px;min-width:0;display:grid}.r2hSOW_officialPanel{gap:12px;min-width:0;font-size:13px;display:grid}.r2hSOW_officialHeader{grid-template-columns:minmax(0,1fr) auto;align-items:flex-start;gap:16px;display:grid}.r2hSOW_officialTitleGroup{gap:2px;min-width:0;display:grid}.r2hSOW_officialPanel h3{margin:0;font-size:14px;font-weight:600}.r2hSOW_officialPanel p{color:var(--dsw-alias-label-secondary);margin:4px 0 0;line-height:1.6}.r2hSOW_officialPackage{color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere;font-size:11px;font-weight:400;line-height:18px}.r2hSOW_officialCheckArea{flex-wrap:wrap;flex:none;justify-content:flex-end;align-items:center;gap:8px 12px;display:flex}.r2hSOW_officialCheckSuccess,.r2hSOW_officialCheckError{align-items:center;gap:4px;font-size:12px;line-height:18px;display:inline-flex}.r2hSOW_officialCheckSuccess{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialCheckError{color:var(--dsw-alias-state-error-primary)}.r2hSOW_officialCard{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);min-width:0}.r2hSOW_officialCard>*+*{border-top:.5px solid var(--dsw-alias-border-l3)}.r2hSOW_officialRow{box-sizing:border-box;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:16px;display:flex}.r2hSOW_officialRowMain{flex:1;gap:2px;min-width:140px;display:grid}.r2hSOW_officialLabel{color:var(--dsw-alias-label-primary);font-weight:500}.r2hSOW_officialValue{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.r2hSOW_officialState,.r2hSOW_officialStateOn{color:var(--dsw-alias-label-secondary)}.r2hSOW_officialStateOn{color:var(--dsw-alias-state-success-primary)}.r2hSOW_officialError{padding:12px 16px;color:var(--dsw-alias-state-error-primary)!important;margin:0!important}@media (width<=560px){.r2hSOW_officialHeader{grid-template-columns:minmax(0,1fr)}}" },
 		"src/client/install-guide/guide.module.css": { text: () => ".e-cn3q_guideDialog.e-cn3q_guideDialog{width:min(500px,100%)}.e-cn3q_guideStatus{background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;font-size:12px;line-height:18px;display:flex}.e-cn3q_guideStatusReady{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, var(--dsw-alias-border-l3))}.e-cn3q_guideStatusIcon{width:22px;height:22px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:inline-flex}.e-cn3q_guideStatusReady .e-cn3q_guideStatusIcon{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusText{flex-direction:column;gap:3px;min-width:0;display:flex}.e-cn3q_guideStatusText strong{font-size:13px;font-weight:500}.e-cn3q_guideStatusReady .e-cn3q_guideStatusText strong{color:var(--dsw-alias-state-success-primary)}.e-cn3q_guideStatusLabel{color:var(--dsw-alias-label-tertiary)}.e-cn3q_guideVersion{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}.e-cn3q_guideError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:18px}.e-cn3q_steps{gap:12px;margin:16px 0 0;padding:0;list-style:none;display:grid}.e-cn3q_step{border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);align-items:flex-start;gap:10px;padding:12px;display:flex}.e-cn3q_stepNumber{background:var(--dsw-alias-bg-layer-1);width:22px;height:22px;color:var(--dsw-alias-label-secondary);border-radius:50%;flex:none;justify-content:center;align-items:center;font-size:11px;line-height:22px;display:inline-flex}.e-cn3q_stepBody{flex:1;min-width:0}.e-cn3q_stepHead{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}.e-cn3q_stepTitle{flex:160px;font-size:13px;font-weight:500;line-height:22px;display:block}.e-cn3q_stepDetail{font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary)!important;margin:3px 0 0!important}.e-cn3q_checkSuccess,.e-cn3q_checkError{align-items:center;gap:4px;margin-top:6px;font-size:12px;line-height:18px;display:inline-flex}.e-cn3q_checkSuccess{color:var(--dsw-alias-state-success-primary)}.e-cn3q_checkError{color:var(--dsw-alias-state-error-primary)}.e-cn3q_readyActions{justify-content:flex-end;margin-top:16px;display:flex}.e-cn3q_manual{border-top:.5px solid var(--dsw-alias-border-l3);margin-top:14px;padding-top:10px;font-size:12px;line-height:1.55}.e-cn3q_manualSummary{color:var(--dsw-alias-label-secondary);cursor:pointer}.e-cn3q_manualBody{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:8px;display:flex}.e-cn3q_manualText{flex:260px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-tertiary)!important;margin:0!important}" },
 		"src/client/install-guide/guide-entry.module.css": { text: () => ".EgLPPq_guideEntry{box-sizing:border-box;width:100%;min-height:56px;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));border:.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l3));border-radius:var(--dsl-guide-entry-radius,var(--dsw-radius-xl));cursor:pointer;align-items:center;gap:14px;padding:14px 20px;display:flex}.EgLPPq_guideEntry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.EgLPPq_guideAction{border:.5px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);white-space:nowrap;background:var(--dsw-alias-bg-base);border-radius:999px;flex:none;align-items:center;gap:1px;padding:3px 7px 3px 10px;font-size:11px;line-height:18px;display:inline-flex}@media (hover:hover){.EgLPPq_guideEntry:hover{background:var(--dsw-alias-interactive-bg-hover)}}.EgLPPq_guideIcon{width:26px;height:26px;color:var(--dsw-alias-state-warn-primary);flex:none;justify-content:center;align-items:center;display:flex}.EgLPPq_guideText{flex-direction:column;flex:1;gap:3px;min-width:0;display:flex}.EgLPPq_guideTitle{white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:500;line-height:1.4;overflow:hidden}.EgLPPq_guideDescription{color:var(--dsw-alias-label-tertiary);white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.4;overflow:hidden}" },
 		"src/client/popup-menu/popup-menu-list.module.css": { text: () => ".TuelXa_menuContent{flex-direction:column;min-width:0;display:flex}.TuelXa_listViewport{max-height:calc(5 * var(--dsh-menu-row-height,34px));overscroll-behavior:contain;scrollbar-gutter:stable;--dsh-scrollbar-width:4px;--dsh-scrollbar-track-margin:4px;overflow-y:auto}.TuelXa_listViewport[data-fade-top]:not([data-fade-bottom]){-webkit-mask-image:linear-gradient(#0000,#000 14px);mask-image:linear-gradient(#0000,#000 14px)}.TuelXa_listViewport[data-fade-bottom]:not([data-fade-top]){-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}.TuelXa_listViewport[data-fade-top][data-fade-bottom]{-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 14px),#0000)}.TuelXa_row{position:relative}.TuelXa_rowWithActions{padding-right:64px}.TuelXa_rowIcon{flex:none;justify-content:center;align-items:center;width:14px;height:14px;display:inline-flex}.TuelXa_rowActions{z-index:1;opacity:0;pointer-events:none;gap:2px;padding:0 2px;transition:opacity .1s;display:flex;position:absolute;top:50%;right:4px;transform:translateY(-50%)}.TuelXa_rowActions:hover,.TuelXa_rowActions:focus-within{opacity:1;pointer-events:auto}.TuelXa_row:hover,.TuelXa_row:has(.TuelXa_rowActions:focus-within){background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_row:hover button[role=menuitem]:not([data-popup-menu-action]):hover{background:0 0}.TuelXa_row[data-hover-suppressed]:hover{background:0 0}.TuelXa_row[data-hover-suppressed] .TuelXa_rowActions{opacity:0;pointer-events:none}.TuelXa_row button[role=menuitem][data-dsh-automatic-focus]:focus-visible:not(:hover){background:0 0}.TuelXa_rowAction{width:26px;height:26px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;display:inline-flex}.TuelXa_rowAction>svg{pointer-events:none}.TuelXa_rowAction:hover,.TuelXa_rowAction:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}.TuelXa_rowAction:disabled{opacity:.4;cursor:default}@media (hover:hover){.TuelXa_rowActions{pointer-events:auto}}@media (hover:none){.TuelXa_rowActions{opacity:1;pointer-events:auto}}.TuelXa_label{text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%;display:block;overflow:hidden}.TuelXa_editRow{background:var(--dsw-alias-interactive-bg-hover-solid);border-radius:var(--dsw-radius-md)}.TuelXa_editLine{box-sizing:border-box;min-height:var(--dsh-menu-row-height,34px);align-items:center;gap:6px;padding:4px 4px 4px 8px;display:flex}.TuelXa_renameField{flex:auto;align-items:center;min-width:0;height:20px;display:flex;position:relative}.TuelXa_renameField:before{z-index:0;content:\"\";background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);pointer-events:none;position:absolute;inset:-3px -4px}.TuelXa_renameField:focus-within:before{border-color:var(--dsw-alias-border-l4)}.TuelXa_renameField[data-invalid]:before{border-color:var(--dsw-alias-state-error-primary)}.TuelXa_renameInput{cursor:text;z-index:1;box-sizing:border-box;width:100%;min-width:0;height:20px;color:var(--dsw-alias-label-primary);font:inherit;background:0 0;border:0;outline:none;flex:auto;padding:0;font-size:13px;line-height:20px;position:relative}.TuelXa_editActions{flex:none;gap:2px;display:flex}.TuelXa_renameError{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:0 8px 5px 30px;font-size:12px;line-height:17px}" },
 		"src/client/sidechat/add-tab-menu.module.css": { text: () => ".mseE9a_menuList{width:min(236px,100vw - 24px);max-width:min(236px,100vw - 24px)}.mseE9a_injectedAddTab{width:28px;height:28px;color:var(--dsw-alias-label-secondary);border-radius:var(--dsw-radius-sm);cursor:pointer;background:0 0;border:none;flex:none;justify-content:center;align-items:center;padding:0;line-height:1;display:flex}.mseE9a_injectedAddTab>svg{pointer-events:none}@media (hover:hover){.mseE9a_injectedAddTab:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}}.mseE9a_injectedAddTab:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover);outline:none}" },
 		"src/client/sidechat/activity.module.css": { text: () => ".e60zPW_titleIcon{flex-shrink:0;justify-content:center;align-items:center;width:16px;height:16px;display:inline-flex}.e60zPW_visuallyHidden{clip:rect(0, 0, 0, 0);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.e60zPW_leadingMark{flex:none;justify-content:center;align-items:center;width:16px;height:20px;display:inline-flex}[data-sidechat-row-override]>*{display:none!important}[data-sidechat-row-override=done]:before,[data-sidechat-row-override=error]:before{content:\"\";background:var(--dsw-alias-state-success-primary);border-radius:50%;width:6px;height:6px;display:block}[data-sidechat-row-override=error]:before{background:var(--dsw-alias-state-error-primary)}[data-sidechat-row-override=ongoing]:before{content:\"\";box-sizing:border-box;border:1.5px solid var(--dsw-alias-label-tertiary);border-top-color:var(--dsw-alias-label-primary);border-radius:50%;width:12px;height:12px;animation:1.2s linear infinite e60zPW_sidechat-row-spin;display:block}@keyframes e60zPW_sidechat-row-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){[data-sidechat-row-override=ongoing]:before{animation:none}}.e60zPW_rowHint{background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);height:18px;color:var(--dsw-alias-state-warn-primary);white-space:nowrap;pointer-events:none;border-radius:999px;flex:none;align-items:center;margin:0 6px 0 -6px;padding:0 6px;font-size:11px;font-weight:500;line-height:16px;display:inline-flex}[data-dockkit-add-tab][data-sidechat-activity]{position:relative}[data-dockkit-add-tab][data-sidechat-activity]:after{content:\"\";box-sizing:border-box;pointer-events:none;background:var(--dsw-alias-state-success-primary,#22c55e);width:7px;height:7px;box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base,#fff));border-radius:50%;position:absolute;top:3px;right:3px}[data-dockkit-add-tab][data-sidechat-activity=warning]:after{background:var(--dsw-alias-state-warn-primary,#f59e0b)}[data-dockkit-add-tab][data-sidechat-activity=error]:after{background:var(--dsw-alias-state-error-primary,#ef4444)}[data-dockkit-add-tab][data-sidechat-activity=ongoing]:after{border:1.5px solid var(--dsw-alias-label-tertiary,#9ca3af);border-top-color:var(--dsw-alias-label-primary,#6b7280);width:9px;height:9px;box-shadow:none;background:0 0;animation:1.2s linear infinite e60zPW_sidechat-activity-spin;top:2px;right:2px}@keyframes e60zPW_sidechat-activity-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){[data-dockkit-add-tab][data-sidechat-activity=ongoing]:after{animation:none}}" },
-		"src/client/notices/notices.module.css": { text: () => ".l82VVq_noticeStack{z-index:1100;pointer-events:none;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(640px,100vw - 48px);display:flex;position:fixed;top:40px;left:50%;transform:translate(-50%)}.l82VVq_notice{box-sizing:border-box;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-toast-bg);width:fit-content;max-width:100%;color:var(--dsw-alias-toast-label);box-shadow:var(--dsw-shadow-lv3);align-items:center;gap:10px;padding:12px 16px;font-size:14px;line-height:22px;animation:.16s ease-out l82VVq_notices-in;display:flex}.l82VVq_noticeBody{flex-direction:column;gap:2px;min-width:0;display:flex}.l82VVq_noticeText{min-width:0}.l82VVq_noticeDetail{min-width:0;color:color-mix(in srgb, var(--dsw-alias-toast-label) 76%, transparent);white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:18px}.l82VVq_noticeAction{color:var(--dsw-alias-toast-action);font:inherit;cursor:pointer;pointer-events:auto;background:0 0;border:0;flex:none;margin-inline-start:3px;padding:0}.l82VVq_noticeAction:hover{opacity:.8}.l82VVq_noticeIcon{flex:none;place-items:center;display:grid}.l82VVq_noticeIconSuccess{color:var(--dsw-alias-state-success-primary)}.l82VVq_noticeIconError{color:var(--dsw-alias-state-error-primary)}.l82VVq_noticeIconWarning{color:var(--dsw-alias-state-warning-primary,#d97706)}.l82VVq_noticeSuccess{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 35%, transparent)}.l82VVq_noticeError{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent)}.l82VVq_noticeWarning{box-shadow:var(--dsw-shadow-lv3), inset 0 0 0 .5px color-mix(in srgb, var(--dsw-alias-state-warning-primary,#d97706) 35%, transparent)}@keyframes l82VVq_notices-in{0%{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@media (prefers-reduced-motion:reduce){.l82VVq_notice{animation:none}}" },
 		"src/client/sidechat/tabs.module.css": { text: () => "[data-sidebar-right-session] [data-dockkit-tab],[data-dockkit-strip-tabs] [data-dockkit-tab]{min-width:136px}" }
 	} })
 });

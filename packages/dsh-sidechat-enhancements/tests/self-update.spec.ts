@@ -1,6 +1,6 @@
 /** Independent npm release detection and installation through DSH Plugin Manager. */
 import { describe, expect, it, vi } from 'vitest'
-import type { ReleaseFetch, ReleaseResponse } from '@monozx/dsh-release-check'
+import type { ReleaseFetch, ReleaseResponse } from '@monozx/dsh-release'
 import type { ClientContext } from '../src/client/context.ts'
 import {
   SELF_PACKAGE,

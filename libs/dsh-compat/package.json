@@ -1,6 +1,6 @@
 {
   "name": "@monozx/dsh-compat",
-  "version": "0.1.1-alpha.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Transparent DSH-shaped runtime compatibility wrappers and a zero-config build helper for wrapping plugin contexts.",
   "license": "MIT",
@@ -49,8 +49,5 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "sideEffects": false,
-  "dependencies": {
-    "@monozx/dsh-runtime-checks": "workspace:^"
-  }
+  "sideEffects": false
 }

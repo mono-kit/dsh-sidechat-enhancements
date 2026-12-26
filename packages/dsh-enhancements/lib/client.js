@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 		let react = require("react");
 		let react_jsx_runtime = require("react/jsx-runtime");
-		//#region ../../libs/dsh-runtime-checks/lib/index.js
+		//#region ../../libs/dsh-compat/lib/runtime-checks.js
 		/**
 		* Convert an unknown thrown value to a concise message.
 		* @param error - the thrown value.
@@ -82,9 +82,70 @@ window.__ModuleLoader__.load({
 		}
 		function sidebarRightCheck(value) {
 			if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
-			const methods = methodsCheck("sidebarRight", value, ["openResourceIn", "openTabIn"])();
-			if (methods !== true) return methods;
 			return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
+		}
+		function resolveCapability(ctx, path) {
+			const parts = path.split(".");
+			if (parts.some((part) => part.length === 0)) return {
+				found: false,
+				value: void 0
+			};
+			for (let count = parts.length; count >= 1; count -= 1) {
+				let current = readServiceSafely(ctx, parts.slice(0, count).join("."));
+				if (current === null || current === void 0) continue;
+				let complete = true;
+				for (const part of parts.slice(count)) {
+					if (typeof current !== "object" && typeof current !== "function") {
+						complete = false;
+						break;
+					}
+					try {
+						current = current[part];
+					} catch {
+						complete = false;
+						break;
+					}
+					if (current === null || current === void 0) {
+						complete = false;
+						break;
+					}
+				}
+				if (complete) return {
+					found: true,
+					value: current
+				};
+			}
+			return {
+				found: false,
+				value: void 0
+			};
+		}
+		function checkCapabilityGroup(ctx, shapes, optional) {
+			if (shapes === void 0) return true;
+			for (const [path, methods] of Object.entries(shapes)) {
+				const resolved = resolveCapability(ctx, path);
+				if (!resolved.found) {
+					if (optional) continue;
+					return `${path}: required capability is missing`;
+				}
+				const value = resolved.value;
+				if (value === null || typeof value !== "object" && typeof value !== "function") return `${path}: ${optional ? "optional" : "required"} capability has an unexpected shape`;
+				for (const method of methods) {
+					const member = value[method];
+					if (member === void 0) {
+						if (optional) continue;
+						return `${path}.${method}: required method is missing`;
+					}
+					if (typeof member !== "function") return `${path}.${method}: ${optional ? "optional" : "required"} method is not a function`;
+				}
+			}
+			return true;
+		}
+		function checkCapabilities(ctx, capabilities) {
+			if (capabilities === void 0) return true;
+			const required = checkCapabilityGroup(ctx, capabilities.required, false);
+			if (required !== true) return required;
+			return checkCapabilityGroup(ctx, capabilities.optional, true);
 		}
 		function modulesCheck(value) {
 			if (value === null || typeof value !== "object") return "service is missing";
@@ -213,16 +274,26 @@ window.__ModuleLoader__.load({
 			if (typeof get === "function") return get.call(ctx, name);
 			return ctx[name];
 		}
+		/** Read a service or a service-key prefix without letting a virtual-property access throw. */
+		function readServiceSafely(ctx, name) {
+			try {
+				return readService(ctx, name);
+			} catch {
+				return;
+			}
+		}
 		function featureRequirements(feature) {
 			return feature.requires ?? [];
 		}
-		function checkRequirements(ctx, requires) {
+		function checkRequirements(ctx, requires, capabilities) {
 			for (const name of requires) {
 				const value = readService(ctx, name);
 				if (value === void 0 || value === null) return `${name}: service is missing`;
 				const result = checkSurface(name, value);
 				if (result !== true) return `${name}: ${result}`;
 			}
+			const capability = checkCapabilities(ctx, capabilities);
+			if (capability !== true) return capability;
 		}
 		function logCompat(ctx, message) {
 			try {
@@ -341,7 +412,7 @@ window.__ModuleLoader__.load({
 					};
 					fiber = inject(requires, (rawChild) => {
 						const childRaw = rawOf(rawChild);
-						const reason = checkRequirements(childRaw, requires);
+						const reason = checkRequirements(childRaw, requires, feature.capabilities);
 						const child = wrapDshContext(rawChild);
 						if (reason !== void 0) {
 							if (tryFallback(id, feature, reason, child, childRaw)) return void 0;
@@ -381,7 +452,7 @@ window.__ModuleLoader__.load({
 				const coreFiber = inject([...new Set(cores.flatMap(([, feature]) => featureRequirements(feature)))], (rawCoreCtx) => {
 					const coreRaw = rawOf(rawCoreCtx);
 					for (const [id, feature] of cores) {
-						const reason = checkRequirements(coreRaw, featureRequirements(feature));
+						const reason = checkRequirements(coreRaw, featureRequirements(feature), feature.capabilities);
 						if (reason !== void 0) {
 							status?.update(id, {
 								phase: "disabled",

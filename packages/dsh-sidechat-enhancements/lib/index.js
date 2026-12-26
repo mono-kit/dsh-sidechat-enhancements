@@ -1,4 +1,4 @@
-//#region ../../libs/dsh-runtime-checks/lib/index.js
+//#region ../../libs/dsh-compat/lib/runtime-checks.js
 /**
 * Convert an unknown thrown value to a concise message.
 * @param error - the thrown value.
@@ -82,28 +82,34 @@ function resolveCapability(ctx, path) {
 		found: false,
 		value: void 0
 	};
-	let current = readService(ctx, parts[0]);
-	for (const part of parts.slice(1)) {
-		if (current === null || current === void 0) return {
-			found: false,
-			value: void 0
+	for (let count = parts.length; count >= 1; count -= 1) {
+		let current = readServiceSafely(ctx, parts.slice(0, count).join("."));
+		if (current === null || current === void 0) continue;
+		let complete = true;
+		for (const part of parts.slice(count)) {
+			if (typeof current !== "object" && typeof current !== "function") {
+				complete = false;
+				break;
+			}
+			try {
+				current = current[part];
+			} catch {
+				complete = false;
+				break;
+			}
+			if (current === null || current === void 0) {
+				complete = false;
+				break;
+			}
+		}
+		if (complete) return {
+			found: true,
+			value: current
 		};
-		if (typeof current !== "object" && typeof current !== "function") return {
-			found: false,
-			value: void 0
-		};
-		if (!(part in current)) return {
-			found: false,
-			value: void 0
-		};
-		current = current[part];
 	}
-	return current === null || current === void 0 ? {
+	return {
 		found: false,
 		value: void 0
-	} : {
-		found: true,
-		value: current
 	};
 }
 function checkCapabilityGroup(ctx, shapes, optional) {
@@ -259,6 +265,14 @@ function readService(ctx, name) {
 	const get = ctx.get;
 	if (typeof get === "function") return get.call(ctx, name);
 	return ctx[name];
+}
+/** Read a service or a service-key prefix without letting a virtual-property access throw. */
+function readServiceSafely(ctx, name) {
+	try {
+		return readService(ctx, name);
+	} catch {
+		return;
+	}
 }
 function featureRequirements(feature) {
 	return feature.requires ?? [];

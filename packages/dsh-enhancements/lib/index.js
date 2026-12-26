@@ -1,4 +1,4 @@
-//#region ../../libs/dsh-runtime-checks/lib/index.js
+//#region ../../libs/dsh-compat/lib/runtime-checks.js
 /**
 * Convert an unknown thrown value to a concise message.
 * @param error - the thrown value.
@@ -74,8 +74,6 @@ function snapshotListCheck(label, value) {
 }
 function sidebarRightCheck(value) {
 	if (value === null || typeof value !== "object" && typeof value !== "function") return "service is missing";
-	const methods = methodsCheck("sidebarRight", value, ["openResourceIn", "openTabIn"])();
-	if (methods !== true) return methods;
 	return methodsCheck("sidebarRight.openTabs", value.openTabs, ["getSnapshot", "subscribe"])();
 }
 function modulesCheck(value) {

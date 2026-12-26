@@ -2,6 +2,8 @@ import type { CompatStatusStore } from './status.js';
 export { createCompatStatusStore } from './status.js';
 export type { CompatFeatureStatus, CompatStatusPhase, CompatStatusUpdate } from './status.js';
 export type { CompatStatusStore };
+export * from './runtime-checks.js';
+export * from './issues.js';
 type CapabilityGroups = Readonly<Record<string, readonly string[]>>;
 /** Feature-specific sub-shapes checked in addition to the service-level surfaces. */
 export interface CompatCapabilities {

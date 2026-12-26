@@ -170,3 +170,6 @@ export function createNoticeCenter() {
         clear,
     };
 }
+export { createNoticeManager, } from './manager.js';
+export * from './warning-dismissal.js';
+export * from './plugin-update-notices.js';

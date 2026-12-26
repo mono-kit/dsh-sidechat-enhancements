@@ -3,7 +3,7 @@
  *
  * Direct changes select their owning package. Shared workspace dependencies
  * select that package and every reverse dependent, transitively (for example
- * libs/dsh-runtime-checks -> libs/dsh-compat -> both plugin packages). Root
+ * libs/dsh-release -> libs/dsh-notices -> sidechat enhancement). Root
  * build/test configuration and scripts select every package. This is a local
  * feedback helper; CI still runs the complete root `pnpm test` suite.
  */

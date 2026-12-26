@@ -141,6 +141,84 @@ describe('defineCompat and runCompat', () => {
     expect(onDisabled).not.toHaveBeenCalled()
   })
 
+  it('resolves association-style service keys and nested properties without `in` or extra child injection', () => {
+    const status = {
+      getSnapshot: vi.fn(),
+      subscribe: vi.fn(),
+      mark: vi.fn(),
+      readingReady: { getSnapshot: vi.fn(), subscribe: vi.fn() },
+    }
+    // DSH's associated-service proxy exposes `sessionStatus` through a get trap;
+    // an un-injected property read throws and `in` is false on the raw proxy.
+    const uiSession = new Proxy<Record<string, unknown>>({}, {
+      get(_target, property) {
+        if (property === 'sessionStatus') throw new Error('cannot get property "uiSession:sessionStatus" without inject')
+        return undefined
+      },
+      has: () => false,
+    })
+    const { ctx } = fixture({
+      uiSession,
+      'uiSession.sessionStatus': status,
+      sidebarRight: {
+        openTabs: { getSnapshot: vi.fn(), subscribe: vi.fn() },
+        mounted: { getSnapshot: vi.fn(), subscribe: vi.fn() },
+      },
+    })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['uiSession', 'sidebarRight'],
+          capabilities: {
+            required: {
+              'uiSession.sessionStatus': ['getSnapshot', 'subscribe'],
+              'uiSession.sessionStatus.readingReady': ['getSnapshot', 'subscribe'],
+              'sidebarRight.mounted': ['getSnapshot', 'subscribe'],
+            },
+            optional: {
+              'uiSession.sessionStatus': ['mark'],
+              'sidebarRight': ['isExpanded', 'active'],
+            },
+          },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).toHaveBeenCalledOnce()
+    expect(onDisabled).not.toHaveBeenCalled()
+  })
+
+  it('reports a missing association-style capability without throwing from the parent property', () => {
+    const uiSession = new Proxy<Record<string, unknown>>({}, {
+      get(_target, property) {
+        if (property === 'sessionStatus') throw new Error('cannot get property "uiSession:sessionStatus" without inject')
+        return undefined
+      },
+      has: () => false,
+    })
+    const { ctx } = fixture({ uiSession })
+    const mount = vi.fn()
+    const onDisabled = vi.fn()
+    runCompat(ctx, defineCompat({
+      features: {
+        activity: {
+          requires: ['uiSession'],
+          capabilities: { required: { 'uiSession.sessionStatus': ['getSnapshot', 'subscribe'] } },
+          mount,
+          onDisabled,
+        },
+      },
+    }))
+    expect(mount).not.toHaveBeenCalled()
+    expect(onDisabled).toHaveBeenCalledWith(expect.objectContaining({
+      feature: 'activity',
+      reason: 'uiSession.sessionStatus: required capability is missing',
+    }))
+  })
+
   it('skips a feature when a required capability method is missing', () => {
     const { ctx } = fixture({
       sidebarRight: { openTabs: { getSnapshot: vi.fn(), subscribe: vi.fn() }, mounted: { getSnapshot: vi.fn() } },

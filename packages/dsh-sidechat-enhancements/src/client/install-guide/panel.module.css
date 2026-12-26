@@ -1,4 +1,10 @@
 /* Official side-chat installation/version panel on the Plugins bundle page. */
+.configPage {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
 .officialPanel {
   display: grid;
   gap: 12px;
@@ -7,16 +13,22 @@
 }
 
 .officialHeader {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 16px;
+}
+
+.officialTitleGroup {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .officialPanel h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .officialPanel p {
@@ -26,17 +38,19 @@
 }
 
 .officialPackage {
-  margin-left: 8px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   font-weight: 400;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
 
 .officialCheckArea {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
   flex: none;
 }
 
@@ -111,6 +125,6 @@
 
 @media (max-width: 560px) {
   .officialHeader {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

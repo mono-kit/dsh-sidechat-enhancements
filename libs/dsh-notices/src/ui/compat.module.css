@@ -1,0 +1,239 @@
+/* Official side-chat installation/version panel on the Plugins bundle page. */
+.configPage {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.officialPanel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.officialHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.officialTitleGroup {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.officialPanel h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.officialPanel p {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1.6;
+}
+
+.officialPackage {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.officialCheckArea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  flex: none;
+}
+
+.officialCheckSuccess,
+.officialCheckError {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.officialCheckSuccess {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.officialCheckError {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.officialCard {
+  min-width: 0;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+}
+
+.officialCard > * + * {
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.officialRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.officialRowMain {
+  flex: 1;
+  min-width: 140px;
+  display: grid;
+  gap: 2px;
+}
+
+.officialLabel {
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.officialValue {
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.officialState,
+.officialStateOn {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.officialStateOn {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.officialError {
+  padding: 12px 16px;
+  margin: 0 !important;
+  color: var(--dsw-alias-state-error-primary) !important;
+}
+
+/* DSH compatibility and self-update section on the bundle page. */
+.compatPanel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.compatHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.compatHeaderAction {
+  flex: none;
+  white-space: nowrap;
+}
+
+.compatPanel h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.compatPanel p {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1.6;
+}
+
+.compatCard {
+  min-width: 0;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+}
+
+.compatCard > * + * {
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.compatRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.compatRowMain {
+  flex: 1;
+  min-width: 180px;
+  display: grid;
+  gap: 4px;
+}
+
+.compatLabel {
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.compatValue {
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.compatNote {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.compatStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.6;
+}
+
+.compatStatusSuccess {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.compatStatusWarning {
+  color: var(--dsw-alias-state-warning-primary, #d97706);
+}
+
+.compatStatusInfo {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.compatIssueList {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-sm);
+  background: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d97706) 10%, transparent);
+  color: var(--dsw-alias-state-warning-primary, #d97706);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .officialHeader,
+  .compatHeader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

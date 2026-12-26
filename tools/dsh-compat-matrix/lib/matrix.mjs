@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   compareVersions, isDshVersionSupported, isValidVersion,
-} from '../../../libs/dsh-release-check/lib/semver.js'
+} from '../../../libs/dsh-release/lib/semver.js'
 
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 

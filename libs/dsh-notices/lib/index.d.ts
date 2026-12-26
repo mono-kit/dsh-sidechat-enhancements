@@ -73,3 +73,6 @@ export declare const ACTION_TOAST_TTL_MS = 9000;
  * @returns an empty observable notice manager.
  */
 export declare function createNoticeCenter(): NoticeCenter;
+export { createNoticeManager, type ManagedNotice, type NoticeManager, type NoticeSource, } from './manager.js';
+export * from './warning-dismissal.js';
+export * from './plugin-update-notices.js';

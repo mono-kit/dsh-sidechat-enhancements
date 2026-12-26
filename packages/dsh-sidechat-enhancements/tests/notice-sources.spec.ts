@@ -12,9 +12,51 @@ import { clearUpdateReceipt, consumeUpdateReceipt, writeUpdateReceipt } from '..
 import { SELF_VERSION } from '../src/client/notices/updater.ts'
 
 const { findCompatibleReleaseMock } = vi.hoisted(() => ({ findCompatibleReleaseMock: vi.fn() }))
-vi.mock('@monozx/dsh-release-check', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@monozx/dsh-release-check')>()
-  return { ...actual, findCompatibleRelease: findCompatibleReleaseMock }
+vi.mock('@monozx/dsh-release', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@monozx/dsh-release')>()
+  return {
+    ...actual,
+    findCompatibleRelease: findCompatibleReleaseMock,
+    checkSelfUpdate: async (
+      ctx: { get?: (name: string) => unknown },
+      dshVersion: string,
+      identity: { packageName: string; installedVersion: string },
+    ) => {
+      const detection = await findCompatibleReleaseMock({
+        packageName: identity.packageName,
+        dshVersion,
+        installedVersion: identity.installedVersion,
+      })
+      if (detection.status === 'error') return { status: 'error', reason: detection.reason }
+      if (detection.status === 'none') {
+        return {
+          status: 'none',
+          ...(detection.latestVersion === undefined ? {} : { latestVersion: detection.latestVersion }),
+        }
+      }
+      const candidate = {
+        version: detection.release.version,
+        registry: detection.release.registry,
+      }
+      const manager = ctx.get?.('remote.pluginManager') as {
+        listBundles?: () => Promise<{ ok: boolean; value?: Array<{ name: string; update?: string }>; error?: { code?: string; message?: string; diagnostic?: string } }>
+      } | undefined
+      if (manager?.listBundles === undefined) return { status: 'unavailable', reason: 'Plugin Manager is unavailable' }
+      const answer = await manager.listBundles()
+      if (!answer.ok) {
+        const error = answer.error
+        return {
+          status: 'unavailable',
+          reason: error?.diagnostic ?? error?.message ?? error?.code ?? 'Plugin Manager request failed',
+        }
+      }
+      const bundle = answer.value?.find(item => item.name === identity.packageName)
+      if (bundle?.update !== 'registry') {
+        return { status: 'unavailable', reason: 'this installation is not updatable from the npm registry' }
+      }
+      return { status: 'available', installed: identity.installedVersion, candidate }
+    },
+  }
 })
 
 type SourceContext = Parameters<typeof startNoticeSources>[0]
@@ -38,7 +80,7 @@ const COPY: Record<string, string> = {
   dshUpdateBusy: 'Updating to {version}…',
   dshUpdateComplete: 'Updated to {version}',
   dshUpdateFailed: 'Could not update to {version}',
-  dshVersionDetail: 'Running DSH {current}; supported {supported}; baseline {baseline}',
+  dshVersionDetail: 'Running DSH: {current}\nDeclared support: {supported} (validated baseline: {baseline})',
   dshUpdateAvailable: 'Update available: {version}',
   featureShortcut: 'Shortcuts',
   featureClosedHistory: 'Closed history',
@@ -158,7 +200,7 @@ describe('startNoticeSources', () => {
       policy: 'sticky',
       tone: 'warning',
       message: 'dshVersionUnsupported',
-      title: 'Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2',
+      title: 'Running DSH: 0.4.0-alpha.1\nDeclared support: ^0.3.0-rc.2 (validated baseline: 0.3.0-rc.2)',
     })])
   })
 
@@ -174,10 +216,11 @@ describe('startNoticeSources', () => {
     expect(notice).toMatchObject({
       id: 'dsh-version:0.4.0-alpha.1',
       tone: 'warning',
-      message: 'dshVersionUnsupported',
+      message: 'dshVersionUnsupportedIncompatible',
     })
     expect(notice?.id).not.toContain('compat:')
-    expect(notice?.title).toContain('Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2')
+    expect(notice?.title).toContain('Running DSH: 0.4.0-alpha.1')
+    expect(notice?.title).toContain('Declared support: ^0.3.0-rc.2 (validated baseline: 0.3.0-rc.2)')
     expect(notice?.title).toContain('Activity — Disabled (mark missing)')
 
     compatStatus.update('activity', { phase: 'fallback', reason: 'fallback mode' })
@@ -186,9 +229,10 @@ describe('startNoticeSources', () => {
 
     compatStatus.update('activity', { phase: 'active', missing: [] })
     expect(noticeCenter.getSnapshot()).toHaveLength(1)
-    expect(noticeCenter.getSnapshot()[0]?.title).toBe(
-      'Running DSH 0.4.0-alpha.1; supported ^0.3.0-rc.2; baseline 0.3.0-rc.2',
-    )
+    expect(noticeCenter.getSnapshot()[0]).toMatchObject({
+      message: 'dshVersionUnsupported',
+      title: 'Running DSH: 0.4.0-alpha.1\nDeclared support: ^0.3.0-rc.2 (validated baseline: 0.3.0-rc.2)',
+    })
   })
 
   it('does not show a separate compat banner when the unsupported-version warning was dismissed', async () => {
@@ -196,7 +240,64 @@ describe('startNoticeSources', () => {
     start(contextWithVersion('0.4.0-alpha.1'))
     compatStatus.update('activity', { phase: 'disabled', reason: 'mark missing' })
     await vi.advanceTimersByTimeAsync(1600)
+    expect(findCompatibleReleaseMock).toHaveBeenCalledOnce()
     expect(noticeCenter.getSnapshot()).toEqual([])
+  })
+
+  it('checks for a compatible release in the background after dismissal without showing the static warning', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+    start(contextWithVersion('0.4.0-alpha.1'))
+    expect(noticeCenter.getSnapshot()).toEqual([])
+    expect(findCompatibleReleaseMock).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1500)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(findCompatibleReleaseMock).toHaveBeenCalledExactlyOnceWith({
+      packageName: '@monozx/dsh-sidechat-enhancements',
+      dshVersion: '0.4.0-alpha.1',
+      installedVersion: SELF_VERSION,
+    })
+    expect(noticeCenter.getSnapshot()).toEqual([])
+  })
+
+  it('shows the update warning again after dismissal when a compatible release exists', async () => {
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+    availableDetection()
+    start(contextWithVersion('0.4.0-alpha.1', availableManager()))
+    expect(noticeCenter.getSnapshot()).toEqual([])
+
+    await vi.advanceTimersByTimeAsync(1500)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id: 'dsh-version:0.4.0-alpha.1',
+      tone: 'warning',
+      title: expect.stringContaining('Update available: 0.4.1'),
+      action: expect.objectContaining({ label: 'Update to 0.4.1' }),
+    })])
+  })
+
+  it('re-shows the candidate warning when the static warning is dismissed before the lookup finishes', async () => {
+    let resolveDetection: ((value: unknown) => void) | undefined
+    findCompatibleReleaseMock.mockReturnValue(new Promise((resolve) => { resolveDetection = resolve }))
+    start(contextWithVersion('0.4.0-alpha.1', availableManager()))
+    await vi.advanceTimersByTimeAsync(1500)
+    const id = 'dsh-version:0.4.0-alpha.1'
+    expect(noticeCenter.getSnapshot()).toHaveLength(1)
+
+    noticeCenter.dismiss(id)
+    dismissDshWarning({ dshVersion: '0.4.0-alpha.1', pluginVersion: SELF_VERSION }, 1234, storage)
+    expect(noticeCenter.getSnapshot()).toEqual([])
+
+    resolveDetection?.({
+      status: 'found',
+      release: CANDIDATE_RELEASE,
+      latestVersion: '0.4.1',
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(noticeCenter.getSnapshot()).toEqual([expect.objectContaining({
+      id,
+      action: expect.objectContaining({ label: 'Update to 0.4.1' }),
+    })])
   })
 
   it('reads the release through the compat-wrapped context', async () => {
@@ -342,6 +443,7 @@ describe('startNoticeSources', () => {
     start(contextWithVersion('0.3.0-rc.2'))
     start(contextWithVersion())
     await vi.advanceTimersByTimeAsync(1600)
+    expect(findCompatibleReleaseMock).not.toHaveBeenCalled()
     expect(noticeCenter.getSnapshot()).toEqual([])
   })
 
